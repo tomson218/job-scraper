@@ -1,0 +1,143 @@
+"""Przeglądarka (Playwright/Chromium) dla stron, które bez JavaScriptu nic nie pokazują
+albo blokują zwykłe zapytania HTTP. Uruchamiana leniwie – tylko gdy jest potrzebna."""
+from __future__ import annotations
+
+import json
+import time
+from typing import Optional
+
+from .net import UA, looks_like_challenge
+
+# Zbiera z wyrenderowanej strony linki razem z nagłówkiem i tekstem "kafelka" oferty.
+_LINKS_JS = r"""
+() => {
+  const out = [];
+  const seen = new Set();
+  for (const a of document.querySelectorAll('a[href]')) {
+    const href = a.href;
+    if (!href || seen.has(href)) continue;
+    seen.add(href);
+    const h = a.querySelector('h1,h2,h3,h4,[class*="title" i]');
+    // wspinamy się do "kafelka" oferty, ale nie dalej niż do kontenera z kilkoma ofertami
+    let card = a;
+    for (let i = 0; i < 4 && card.parentElement; i++) {
+      if ((card.innerText || '').length > 60) break;
+      const p = card.parentElement;
+      const heads = p.querySelectorAll('h1,h2,h3,h4').length;
+      const hrefs = new Set([...p.querySelectorAll('a[href]')].map(x => x.href)).size;
+      if (heads > 1 || hrefs > 3) break;
+      card = p;
+    }
+    out.push({
+      href,
+      text: (a.innerText || '').trim().slice(0, 400),
+      heading: h ? (h.innerText || '').trim().slice(0, 200) : '',
+      card: (card.innerText || '').trim().slice(0, 600),
+    });
+  }
+  return out;
+}
+"""
+
+_REJECT_COOKIES = ["Odrzuć", "Odrzuć wszystkie", "Tylko niezbędne", "Tylko niezbędne pliki cookie",
+                   "Reject all", "Reject", "Decline", "Only necessary", "Necessary only"]
+_CLOSE_ONLY = ["Zamknij", "Close", "Nie teraz", "Not now", "Rozumiem"]
+
+
+class Browser:
+    def __init__(self, headless: bool = True):
+        self.headless = headless
+        self._pw = None
+        self._browser = None
+        self._ctx = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    def _start(self):
+        if self._ctx:
+            return
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError as e:
+            raise RuntimeError("Brak Playwright – uruchom start.bat ponownie (zainstaluje go)") from e
+        self._pw = sync_playwright().start()
+        self._browser = self._pw.chromium.launch(
+            headless=self.headless, args=["--disable-blink-features=AutomationControlled"])
+        self._ctx = self._browser.new_context(
+            user_agent=UA, locale="pl-PL", timezone_id="Europe/Warsaw",
+            viewport={"width": 1366, "height": 900})
+        self._ctx.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>undefined})")
+
+    def close(self):
+        for obj in (self._ctx, self._browser):
+            try:
+                obj and obj.close()
+            except Exception:
+                pass
+        try:
+            self._pw and self._pw.stop()
+        except Exception:
+            pass
+        self._pw = self._browser = self._ctx = None
+
+    def render(self, url: str, *, scrolls: int = 3, wait_ms: int = 2500,
+               capture_json: bool = True, click_more: Optional[list[str]] = None) -> dict:
+        """Otwiera stronę, przewija, zwraca {'html', 'links', 'json', 'blocked'}."""
+        self._start()
+        page = self._ctx.new_page()
+        captured: list = []
+
+        def on_response(resp):
+            try:
+                if capture_json and "json" in (resp.headers.get("content-type") or "") and resp.ok:
+                    body = resp.body()
+                    if len(body) < 4_000_000:
+                        captured.append({"url": resp.url, "data": json.loads(body)})
+            except Exception:
+                pass
+
+        page.on("response", on_response)
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=45000)
+            page.wait_for_timeout(wait_ms)
+            self._dismiss_popups(page)
+            for _ in range(max(0, scrolls)):
+                page.mouse.wheel(0, 4000)
+                page.wait_for_timeout(900)
+                for label in click_more or []:
+                    try:
+                        btn = page.get_by_role("button", name=label)
+                        if btn.count() and btn.first.is_visible():
+                            btn.first.click(timeout=2000)
+                            page.wait_for_timeout(1200)
+                    except Exception:
+                        pass
+            html = page.content()
+            links = page.evaluate(_LINKS_JS)
+            return {"html": html, "links": links, "json": captured, "blocked": looks_like_challenge(html)}
+        finally:
+            page.close()
+
+    @staticmethod
+    def _dismiss_popups(page):
+        # Najpierw próbujemy ODRZUCIĆ cookies (najbardziej prywatna opcja), potem zamknąć okienka.
+        for label in _REJECT_COOKIES + _CLOSE_ONLY:
+            try:
+                btn = page.get_by_role("button", name=label, exact=True)
+                if btn.count() and btn.first.is_visible():
+                    btn.first.click(timeout=1500)
+                    page.wait_for_timeout(400)
+            except Exception:
+                pass
+        # Jeśli baner dalej zasłania stronę – po prostu go chowamy (nie akceptujemy).
+        try:
+            page.add_style_tag(content="#onetrust-banner-sdk,#onetrust-consent-sdk,.cookie-consent,"
+                                       "[id*='cookie' i][class*='banner' i],[class*='cookie' i][class*='modal' i]"
+                                       "{display:none!important}")
+        except Exception:
+            pass
+        time.sleep(0.2)
