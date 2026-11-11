@@ -21,7 +21,7 @@ if not exist ".venv\Scripts\python.exe" (
 if not exist ".venv\.zainstalowane" (
   echo Instaluje biblioteki...
   ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul
-  ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+  ".venv\Scripts\python.exe" -m pip install -r backend\requirements.txt
   if errorlevel 1 (
     echo Instalacja bibliotek nie powiodla sie - sprawdz polaczenie z internetem.
     pause
@@ -31,6 +31,21 @@ if not exist ".venv\.zainstalowane" (
   ".venv\Scripts\python.exe" -m playwright install chromium
   echo ok> ".venv\.zainstalowane"
 )
+if not exist "frontend\dist\index.html" (
+  where npm >nul 2>nul
+  if errorlevel 1 (
+    echo.
+    echo Brak zbudowanego panelu ^(frontend\dist^). Zainstaluj Node.js LTS ze strony nodejs.org
+    echo i uruchom ten plik ponownie - panel zbuduje sie sam.
+    pause
+    exit /b 1
+  )
+  echo Buduje panel ^(React^) - tylko za pierwszym razem...
+  pushd frontend
+  call npm ci
+  call npm run build
+  popd
+)
 title Oferty pracy - panel
-".venv\Scripts\python.exe" app.py
+".venv\Scripts\python.exe" backend\app.py
 pause

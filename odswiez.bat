@@ -21,7 +21,8 @@ if not exist ".venv\Scripts\python.exe" (
 if not exist ".venv\.zainstalowane" (
   echo Instaluje biblioteki...
   ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul
-  ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+  ".venv\Scripts\python.exe" -m pip install -r backend
+equirements.txt
   if errorlevel 1 (
     echo Instalacja bibliotek nie powiodla sie - sprawdz polaczenie z internetem.
     pause
@@ -32,4 +33,6 @@ if not exist ".venv\.zainstalowane" (
   echo ok> ".venv\.zainstalowane"
 )
 if not exist data mkdir data
-".venv\Scripts\python.exe" -m scraper.run >> "data\odswiez.log" 2>&1
+pushd backend
+"..\.venv\Scripts\python.exe" -m scraper.run >> "..\data\odswiez.log" 2>&1
+popd

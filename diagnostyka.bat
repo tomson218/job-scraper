@@ -21,7 +21,8 @@ if not exist ".venv\Scripts\python.exe" (
 if not exist ".venv\.zainstalowane" (
   echo Instaluje biblioteki...
   ".venv\Scripts\python.exe" -m pip install --upgrade pip >nul
-  ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+  ".venv\Scripts\python.exe" -m pip install -r backend
+equirements.txt
   if errorlevel 1 (
     echo Instalacja bibliotek nie powiodla sie - sprawdz polaczenie z internetem.
     pause
@@ -32,5 +33,7 @@ if not exist ".venv\.zainstalowane" (
   echo ok> ".venv\.zainstalowane"
 )
 title Oferty pracy - diagnostyka
-".venv\Scripts\python.exe" -m scraper.diagnose %*
+pushd backend
+"..\.venv\Scripts\python.exe" -m scraper.diagnose %*
+popd
 pause

@@ -6,9 +6,10 @@ Wszystko działa u Ciebie na komputerze (baza: `data/oferty.db`), nic nie jest n
 ## Start (Windows)
 
 1. Potrzebny jest **Python 3.10+** z [python.org](https://www.python.org/downloads/) – przy instalacji zaznacz **„Add python.exe to PATH”**.
-2. Rozpakuj folder w dowolne miejsce i kliknij dwa razy **`start.bat`**.
-   Za pierwszym razem zainstaluje biblioteki i przeglądarkę Chromium (1–3 min).
-3. Panel otworzy się sam pod adresem **http://127.0.0.1:5055**. Kliknij **Pobierz nowe oferty**.
+2. Do zbudowania panelu (React) potrzebny jest **Node.js 20+ (LTS)** z [nodejs.org](https://nodejs.org/) – tylko przy pierwszym uruchomieniu.
+3. Rozpakuj folder w dowolne miejsce i kliknij dwa razy **`start.bat`**.
+   Za pierwszym razem zainstaluje biblioteki, przeglądarkę Chromium i zbuduje panel (2–4 min).
+4. Panel otworzy się sam pod adresem **http://127.0.0.1:5055**. Kliknij **Pobierz nowe oferty**.
 
 Okno konsoli musi zostać otwarte, dopóki korzystasz z panelu.
 
@@ -79,6 +80,33 @@ Pełne odświeżenie (12 fraz × 9 portali) trwa kilka–kilkanaście minut – 
 3. Akcja: **Uruchom program** → wskaż `odswiez.bat`, a w polu **Rozpocznij w** wpisz folder aplikacji.
 4. Gotowe. Nowe oferty zobaczysz w zakładce **Nowe** po uruchomieniu `start.bat`.
 
+## Docker
+
+Zamiast `start.bat` możesz uruchomić całość w kontenerach (potrzebny Docker Desktop):
+
+```
+docker compose up -d --build        # pierwsze budowanie: kilka minut (Chromium dla Playwright)
+```
+
+Panel: **http://127.0.0.1:8080** (port zmienisz zmienną `PANEL_PORT`, np. `PANEL_PORT=9000 docker compose up -d`).
+
+| Kontener | Co robi |
+|---|---|
+| `frontend` | nginx: zbudowany panel React + przekazywanie `/api` do backendu (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
+| `backend` | Flask (gunicorn, 1 proces) + scraper z Chromium (`backend/Dockerfile`); port 5055 tylko w sieci Dockera |
+| `scheduler` | opcjonalnie: pobieranie co `SCRAPE_INTERVAL_HOURS` godzin (domyślnie 8): `docker compose --profile scheduler up -d` |
+
+- Baza i ustawienia są w wolumenie `oferty-data` (`/data/oferty.db`, `/data/config.json`) – przetrwają przebudowanie i restart.
+- Przeniesienie obecnej bazy i ustawień z Windows do kontenera:
+  ```
+  docker compose cp data/oferty.db backend:/data/oferty.db
+  docker compose cp config.json backend:/data/config.json
+  docker compose restart backend
+  ```
+- W kontenerze przeglądarka zawsze działa bez okna (`JOBS_FORCE_HEADLESS=1`) – opcja „Pokazuj okno przeglądarki” nic tam nie zmienia.
+- Panel jest wystawiony tylko na `127.0.0.1` – nie ma logowania, więc nie udostępniaj go w sieci.
+- Logi: `docker compose logs -f backend`, zatrzymanie: `docker compose down` (dane zostają; `down -v` usuwa też wolumen z bazą).
+
 ## Gdy coś nie działa
 
 - Uruchom **`diagnostyka.bat`** – pokaże, który portal działa, a który nie, i dlaczego.
@@ -86,27 +114,62 @@ Pełne odświeżenie (12 fraz × 9 portali) trwa kilka–kilkanaście minut – 
 - „HTTP 403/429” lub „ekran weryfikacji” → portal blokuje automaty; włącz *Pokazuj okno przeglądarki* i spróbuj później.
 - „PUSTO” przy działającym połączeniu → portal zmienił stronę; wklej zawartość `data/diagnostyka.txt` w rozmowie z Claude – poprawi adapter.
 - Reinstalacja bibliotek: usuń folder `.venv` i uruchom `start.bat`.
+- Panel się nie wyświetla / stara wersja: usuń folder `frontend/dist` i uruchom `start.bat` (zbuduje panel od nowa).
 
 ## Dla programisty
 
 ```
-scraper/
-  sources/        adaptery portali (jeden plik = jeden portal, wspólna klasa Source)
-  models.py       model Offer, poziom, widełki, typ umowy, dopasowanie fraz
-  geo.py          miasto / powiat / region -> województwo
-  skills.py       słownik technologii, wymagane lata doświadczenia z treści
-  fit.py          wynik dopasowania oferty do profilu CV
-  alive.py        sprawdzanie, czy oferta nadal jest na portalu
-  db.py           SQLite: oferty, statusy, notatki, historia pobrań
-  runner.py       uruchamianie w tle + log postępu
-  browser.py      Playwright (tylko gdy potrzebny)
-  generic.py      zapasowe metody: linki ze strony, heurystyka JSON
-app.py            Flask: panel + API (/api/offers, /api/offers/bulk, /api/scrape, /api/alive, /api/cv/extract,
-                  /api/config, /api/export.xlsx)
-tests/            testy offline: python tests/test_parsers.py
+backend/                  Python (Flask) – API + scraper
+  app.py                  API (/api/offers, /api/offers/bulk, /api/scrape, /api/alive, /api/cv/extract,
+                          /api/config, /api/export.xlsx) i serwowanie zbudowanego frontendu (frontend/dist)
+  scraper/
+    sources/              adaptery portali (jeden plik = jeden portal, wspólna klasa Source)
+    models.py             model Offer, poziom, widełki, typ umowy, dopasowanie fraz
+    geo.py                miasto / powiat / region -> województwo
+    skills.py             słownik technologii, wymagane lata doświadczenia z treści
+    fit.py                wynik dopasowania oferty do profilu CV
+    alive.py              sprawdzanie, czy oferta nadal jest na portalu
+    db.py                 SQLite: oferty, statusy, notatki, historia pobrań
+    runner.py             uruchamianie w tle + log postępu
+    browser.py            Playwright (tylko gdy potrzebny)
+    generic.py            zapasowe metody: linki ze strony, heurystyka JSON
+  tests/                  testy offline: python tests/test_parsers.py (z folderu backend)
+  config.default.json     domyślne ustawienia
+frontend/                 React + TypeScript + Vite + TanStack Query + axios + shadcn/ui (Tailwind CSS v4)
+  src/app/                App (układ strony), Header
+  src/features/           podział na „encje” – każdy feature ma swoje typy, API (TanStack Query) i komponenty:
+    offers/               oferty: types.ts, api/ (requests – axios, keys, queries, mutations), filters/ (model + useFilters),
+                          lib/ (etykiety, widełki), components/ (lista, oferta, filtry, zakładki, notatka, pasek akcji)
+    meta/                 słowniki i statystyki (/api/meta): types.ts, api.ts
+    jobs/                 pobieranie i sprawdzanie aktualności: types.ts, api.ts, hooks/useJobFinished, components/JobProgress
+    settings/             ustawienia (/api/config): types.ts, api.ts, model/draft.ts, components/ (dialog, CV, pola)
+    każdy feature:        <feature>Api (czyste żądania axios) -> hooki TanStack Query (useX / useXMutation) -> komponenty
+    */index.ts            publiczne API feature'a – app/ i inne feature'y importują stąd
+                          (typy i klucze zapytań między feature'ami importujemy wprost z pliku, żeby nie robić cykli)
+  src/components/ui/      komponenty shadcn/ui (npx shadcn@latest add <nazwa>) – edytowalne, to nasz kod
+  src/components/         współdzielone: Confirm (AlertDialog zamiast window.confirm), CheckField
+  src/config/env.ts       jedyne miejsce czytające zmienne z frontend/.env (API_BASE_URL)
+  src/lib/http/           instancja axios `http` tworzona z API_BASE_URL (createHttpClient), błędy -> ApiError
+  src/lib/                współdzielone: format.ts, utils.ts (cn)
+  .env                    VITE_API_BASE_URL (adres API, domyślnie /api) i API_PROXY_TARGET (cel proxy w `npm run dev`);
+                          własne zmiany wpisuj do .env.local
+  src/index.css           Tailwind + motyw (kolory panelu jako zmienne CSS, jasny/ciemny wg systemu)
+data/, config.json        baza i Twoje ustawienia – w głównym folderze, poza backend/
 ```
 
-Bez instalowania `.bat`: `pip install -r requirements.txt && python -m playwright install chromium && python app.py`.
+Praca nad kodem (dwa terminale):
+
+```
+# 1) backend – http://127.0.0.1:5055
+pip install -r backend/requirements.txt && python -m playwright install chromium
+python backend/app.py --no-browser
+
+# 2) frontend z hot-reloadem – http://localhost:5173 (zapytania na VITE_API_BASE_URL przekierowane na API_PROXY_TARGET)
+cd frontend && npm install && npm run dev
+```
+
+`npm run build` buduje `frontend/dist`, który serwuje Flask – po zmianach we frontendzie przebuduj
+(albo usuń `frontend/dist`, a `start.bat` zbuduje go ponownie). `npm run typecheck` – sprawdzenie typów.
 
 ## Uczciwie o zasadach
 
