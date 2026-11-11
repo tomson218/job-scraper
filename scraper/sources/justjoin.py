@@ -3,7 +3,7 @@
 from urllib.parse import quote
 
 from ..generic import offers_from_links, walk
-from ..models import Offer, to_float, iso, normalize_level
+from ..models import Offer, to_float, iso, normalize_level, detect_contracts, CONTRACT_LABELS
 from ..net import Blocked
 from .base import Source
 
@@ -70,6 +70,7 @@ class JustJoin(Source):
                 o.salary_currency = (et.get("currency") or "PLN").upper()
                 unit = (et.get("unit") or "month").lower() if et.get("fromPerUnit") else "month"
                 o.salary_period = {"hour": "hour", "day": "day", "year": "year"}.get(unit, "month")
-                if et.get("type"):
-                    o.tags.insert(0, str(et["type"]).upper().replace("PERMANENT", "UoP"))
+        # wszystkie formy zatrudnienia z ogłoszenia (UoP + B2B + zlecenie...), nie tylko pierwsza
+        o.contracts = detect_contracts(" | ".join(str(e.get("type") or "") for e in ets))
+        o.tags[:0] = [CONTRACT_LABELS[c] for c in o.contracts]
         return o.finalize()

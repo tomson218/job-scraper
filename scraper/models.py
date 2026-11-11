@@ -9,6 +9,10 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .config import keyword_variants, keyword_label
+from . import geo
+
+#: dodatkowe miasta z config.json ("extra_cities") – ustawiane przez runner/db
+EXTRA_CITIES: dict = {}
 
 # Ile godzin w miesiącu przyjmujemy przy przeliczaniu stawek godzinowych / dziennych
 HOURS_PER_MONTH = 168
@@ -32,6 +36,7 @@ class Offer:
     published_at: str = ""           # ISO 8601
     tags: list[str] = field(default_factory=list)   # technologie / umiejętności
     keywords: list[str] = field(default_factory=list)  # nasze frazy, które pasują
+    contracts: list[str] = field(default_factory=list)  # uop / b2b / zlecenie / dzielo / staz
 
     # --- pola wyliczane ---
     @property
@@ -55,6 +60,8 @@ class Offer:
         if not self.salary_text and self.salary_min:
             self.salary_text = format_salary(self)
         self.tags = list(dict.fromkeys(t.strip() for t in self.tags if t and t.strip()))[:15]
+        self.contracts = sorted({*self.contracts, *detect_contracts(" | ".join([self.title, self.salary_text, *self.tags]))},
+                                key=CONTRACT_ORDER.index)
         return self
 
     def monthly_range(self) -> tuple[Optional[float], Optional[float]]:
@@ -71,6 +78,9 @@ class Offer:
         d["keywords"] = ", ".join(self.keywords)
         d["salary_month_min"], d["salary_month_max"] = self.monthly_range()
         d["remote"] = int(bool(self.remote))
+        d["contract"] = pack(self.contracts)
+        d["voivodeship"] = pack(geo.voivodeships(self.location, EXTRA_CITIES))
+        d.pop("contracts", None)
         return d
 
 
@@ -96,9 +106,15 @@ def company_core(s: str) -> str:
 def canonical_url(url: str) -> str:
     url = (url or "").strip()
     # wywalamy parametry śledzące (searchId, s=, trk, refId...) – zostawiamy ścieżkę
-    if "olx.pl" in url or "remotive.com" in url:
+    if "remotive.com" in url:
         return url.split("#")[0]
-    return url.split("?")[0].split("#")[0].rstrip("/")
+    url = url.split("?")[0].split("#")[0].rstrip("/")
+    if "olx.pl" in url:
+        # OLX podaje ten sam anons raz jako /d/oferta/..., raz jako /oferta/..., czasem z m.olx.pl
+        # i z dopiskiem ";promoted" – bez ujednolicenia każde odświeżenie tworzyło "nową" ofertę
+        url = re.sub(r"^https?://(www\.|m\.)?olx\.pl", "https://www.olx.pl", url)
+        url = url.replace("/d/oferta/", "/oferta/").split(";")[0]
+    return url
 
 
 # ----------------------------------------------------------------- heurystyki
@@ -196,6 +212,36 @@ def match_keywords(text: str, keyword_entries: list[str]) -> list[str]:
                 found.append(keyword_label(entry))
                 break
     return found
+
+
+CONTRACT_ORDER = ["uop", "b2b", "zlecenie", "dzielo", "staz"]
+CONTRACT_LABELS = {"uop": "UoP", "b2b": "B2B", "zlecenie": "Zlecenie", "dzielo": "O dzieło", "staz": "Staż"}
+_CONTRACT_RX = [
+    ("uop", re.compile(r"\buop\b|umow\w* o prac|permanent|contract of employment|employment contract", re.I)),
+    ("b2b", re.compile(r"\bb2b\b|business[- ]to[- ]business", re.I)),
+    ("zlecenie", re.compile(r"zleceni\w*|\bmandate\b|mandate[_ ]contract|contract of mandate", re.I)),
+    ("dzielo", re.compile(r"o dzie[łl]o|\buod\b|specific[-_ ]task|contract for specific", re.I)),
+    ("staz", re.compile(r"\bsta[żz]\w*|praktyk\w*|\bintern(ship)?\b|\btrainee\b", re.I)),
+]
+
+
+def detect_contracts(text: str) -> list[str]:
+    """Typy umów z tagów / tytułu / opisu widełek. Pusta lista = brak informacji."""
+    out = []
+    for key, rx in _CONTRACT_RX:
+        if rx.search(text or ""):
+            out.append(key)
+    return out
+
+
+def pack(values) -> str:
+    """['uop','b2b'] -> ',uop,b2b,' (łatwe filtrowanie w SQL przez LIKE '%,uop,%')."""
+    vals = [v for v in values if v]
+    return f",{','.join(vals)}," if vals else ""
+
+
+def unpack(s: str) -> list[str]:
+    return [x for x in (s or "").split(",") if x]
 
 
 def is_excluded(title: str, exclude: list[str]) -> bool:

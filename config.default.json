@@ -1,8 +1,14 @@
 {
   "keywords": [
-    "Data Engineer",
-    "Data Analyst|Analityk danych",
-    "Data Architect",
+    "Data Engineer|Data Engineering|Inżynier danych|Big Data Engineer",
+    "Data Analyst|Analityk danych|Data Analytics",
+    "Data Science|Data Scientist",
+    "Data Architect|Architekt danych|Data Architecture",
+    "ETL Developer|ETL|ELT|Data Integration",
+    "BI Developer|Business Intelligence|Power BI|BI Analyst|Analityk BI",
+    "Analytics Engineer|Data Platform|Data Warehouse|Hurtownia danych|DWH",
+    "Machine Learning|ML Engineer|AI Engineer",
+    "Big Data|Databricks|Spark|PySpark",
     "Python Developer|Python",
     "Frontend|Front-end|Front End",
     "Fullstack|Full-stack|Full Stack",
@@ -16,28 +22,146 @@
   "exclude_keywords": [],
   "location": "Polska",
   "max_pages": 2,
-  "delay_seconds": [1.5, 3.5],
+  "delay_seconds": [
+    1.5,
+    3.5
+  ],
   "headless": true,
   "port": 5055,
   "sources": {
-    "justjoin":    { "enabled": true,  "name": "justjoin.it" },
-    "nofluffjobs": { "enabled": true,  "name": "nofluffjobs" },
-    "pracuj":      { "enabled": true,  "name": "pracuj.pl" },
-    "theprotocol": { "enabled": true,  "name": "theprotocol.it" },
-    "olx":         { "enabled": true,  "name": "OLX praca", "strict_title_match": true },
-    "linkedin":    { "enabled": true,  "name": "LinkedIn" },
-    "remotive":    { "enabled": true,  "name": "Remotive", "min_hours_between_runs": 6 },
-    "solidjobs":   {
-      "enabled": true, "name": "solid.jobs",
-      "list_urls": ["https://solid.jobs/offers/it"],
+    "justjoin": {
+      "enabled": true,
+      "name": "justjoin.it"
+    },
+    "nofluffjobs": {
+      "enabled": true,
+      "name": "nofluffjobs"
+    },
+    "pracuj": {
+      "enabled": true,
+      "name": "pracuj.pl"
+    },
+    "theprotocol": {
+      "enabled": true,
+      "name": "theprotocol.it"
+    },
+    "olx": {
+      "enabled": true,
+      "name": "OLX praca",
+      "strict_title_match": true
+    },
+    "linkedin": {
+      "enabled": true,
+      "name": "LinkedIn"
+    },
+    "remotive": {
+      "enabled": true,
+      "name": "Remotive",
+      "min_hours_between_runs": 6
+    },
+    "solidjobs": {
+      "enabled": true,
+      "name": "solid.jobs",
+      "list_urls": [
+        "https://solid.jobs/offers/it"
+      ],
       "link_pattern": "solid\\.jobs/offer/|^/offer/",
       "scrolls": 8
     },
-    "inhire":      {
-      "enabled": true, "name": "inhire.io",
-      "list_urls": ["https://inhire.io/oferty-pracy"],
+    "inhire": {
+      "enabled": true,
+      "name": "inhire.io",
+      "list_urls": [
+        "https://inhire.io/oferty-pracy"
+      ],
       "link_pattern": "/(oferta|oferty-pracy|offer|job)s?/[^/?#]+[-/][^/?#]+",
       "scrolls": 8
     }
-  }
+  },
+  "my_voivodeships": [
+    "swietokrzyskie",
+    "malopolskie",
+    "mazowieckie",
+    "slaskie",
+    "dolnoslaskie",
+    "podkarpackie",
+    "lodzkie",
+    "wielkopolskie"
+  ],
+  "extra_cities": {},
+  "alive_check": {
+    "after_scrape": true,
+    "hours": 24,
+    "max_per_run": 400,
+    "delay_seconds": [
+      1.0,
+      2.5
+    ],
+    "expired_markers": []
+  },
+  "cv_profiles": [
+    {
+      "id": "data",
+      "name": "Data (Engineer / Analyst)",
+      "roles": [
+        "Data Engineer",
+        "Data Analyst",
+        "Analityk danych",
+        "Data Scientist",
+        "BI Developer",
+        "ETL",
+        "Data Architect",
+        "Analytics Engineer"
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "PostgreSQL",
+        "MySQL",
+        "Excel",
+        "Pandas",
+        "Power BI",
+        "ETL",
+        "Docker",
+        "Git"
+      ],
+      "years": 0,
+      "level": "junior"
+    },
+    {
+      "id": "dev",
+      "name": "Fullstack / Frontend",
+      "roles": [
+        "Fullstack",
+        "Full-stack",
+        "Frontend",
+        "Front-end",
+        "React",
+        "Node.js",
+        "C#",
+        ".NET",
+        "Web Developer",
+        "Software Developer"
+      ],
+      "skills": [
+        "React",
+        "Next.js",
+        "JavaScript",
+        "TypeScript",
+        "Node.js",
+        "C#",
+        ".NET",
+        "SQL",
+        "PostgreSQL",
+        "MongoDB",
+        "Docker",
+        "CI/CD",
+        "Git",
+        "HTML",
+        "CSS"
+      ],
+      "years": 0,
+      "level": "junior"
+    }
+  ]
 }

@@ -19,6 +19,7 @@
   <div class="top-actions">
     <button id="btn-seen" class="ghost" title="Wszystko, co teraz widzisz, przestanie być oznaczone jako nowe">Oznacz jako przejrzane</button>
     <a id="btn-excel" class="ghost btn" href="#" title="Pobierz aktualnie przefiltrowaną listę jako .xlsx">Excel</a>
+    <button id="btn-alive" class="ghost" title="Sprawdza na portalach, czy zapisane oferty wciąż wiszą (404 / przekierowanie / „oferta wygasła”)">Sprawdź aktualność</button>
     <button id="btn-settings" class="ghost">Ustawienia</button>
     <button id="btn-scrape" class="primary">Pobierz nowe oferty</button>
   </div>
@@ -55,14 +56,46 @@
     <div class="group" id="f-keywords" aria-label="Frazy"></div>
   </div>
   <div class="row small">
-    <div class="group" id="f-levels">
-      <button class="chip" data-v="junior">Junior / staż</button>
-      <button class="chip" data-v="mid">Mid</button>
-      <button class="chip" data-v="senior">Senior</button>
-      <button class="chip" data-v="unknown">Bez poziomu</button>
-    </div>
+    <span class="lbl">Umowa</span>
+    <div class="group" id="f-contracts"></div>
+    <label class="toggle" title="Ukrywa oferty, w których jedyną formą współpracy jest B2B"><input type="checkbox" id="f-nob2b"> Ukryj tylko-B2B</label>
+  </div>
+  <div class="row small">
+    <details class="dd" id="f-voi">
+      <summary><span class="lbl">Województwo</span> <span id="f-voi-label" class="muted">wszystkie</span></summary>
+      <div class="dd-body">
+        <div class="dd-actions">
+          <button type="button" class="link" id="f-voi-mine">moje regiony</button>
+          <button type="button" class="link" id="f-voi-none">wyczyść</button>
+        </div>
+        <div id="f-voi-list" class="voi-list"></div>
+      </div>
+    </details>
+    <label class="toggle" title="Przy wybranym województwie pokazuj też wszystkie oferty zdalne"><input type="checkbox" id="f-voi-remote" checked> + zdalne z całej Polski</label>
+    <span class="sep"></span>
+    <label class="level" title="Maksymalny poziom stanowiska">
+      <span class="lbl">Poziom do</span>
+      <input type="range" id="f-level" min="1" max="3" step="1" value="3">
+      <span id="f-level-label">wszystkie</span>
+    </label>
+    <label class="toggle"><input type="checkbox" id="f-level-unknown" checked> bez podanego poziomu</label>
+  </div>
+  <div class="row small">
     <label class="toggle"><input type="checkbox" id="f-remote"> Zdalnie</label>
     <label class="toggle"><input type="checkbox" id="f-salary"> Z widełkami</label>
+    <label class="toggle" title="Ukrywa oferty, które przy sprawdzaniu zwróciły 404 / przekierowanie / „oferta wygasła”"><input type="checkbox" id="f-hide-dead" checked> Ukryj nieaktualne</label>
+    <span class="sep"></span>
+    <select id="f-cv" aria-label="Dopasowanie do CV" title="Licz dopasowanie ofert do wybranego profilu CV">
+      <option value="">CV: bez dopasowania</option>
+      <option value="best">CV: najlepszy z moich profili</option>
+    </select>
+    <select id="f-minfit" aria-label="Minimalne dopasowanie">
+      <option value="0">dowolne dopasowanie</option>
+      <option value="40">dopasowanie ≥ 40%</option>
+      <option value="55">dopasowanie ≥ 55%</option>
+      <option value="70">dopasowanie ≥ 70%</option>
+    </select>
+    <span class="sep"></span>
     <select id="f-days" aria-label="Okres">
       <option value="0">Dowolnie dawno</option>
       <option value="1">Znalezione: 24 h</option>
@@ -73,6 +106,7 @@
     <select id="f-sort" aria-label="Sortowanie">
       <option value="newest">Najnowsze</option>
       <option value="seen">Ostatnio znalezione</option>
+      <option value="fit">Najlepsze dopasowanie do CV</option>
       <option value="salary">Najwyższe widełki</option>
       <option value="company">Firma A–Z</option>
     </select>
@@ -82,7 +116,7 @@
 
 <main>
   <div class="list-head">
-    <span id="result-count" class="muted"></span>
+    <label class="toggle sel-all"><input type="checkbox" id="sel-all"> <span id="result-count" class="muted"></span></label>
     <span class="bulk">
       <span class="muted">Wszystkie widoczne:</span>
       <button class="link" data-bulk="hidden">ukryj</button>
@@ -96,6 +130,19 @@
   </div>
   <button id="btn-more" class="ghost more hidden">Pokaż więcej</button>
 </main>
+
+<div id="bulkbar" class="bulkbar hidden" role="toolbar" aria-label="Akcje na zaznaczonych">
+  <strong id="bulk-count"></strong>
+  <button data-sel="star">★ Do ulubionych</button>
+  <button data-sel="unstar">☆ Z ulubionych</button>
+  <button data-sel="interesting">👍 Do ciekawych</button>
+  <button data-sel="applied">✓ Aplikowałem</button>
+  <button data-sel="rejected">✕ Odrzuć</button>
+  <button data-sel="hidden">⦸ Ukryj</button>
+  <button data-sel="new" title="Przywróć status „nowa”">↺ Przywróć</button>
+  <button data-sel="alive" title="Sprawdź teraz, czy zaznaczone oferty są aktualne">⟳ Sprawdź aktualność</button>
+  <button data-sel="clear" class="link">odznacz</button>
+</div>
 
 <dialog id="settings">
   <form method="dialog" class="settings">
@@ -114,6 +161,28 @@
         </span>
         <label class="toggle"><input type="checkbox" id="s-visible"> Pokazuj okno przeglądarki podczas pobierania (pomaga, gdy portal blokuje)</label>
       </label>
+    </div>
+    <h3>Moje CV <small class="muted">– 2–4 profile; przy każdej ofercie liczony jest wynik dopasowania</small></h3>
+    <div id="s-cv" class="cv-list"></div>
+    <div class="cv-tools">
+      <button type="button" id="s-cv-add" class="ghost">+ Dodaj profil</button>
+      <details>
+        <summary>Wyciągnij umiejętności z treści CV</summary>
+        <div class="cv-extract">
+          <textarea id="s-cv-text" rows="5" placeholder="Wklej tutaj tekst swojego CV (zostaje u Ciebie na komputerze)…"></textarea>
+          <span class="inline">
+            <select id="s-cv-target"></select>
+            <button type="button" id="s-cv-extract" class="ghost">Dopisz znalezione umiejętności</button>
+          </span>
+        </div>
+      </details>
+    </div>
+    <h3>Moje regiony <small class="muted">– skrót „moje regiony” w filtrze województw</small></h3>
+    <div id="s-voi" class="voi-list"></div>
+    <h3>Aktualność ofert</h3>
+    <div class="inline">
+      <label class="toggle"><input type="checkbox" id="s-alive-after"> Sprawdzaj automatycznie po każdym pobraniu</label>
+      <label>Sprawdzaj ponownie po (godz.) <input id="s-alive-hours" type="number" min="1" max="720"></label>
     </div>
     <h3>Portale</h3>
     <div id="s-sources" class="sources"></div>

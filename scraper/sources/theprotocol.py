@@ -85,6 +85,9 @@ class TheProtocol(Source):
             o.level = normalize_level(" ".join(str(x) for x in (d.get("positionLevels") or [])))
             o.published_at = iso(d.get("publicationDateUtc") or d.get("publicationDate"))
             o.tags = [_name(t) or str(t) for t in (d.get("technologies") or [])][:12]
+            for key in ("typesOfContracts", "typesOfContract", "contractTypes"):
+                for c in d.get(key) or []:
+                    o.tags.append(_name(c) or str(c))
         return o.finalize()
 
 

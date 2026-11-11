@@ -15,7 +15,7 @@ Okno konsoli musi zostać otwarte, dopóki korzystasz z panelu.
 | Plik | Do czego |
 |---|---|
 | `start.bat` | uruchamia panel |
-| `odswiez.bat` | pobiera oferty bez panelu (do Harmonogramu zadań), log w `data/odswiez.log` |
+| `odswiez.bat` | pobiera oferty bez panelu (do Harmonogramu zadań) i sprawdza aktualność, log w `data/odswiez.log` |
 | `diagnostyka.bat` | testuje każdy portal jedną frazą i zapisuje raport do `data/diagnostyka.txt` |
 
 ## Portale i jak są pobierane
@@ -43,7 +43,23 @@ Dla solid.jobs i inhire.io adresy list i wzorzec linku zmienisz w **Ustawieniach
 - Ta sama oferta z kilku portali jest oznaczona plakietką „+ portal”.
 - Filtry: portal, fraza, poziom (junior/mid/senior – z tytułu lub danych portalu), zdalnie, z widełkami, okres, sortowanie po widełkach.
   Widełki godzinowe/dzienne/roczne są przeliczane na miesiąc (168 h / 21 dni) – oryginał widać po najechaniu.
-- **Excel** – pobiera aktualnie przefiltrowaną listę jako `.xlsx` z klikalnymi linkami.
+- **Umowa** – UoP / B2B / zlecenie / o dzieło / staż (z danych portalu, tagów i tytułu) + przełącznik **Ukryj tylko-B2B**.
+- **Województwo** – liczone automatycznie z miasta / powiatu / nazwy regionu (także po angielsku, np. z LinkedIn).
+  Skrót **moje regiony** (ustawiasz w Ustawieniach) i opcja **+ zdalne z całej Polski**.
+  Brakujące miasto dopiszesz w `config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
+- **Poziom do** – suwak: Junior / Mid / wszystkie, plus „bez podanego poziomu”.
+- **Zaznaczanie wielu ofert** – checkbox przy ofercie (Shift+klik zaznacza zakres, Esc odznacza) i pasek akcji:
+  ulubione, ciekawe, aplikowałem, odrzuć, ukryj, przywróć, sprawdź aktualność.
+- **Duplikaty** – kopie tego samego ogłoszenia z jednego portalu (np. justjoin robi osobny wpis dla każdego miasta)
+  są zwijane w jedną ofertę z pełną listą miast i plakietką „+N wariantów”.
+- **Aktualność** – przycisk **Sprawdź aktualność** (i automatycznie po każdym pobraniu): Python odpytuje adres oferty;
+  404/410, przekierowanie na listę albo tekst „oferta wygasła” → plakietka **⚠ prawdopodobnie nieaktualna**
+  (domyślnie ukryte filtrem „Ukryj nieaktualne”). Statusu oferty to nie zmienia. Przy okazji z treści oferty
+  zapisywane są technologie i wymagane lata doświadczenia – do dopasowania CV.
+- **Dopasowanie do CV** – w Ustawieniach 2–4 profile CV (stanowiska, umiejętności, lata, poziom; można wkleić
+  treść CV i wyciągnąć umiejętności). Przy ofercie wynik 0–100% – najedź, żeby zobaczyć, co masz, a czego brakuje.
+  Filtr „dopasowanie ≥ X%” i sortowanie „Najlepsze dopasowanie do CV”.
+- **Excel** – pobiera aktualnie przefiltrowaną listę jako `.xlsx` z klikalnymi linkami (z umową, województwem, dopasowaniem).
 
 ## Ustawienia
 
@@ -76,12 +92,17 @@ Pełne odświeżenie (12 fraz × 9 portali) trwa kilka–kilkanaście minut – 
 ```
 scraper/
   sources/        adaptery portali (jeden plik = jeden portal, wspólna klasa Source)
-  models.py       model Offer, poziom, widełki, dopasowanie fraz
+  models.py       model Offer, poziom, widełki, typ umowy, dopasowanie fraz
+  geo.py          miasto / powiat / region -> województwo
+  skills.py       słownik technologii, wymagane lata doświadczenia z treści
+  fit.py          wynik dopasowania oferty do profilu CV
+  alive.py        sprawdzanie, czy oferta nadal jest na portalu
   db.py           SQLite: oferty, statusy, notatki, historia pobrań
   runner.py       uruchamianie w tle + log postępu
   browser.py      Playwright (tylko gdy potrzebny)
   generic.py      zapasowe metody: linki ze strony, heurystyka JSON
-app.py            Flask: panel + API (/api/offers, /api/scrape, /api/config, /api/export.xlsx)
+app.py            Flask: panel + API (/api/offers, /api/offers/bulk, /api/scrape, /api/alive, /api/cv/extract,
+                  /api/config, /api/export.xlsx)
 tests/            testy offline: python tests/test_parsers.py
 ```
 

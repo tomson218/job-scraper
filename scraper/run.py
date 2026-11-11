@@ -11,9 +11,14 @@ from .runner import RUNNER
 def main():
     ap = argparse.ArgumentParser(description="Pobierz nowe oferty pracy")
     ap.add_argument("--only", help="lista portali po przecinku, np. justjoin,nofluffjobs")
+    ap.add_argument("--alive-only", action="store_true", help="tylko sprawdź, czy zapisane oferty są aktualne")
+    ap.add_argument("--no-alive", action="store_true", help="nie sprawdzaj aktualności po pobraniu")
     args = ap.parse_args()
+    if args.alive_only:
+        print(RUNNER.run_alive())
+        return
     only = [x.strip() for x in args.only.split(",")] if args.only else None
-    stats = RUNNER.run(only)
+    stats = RUNNER.run(only, check_alive=False if args.no_alive else None)
     bad = [k for k, s in stats.items() if s.get("error")]
     print("\nPodsumowanie:")
     for k, s in stats.items():

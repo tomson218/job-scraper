@@ -7,7 +7,7 @@ import traceback
 from collections import deque
 from datetime import datetime
 
-from . import config, db
+from . import config, db, models
 from .models import match_keywords, is_excluded
 from .sources import ALL
 from .sources.base import Context
@@ -20,15 +20,22 @@ class Runner:
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
         self.log_lines: deque[str] = deque(maxlen=400)
-        self.state = {"running": False, "current": "", "done": 0, "total": 0,
-                      "started": "", "finished": "", "stats": {}}
+        self.state = {"running": False, "current": "", "done": 0, "total": 0, "phase": "",
+                      "started": "", "finished": "", "stats": {}, "alive": {}}
 
     # ----------------------------------------------------------- API dla panelu
     def start(self, only: list[str] | None = None) -> bool:
+        return self._start(self.run, only)
+
+    def start_alive(self, uids: list[str] | None = None) -> bool:
+        """Samo sprawdzanie aktualności (przycisk w panelu)."""
+        return self._start(self.run_alive, uids)
+
+    def _start(self, target, arg) -> bool:
         if self.running:
             return False
         self._stop.clear()
-        self._thread = threading.Thread(target=self.run, args=(only,), daemon=True)
+        self._thread = threading.Thread(target=target, args=(arg,), daemon=True)
         self._thread.start()
         return True
 
@@ -48,13 +55,15 @@ class Runner:
         print(line, flush=True)
 
     # ----------------------------------------------------------- właściwa praca
-    def run(self, only: list[str] | None = None) -> dict:
+    def run(self, only: list[str] | None = None, check_alive: bool | None = None) -> dict:
         cfg = config.load()
+        models.EXTRA_CITIES = cfg.get("extra_cities") or {}
         db.init()
         enabled = [c for c in ALL if cfg["sources"].get(c.key, {}).get("enabled", True)
                    and (not only or c.key in only)]
         started = db.now()
-        self.state.update(running=True, done=0, total=len(enabled), started=started, finished="", stats={})
+        self.state.update(running=True, done=0, total=len(enabled), started=started, finished="", stats={},
+                          alive={}, phase="scrape")
         self.log(f"Start: {len(enabled)} portali, {len(cfg.get('keywords', []))} fraz")
         ctx = Context(cfg, self.log, self._stop.is_set)
         stats: dict = {}
@@ -71,9 +80,38 @@ class Runner:
             ctx.close()
             db.save_run(started, stats)
             new_total = sum(s.get("new", 0) for s in stats.values())
-            self.state.update(current="", finished=db.now())
-            self.log(f"Koniec. Nowych ofert: {new_total}")
+            self.log(f"Pobieranie zakończone. Nowych ofert: {new_total}")
+        if check_alive is None:
+            check_alive = (cfg.get("alive_check") or {}).get("after_scrape", True)
+        if check_alive and not self._stop.is_set():
+            self._alive(cfg, None)
+        self.state.update(current="", finished=db.now(), phase="")
+        self.log("Koniec.")
         return stats
+
+    def run_alive(self, uids: list[str] | None = None) -> dict:
+        cfg = config.load()
+        db.init()
+        self.state.update(running=True, done=0, total=0, started=db.now(), finished="", stats={}, alive={})
+        try:
+            return self._alive(cfg, uids)
+        finally:
+            self.state.update(current="", finished=db.now(), phase="")
+
+    def _alive(self, cfg: dict, uids: list[str] | None) -> dict:
+        from .alive import run_check
+
+        def progress(done, total):
+            self.state.update(done=done, total=total)
+
+        self.state.update(phase="alive", current="sprawdzam, czy oferty są aktualne", done=0, total=0)
+        try:
+            res = run_check(cfg, self.log, self._stop.is_set, uids, progress)
+        except Exception as e:
+            self.log(f"Aktualność: błąd – {e}")
+            res = {"error": str(e)}
+        self.state["alive"] = res
+        return res
 
     def _run_source(self, cls, ctx: Context, cfg: dict) -> dict:
         t0 = time.time()

@@ -7,7 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scraper import db, models
+from scraper import db, models, geo, fit, skills, alive
+from scraper.config import merge_keywords
 from scraper.generic import offers_from_links, soup_links, offers_from_json
 from scraper.sources.justjoin import JustJoin
 from scraper.sources.nofluffjobs import NoFluffJobs
@@ -130,6 +131,137 @@ def test_db_roundtrip():
     db.update_offer(o1.uid, status="applied", starred=1)
     rows, total = db.query_offers(status="applied")
     assert total == 1 and rows[0]["starred"] == 1
+
+
+def test_geo_and_contracts():
+    assert geo.voivodeships("Kraków, Kielce") == ["malopolskie", "swietokrzyskie"]
+    assert geo.voivodeships("powiat jędrzejowski") == ["swietokrzyskie"]
+    assert geo.voivodeships("Tomaszów Mazowiecki") == ["lodzkie"]
+    assert geo.voivodeships("Warsaw, Mazowieckie, Poland") == ["mazowieckie"]
+    assert geo.voivodeships(".NET") == [] and not geo.looks_like_location("Python")
+    assert models.detect_contracts("UoP | B2B") == ["uop", "b2b"]
+    assert models.detect_contracts("MANDATE_CONTRACT") == ["zlecenie"]
+    assert models.detect_contracts("Pełny etat") == []
+    row = models.Offer("olx", "Analityk", "https://m.olx.pl/d/oferta/praca/x-CID4-ID1.html#abc;promoted",
+                       location="Jędrzejów, Świętokrzyskie", tags=["Umowa o pracę"]).finalize().to_row()
+    assert row["url"] == "https://www.olx.pl/oferta/praca/x-CID4-ID1.html"
+    assert row["voivodeship"] == ",swietokrzyskie," and row["contract"] == ",uop,"
+
+
+def test_solidjobs_lines():
+    page = """<ul><li><a href="/offer/9/dev"><h3>Programista .NET</h3></a>
+      <div>Asseco Poland S.A.</div><div>.NET</div><div>Python</div><div>Rzeszów</div></li></ul>"""
+    [o] = offers_from_links(soup_links(page, "https://solid.jobs"), "solidjobs", r"/offer/")
+    assert o.company == "Asseco Poland S.A." and o.location == "Rzeszów" and ".NET" in o.tags
+
+
+def _fresh_db():
+    db.DB_PATH = Path(tempfile.mkdtemp()) / "t.db"
+    db.init()
+
+
+def test_variants_collapsed():
+    _fresh_db()
+    a = models.Offer("justjoin", "Data Engineer", "https://j/1", company="Sii Polska", location="Kraków, Gdańsk, Łódź").finalize()
+    b = models.Offer("justjoin", "Data Engineer", "https://j/2", company="Sii Polska", location="Gdańsk, Łódź, Kraków").finalize()
+    c = models.Offer("justjoin", "Data Engineer", "https://j/3", company="Sii Polska", location="Łódź, Wrocław").finalize()
+    assert db.upsert([a, b, c]) == 1
+    rows, total = db.query_offers(status="all")
+    assert total == 1 and rows[0]["variants"] == 2
+    assert set(geo.voivodeships(rows[0]["location"])) == {"malopolskie", "pomorskie", "lodzkie", "dolnoslaskie"}
+    assert db.upsert([b]) == 0
+
+
+def test_filters():
+    _fresh_db()
+    offers = [
+        models.Offer("pracuj", "Junior SQL", "https://p/1", company="A", location="Kielce", tags=["umowa o pracę"]),
+        models.Offer("pracuj", "Senior Dev", "https://p/2", company="B", location="Gdańsk", tags=["kontrakt B2B"]),
+        models.Offer("pracuj", "Analityk", "https://p/3", company="C", location="Zdalnie", remote=True, tags=["B2B", "UoP"]),
+    ]
+    db.upsert([o.finalize() for o in offers])
+    q = lambda **kw: {r["company"] for r in db.query_offers(status="all", **kw)[0]}
+    assert q(contracts=["uop"]) == {"A", "C"}
+    assert q(hide_b2b_only=True) == {"A", "C"}
+    assert q(voivodeships=["swietokrzyskie"]) == {"A"}
+    assert q(voivodeships=["swietokrzyskie"], with_remote=True) == {"A", "C"}
+    assert q(max_level=1) == {"A", "C"} and q(max_level=1, level_unknown=False) == {"A"}
+    uids = [r["uid"] for r in db.query_offers(status="all")[0]]
+    assert db.update_many(uids, starred=1) == 3 and db.stats()["starred"] == 3
+    db.save_alive(uids[0], "dead", "HTTP 404")
+    assert db.query_offers(status="all", hide_dead=True)[1] == 2
+
+
+def test_migration_from_v1():
+    import sqlite3
+    path = Path(tempfile.mkdtemp()) / "old.db"
+    con = sqlite3.connect(path)
+    con.executescript(db.SCHEMA)          # stary schemat, bez nowych kolumn
+    ins = ("INSERT INTO offers (uid, source, title, company, location, tags, url, dup_key, first_seen, last_seen, status, starred) "
+           "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+    t = "2026-11-05T10:00:00+00:00"
+    con.executemany(ins, [
+        ("u1", "justjoin", "Data Engineer", "GFT", "Kraków, Łódź", "B2B", "https://j/1", "data engineer|gft", t, t, "new", 0),
+        ("u2", "justjoin", "Data Engineer", "GFT", "Łódź, Kraków", "B2B", "https://j/2", "data engineer|gft", t, t, "applied", 0),
+        ("u3", "solidjobs", "Programista", "Firma", ".NET", "", "https://s/1", "programista|firma", t, t, "new", 0),
+        ("o1", "olx", "Kierowca", "X", "Kielce", "", "https://www.olx.pl/d/oferta/praca/a-ID1.html", "", t, t, "rejected", 0),
+        ("o2", "olx", "Kierowca", "X", "Kielce", "", "https://www.olx.pl/oferta/praca/a-ID1.html", "", t, t, "new", 0),
+    ])
+    con.commit(); con.close()
+    db.DB_PATH = path
+    db.init()
+    rows, total = db.query_offers(status="all")
+    by = {r["source"]: r for r in rows}
+    assert total == 3
+    assert by["justjoin"]["status"] == "applied" and by["justjoin"]["variants"] == 1   # zostaje kopia z Twoim statusem
+    assert by["justjoin"]["contract"] == ",b2b," and "malopolskie" in by["justjoin"]["voivodeship"]
+    assert by["solidjobs"]["location"] == "" and ".NET" in by["solidjobs"]["tags"]
+    assert by["olx"]["status"] == "rejected" and "/d/" not in by["olx"]["url"]
+    db.init()                               # druga migracja nic nie psuje
+    assert db.query_offers(status="all")[1] == 3
+
+
+def test_alive_check():
+    class R:
+        def __init__(self, code, url, text="", history=()):
+            self.status_code, self.url, self.text, self.history = code, url, text, list(history)
+            self.headers = {"content-type": "text/html"}
+
+    class S:
+        def __init__(self, r): self.r = r
+        def get(self, *a, **k): return self.r
+
+    u = "https://www.pracuj.pl/praca/x,oferta,1"
+    assert alive.check_one(S(R(404, u)), "pracuj", u)["state"] == "dead"
+    assert alive.check_one(S(R(200, "https://www.pracuj.pl/praca", "<p>lista</p>", [1])), "pracuj", u)["state"] == "dead"
+    assert alive.check_one(S(R(429, u)), "pracuj", u)["state"] == "unknown"
+    assert alive.check_one(S(R(200, u, "<h1>Ta oferta wygasła</h1>")), "pracuj", u)["state"] == "dead"
+    # "Oferta wygasła" jako tłumaczenie w skrypcie Next.js nie może oznaczyć aktywnej oferty
+    ok = alive.check_one(S(R(200, u, '<script>var t={"x":"Oferta wygasła"}</script><p>Wymagamy: Python, SQL. '
+                                     'Min. 2 lata doświadczenia</p>')), "pracuj", u)
+    assert ok["state"] == "ok" and ok["req_years"] == 2.0 and {"Python", "SQL"} <= set(ok["skills"])
+
+
+def test_fit_and_keywords():
+    p = fit.normalize_profiles([{"name": "Data", "skills": ["python", "SQL", "Power BI"], "roles": ["Data Engineer"],
+                                 "years": 1, "level": "junior"}])[0]
+    good = {"title": "Junior Data Engineer", "tags": "Python, SQL, Airflow", "level": "junior"}
+    bad = {"title": "Senior Java Developer", "tags": "Java, Spring, Kafka", "level": "senior", "req_years": 6}
+    g, b = fit.score(good, p), fit.score(bad, p)
+    assert g["score"] >= 75 and b["score"] <= 15 and "Airflow" in g["missing"], (g, b)
+    assert len(fit.normalize_profiles([{}] * 6)) == 4
+    merged = merge_keywords(["Data Engineer", "SQL"], ["Data Engineer|Inżynier danych", "Data Science|Data Scientist", "SQL"])
+    assert merged == ["Data Engineer|Inżynier danych", "SQL", "Data Science|Data Scientist"]
+    assert models.match_keywords("Data Scientist (Python)", merged) == ["Data Science"]
+
+
+def test_olx_api_variants():
+    x = {"title": "Analityk", "url": "https://www.olx.pl/d/oferta/praca/analityk-CID4-ID2.html",
+         "created_time": "2026-10-01T10:00:00+02:00", "last_refresh_time": "2026-11-10T10:00:00+01:00",
+         "location": {"city": {"name": "Kielce"}},
+         "params": [{"key": "agreement", "value": [{"label": "Umowa o pracę"}, {"label": "Umowa zlecenie"}]}]}
+    o = Olx.parse(x)
+    assert o.published_at.startswith("2026-10-01") and o.contracts == ["uop", "zlecenie"]
 
 
 if __name__ == "__main__":

@@ -54,9 +54,8 @@ def offers_from_links(links: list[dict], source: str, pattern: str) -> list[Offe
         lines = [clean(x) for x in (l.get("card") or l.get("text") or "").split("\n")]
         lines = [x for x in lines if x and x != title and not _NOISE.match(x)]
         salary = next((x for x in lines if _SALARY_RE.search(x)), "")
-        rest = [x for x in lines if x != salary and len(x) < 80]
-        o = Offer(source=source, title=title, url=href,
-                  company=rest[0] if rest else "", location=rest[1] if len(rest) > 1 else "")
+        company, location, tags = classify_lines([x for x in lines if x != salary and len(x) < 80])
+        o = Offer(source=source, title=title, url=href, company=company, location=location, tags=tags)
         if salary:
             o.salary_text = salary
             o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)
@@ -64,6 +63,24 @@ def offers_from_links(links: list[dict], source: str, pattern: str) -> list[Offe
         if key not in found:
             found[key] = o
     return list(found.values())
+
+
+def classify_lines(lines: list[str]) -> tuple[str, str, list[str]]:
+    """Linijki z kafelka oferty -> (firma, lokalizacja, technologie).
+
+    Wcześniej brane było "pierwsza linijka = firma, druga = lokalizacja", przez co na solid.jobs
+    w polu lokalizacji lądowały technologie (".NET", "Python"). Teraz lokalizacja to linijka,
+    którą rozpoznajemy jako miasto/województwo/zdalnie, a technologie trafiają do tagów."""
+    from . import geo, models, skills
+    company, locations, tags = "", [], []
+    for x in lines:
+        if skills.looks_like_tech(x):
+            tags.append(x)
+        elif geo.looks_like_location(x, models.EXTRA_CITIES):
+            locations.append(x)
+        elif not company and not re.fullmatch(r"[\d\s.,/+-]+", x):
+            company = x
+    return company, ", ".join(dict.fromkeys(locations))[:160], tags
 
 
 def _first_line(text: Optional[str]) -> str:

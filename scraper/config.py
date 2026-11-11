@@ -31,8 +31,60 @@ def load() -> dict:
                 user = json.loads(USER_PATH.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 user = {}
+            if _migrate_user(user, default):
+                USER_PATH.write_text(json.dumps(user, ensure_ascii=False, indent=2), encoding="utf-8")
             return _merge(default, user)
         return default
+
+
+# Jednorazowe poprawki zapisanego config.json (lista fraz w config.json zastępuje domyślną,
+# więc nowe frazy trzeba do niej dopisać – Twoje własne frazy zostają nietknięte).
+DATA_KEYWORDS = [
+    "Data Engineer|Data Engineering|Inżynier danych|Big Data Engineer",
+    "Data Analyst|Analityk danych|Data Analytics",
+    "Data Science|Data Scientist",
+    "Data Architect|Architekt danych|Data Architecture",
+    "ETL Developer|ETL|ELT|Data Integration",
+    "BI Developer|Business Intelligence|Power BI|BI Analyst|Analityk BI",
+    "Analytics Engineer|Data Platform|Data Warehouse|Hurtownia danych|DWH",
+    "Machine Learning|ML Engineer|AI Engineer",
+    "Big Data|Databricks|Spark|PySpark",
+]
+
+
+def _migrate_user(user: dict, default: dict) -> bool:
+    done = set(user.get("_migrations", []))
+    changed = False
+    if "2026-11-data-keywords" not in done:
+        if isinstance(user.get("keywords"), list):
+            user["keywords"] = merge_keywords(user["keywords"], DATA_KEYWORDS)
+        done.add("2026-11-data-keywords")
+        changed = True
+    if changed:
+        user["_migrations"] = sorted(done)
+    return changed
+
+
+def merge_keywords(current: list[str], additions: list[str]) -> list[str]:
+    """Dopisuje nowe frazy; jeśli fraza o tej samej etykiecie już jest, łączy warianty."""
+    out = list(current)
+    labels = {keyword_label(e).lower(): i for i, e in enumerate(out)}
+    for entry in additions:
+        lab = keyword_label(entry).lower()
+        if lab in labels:
+            i = labels[lab]
+            have = keyword_variants(out[i])
+            extra = [v for v in keyword_variants(entry) if v.lower() not in {h.lower() for h in have}]
+            if extra:
+                out[i] = "|".join(have + extra)
+        else:
+            # nie dubluj, jeśli któryś wariant już występuje jako osobna fraza
+            all_variants = {v.lower() for e in out for v in keyword_variants(e)}
+            if keyword_label(entry).lower() in all_variants:
+                continue
+            labels[lab] = len(out)
+            out.append(entry)
+    return out
 
 
 def save(cfg: dict) -> None:
