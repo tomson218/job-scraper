@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { http } from "@/lib/http";
-import type { JobStatus } from "./types";
+import { http } from "@/shared/lib/http";
+import type { JobStatus } from "@/features/jobs/types";
 
 export const jobsApi = {
   status: () => http.get<JobStatus>("/scrape/status").then((r) => r.data),

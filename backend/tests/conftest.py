@@ -1,4 +1,4 @@
-"""Wspólne fixture'y testów. Testy NIGDY nie dotykają prawdziwego data/oferty.db ani config.json.
+"""Wspólne fixture'y testów. Testy NIGDY nie dotykają prawdziwego data/offers.db ani config.json.
 
 Zmienne środowiskowe są ustawiane tutaj, zanim jakikolwiek test zaimportuje `scraper` / `app`
 (pytest ładuje conftest.py jako pierwszy), więc nawet import `app` (który woła db.init())
@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-_SESSION_DIR = Path(tempfile.mkdtemp(prefix="oferty-tests-"))
+_SESSION_DIR = Path(tempfile.mkdtemp(prefix="job-offers-tests-"))
 os.environ["JOBS_DATA_DIR"] = str(_SESSION_DIR / "data")
 os.environ["JOBS_CONFIG_PATH"] = str(_SESSION_DIR / "config.json")
 os.environ["JOBS_FORCE_HEADLESS"] = "1"
@@ -25,8 +25,9 @@ from scraper import config, db, models  # noqa: E402
 @pytest.fixture(autouse=True)
 def isolated_storage(tmp_path, monkeypatch):
     """Każdy test: własna pusta baza i własny config.json."""
-    monkeypatch.setattr(db, "DB_PATH", tmp_path / "oferty.db")
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "offers.db")
     monkeypatch.setattr(config, "USER_PATH", tmp_path / "config.json")
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)  # np. wgrane pliki CV (data/cv/...)
     monkeypatch.setattr(models, "EXTRA_CITIES", {})
     db.init()
     yield tmp_path

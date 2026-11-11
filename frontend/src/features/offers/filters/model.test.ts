@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeOffer } from "@/test/fixtures";
-import { DEFAULT_FILTERS, fitsTab, normalize, toParams, type Filters } from "./model";
+import { DEFAULT_FILTERS, fitsTab, normalize, toParams } from "@/features/offers/filters/model";
+import type { Filters } from "@/features/offers/types";
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
 

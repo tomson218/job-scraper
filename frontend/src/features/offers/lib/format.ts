@@ -1,5 +1,5 @@
 // Etykiety i formatowanie specyficzne dla ofert.
-import type { Offer, OfferStatus } from "../types";
+import type { Offer, OfferStatus } from "@/features/offers/types";
 
 export const STATUS_PL: Record<OfferStatus, string> = {
   interesting: "Ciekawa", applied: "Aplikowałem", rejected: "Odrzucona", hidden: "Ukryta", new: "Nowa",

@@ -1,17 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Slider } from "@/components/ui/slider";
-import { Toggle } from "@/components/ui/toggle";
-import { CheckField } from "@/components/CheckField";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { Separator } from "@/shared/components/ui/separator";
+import { Slider } from "@/shared/components/ui/slider";
+import { Toggle } from "@/shared/components/ui/toggle";
+import { CheckField } from "@/shared/components/CheckField";
 import { useMeta } from "@/features/meta";
-import type { Filters as F, MaxLevel, Sort } from "../filters/model";
-import { LEVEL_TXT } from "../lib/format";
-import { toggle } from "../lib/toggle";
-import { VoivodeshipPicker } from "./VoivodeshipPicker";
+import type { Filters as F, MaxLevel, Sort } from "@/features/offers/types";
+import { LEVEL_TXT } from "@/features/offers/lib/format";
+import { toggle } from "@/features/offers/lib/toggle";
+import { VoivodeshipPicker } from "@/features/offers/components/VoivodeshipPicker";
 
 interface Props {
   filters: F;
@@ -41,12 +41,13 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
   }, [meta, f.cv, update]);
 
   return (
-    <section className="mx-auto grid max-w-6xl gap-2.5 px-4 pt-4 pb-1 sm:px-7">
-      <div className="relative">
+    <search className="mx-auto grid max-w-6xl gap-2.5 px-4 pt-4 pb-1 sm:px-7" aria-label="Wyszukiwanie i filtry ofert">
+      <p className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input id="q" type="search" className="h-10 bg-card pl-9" autoComplete="off"
-          placeholder="Szukaj: stanowisko, firma, miasto, technologia…" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
+          placeholder="Szukaj: stanowisko, firma, miasto, technologia…" value={q} onChange={(e) => setQ(e.target.value)}
+          aria-label="Szukaj ofert" />
+      </p>
 
       <Row aria-label="Portale">
         {meta?.sources.map((s) => {
@@ -66,8 +67,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
         ))}
       </Row>
 
-      <Row>
-        <span className="text-sm font-semibold">Umowa</span>
+      <Row legend="Umowa">
         {[...(meta?.contracts ?? []), ["none", "brak info"] as [string, string]].map(([k, label]) => (
           <Chip key={k} on={f.contracts.includes(k)} onClick={() => update({ contracts: toggle(f.contracts, k) })}>{label}</Chip>
         ))}
@@ -75,21 +75,21 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
           checked={f.nob2b} onChange={(nob2b) => update({ nob2b })} />
       </Row>
 
-      <Row>
+      <Row aria-label="Lokalizacja i poziom">
         <VoivodeshipPicker filters={f} update={update} />
         <CheckField label="+ zdalne z całej Polski" title="Przy wybranym województwie pokazuj też wszystkie oferty zdalne"
           checked={f.voiRemote} onChange={(voiRemote) => update({ voiRemote })} />
         <Sep />
-        <div className="flex items-center gap-3" title="Maksymalny poziom stanowiska">
-          <span className="text-sm font-semibold">Poziom do</span>
+        <fieldset className="flex items-center gap-3" title="Maksymalny poziom stanowiska">
+          <legend className="float-left mr-3 text-sm font-semibold">Poziom do</legend>
           <Slider className="w-28" min={1} max={3} step={1} value={[f.maxLevel]}
             onValueChange={([v]) => update({ maxLevel: v as MaxLevel })} aria-label="Maksymalny poziom" />
-          <span className="min-w-24 text-sm">{LEVEL_TXT[f.maxLevel]}</span>
-        </div>
+          <output className="min-w-24 text-sm">{LEVEL_TXT[f.maxLevel]}</output>
+        </fieldset>
         <CheckField label="bez podanego poziomu" checked={f.levelUnknown} onChange={(levelUnknown) => update({ levelUnknown })} />
       </Row>
 
-      <Row>
+      <Row aria-label="Pozostałe filtry i sortowanie">
         <CheckField label="Zdalnie" checked={f.remote} onChange={(remote) => update({ remote })} />
         <CheckField label="Z widełkami" checked={f.salary} onChange={(salary) => update({ salary })} />
         <CheckField label="Ukryj nieaktualne" title="Ukrywa oferty, które przy sprawdzaniu zwróciły 404 / przekierowanie / „oferta wygasła”"
@@ -133,12 +133,18 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
         </Select>
         <Button variant="ghost" size="sm" onClick={clear}><X /> wyczyść filtry</Button>
       </Row>
-    </section>
+    </search>
   );
 }
 
-function Row({ children, ...rest }: { children: ReactNode; "aria-label"?: string }) {
-  return <div className="flex flex-wrap items-center gap-2" {...rest}>{children}</div>;
+/** Grupa filtrów: <fieldset> z widoczną nazwą (legend) albo nazwą tylko dla czytników ekranu. */
+function Row({ children, legend, "aria-label": label }: { children: ReactNode; legend?: string; "aria-label"?: string }) {
+  return (
+    <fieldset className="flex flex-wrap items-center gap-2" aria-label={legend ? undefined : label}>
+      {legend && <legend className="float-left mr-2 text-sm font-semibold">{legend}</legend>}
+      {children}
+    </fieldset>
+  );
 }
 
 const Sep = () => <Separator orientation="vertical" className="mx-1 h-6!" />;

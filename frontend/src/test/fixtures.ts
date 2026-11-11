@@ -33,6 +33,8 @@ export function makeOffer(over: Partial<Offer> = {}): Offer {
     contracts: [],
     voivodeships: ["malopolskie"],
     fit: null,
+    cv_ranking: [],
+    applied_cv: null,
     ...over,
   };
 }
@@ -47,7 +49,10 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
     voivodeships: [["malopolskie", "małopolskie"], ["swietokrzyskie", "świętokrzyskie"]],
     my_voivodeships: ["swietokrzyskie"],
     contracts: [["uop", "UoP"], ["b2b", "B2B"]],
-    cv_profiles: [{ id: "cv1", name: "Data" }],
+    cv_profiles: [
+      { id: "cv1", name: "Data", file: { name: "cv-data.pdf", size: 52000, uploaded: "2026-11-01T10:00:00+00:00" } },
+      { id: "cv2", name: "Web", file: null },
+    ],
     stats: {
       by_status: { new: 3, applied: 1 }, by_source: { justjoin: 3, pracuj: 1 },
       by_voivodeship: { malopolskie: 4 }, starred: 1, total: 4, dead: 0, variants: 0,

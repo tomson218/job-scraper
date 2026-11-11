@@ -1,3 +1,3 @@
-export { configKeys, settingsApi, useConfig, useCvExtract, useSaveConfig } from "./api";
-export { SettingsDialog } from "./components/SettingsDialog";
-export type * from "./types";
+export { configKeys, cvFileUrl, settingsApi, useConfig, useCvExtract, useDeleteCvFile, useSaveConfig, useUploadCvFile } from "@/features/settings/api";
+export { SettingsDialog } from "@/features/settings/components/SettingsDialog";
+export type * from "@/features/settings/types";

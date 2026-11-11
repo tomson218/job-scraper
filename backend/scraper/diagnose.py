@@ -1,9 +1,9 @@
-"""Szybki test każdego portalu jedną frazą – bez zapisu do bazy.
+"""Quick test of every job board with one search phrase – nothing is saved to the database.
 
-    python -m scraper.diagnose            (albo diagnostyka.bat)
+    python -m scraper.diagnose [phrase]      (or diagnostics.bat)
 
-Wynik ląduje też w data/diagnostyka.txt – jeśli któryś portal nie działa,
-ten plik pokazuje dokładnie, co poszło nie tak."""
+The report is also written to data/diagnostics.txt – if a job board stops working,
+that file shows exactly what went wrong."""
 import copy
 import time
 import traceback
@@ -19,7 +19,7 @@ def main(term: str = "Python"):
     cfg = copy.deepcopy(config.load())
     cfg["keywords"] = [term]
     cfg["max_pages"] = 1
-    lines = [f"Diagnostyka – fraza „{term}”, {time.strftime('%Y-%m-%d %H:%M')}", ""]
+    lines = [f"Diagnostics – phrase '{term}', {time.strftime('%Y-%m-%d %H:%M')}", ""]
 
     def log(msg):
         print("   ", msg, flush=True)
@@ -33,18 +33,19 @@ def main(term: str = "Python"):
                 if cls.key == "remotive":
                     db.set_meta("remotive_last_fetch", None)   # test ma pominąć limit czasowy
                 offers = cls(ctx).fetch()
-                ok = "OK " if offers else "PUSTO"
-                lines.append(f"{ok:6} {cls.name:15} {len(offers):4} ofert  ({time.time() - t0:.0f} s)")
+                ok = "OK " if offers else "EMPTY"
+                lines.append(f"{ok:6} {cls.name:15} {len(offers):4} offers  ({time.time() - t0:.0f} s)")
                 for o in offers[:3]:
                     lines.append(f"         - {o.title} | {o.company} | {o.location} | {o.salary_text} | {o.url}")
             except Exception as e:
-                lines.append(f"BŁĄD   {cls.name:15} {short_error(e)}")
+                lines.append(f"ERROR  {cls.name:15} {short_error(e)}")
                 lines.append("         " + traceback.format_exc(limit=4).replace("\n", "\n         "))
     finally:
         ctx.close()
     report = "\n".join(lines)
-    (DATA_DIR / "diagnostyka.txt").write_text(report, encoding="utf-8")
-    print("\n" + "=" * 70 + "\n" + report + f"\n\nZapisano: {DATA_DIR / 'diagnostyka.txt'}")
+    out = DATA_DIR / "diagnostics.txt"
+    out.write_text(report, encoding="utf-8")
+    print("\n" + "=" * 70 + "\n" + report + f"\n\nSaved: {out}")
 
 
 if __name__ == "__main__":

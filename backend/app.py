@@ -12,7 +12,7 @@ from pathlib import Path
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 
-from scraper import config, db, fit, geo, models
+from scraper import config, cv_files, db, fit, geo, models
 from scraper.config import keyword_label
 from scraper.models import CONTRACT_LABELS, unpack
 from scraper.runner import RUNNER
@@ -49,18 +49,34 @@ def _filters() -> dict:
                 hide_dead=a.get("hide_dead") == "1")
 
 
-def _with_fit(rows: list[dict]) -> list[dict]:
-    """Dopisuje do ofert wynik dopasowania do CV (parametr cv=best|<id profilu>|pusty)."""
+def _profiles() -> list[dict]:
+    return fit.normalize_profiles(config.load().get("cv_profiles"))
+
+
+def _cv_ranking(r: dict, profiles: list[dict], with_file: set[str]) -> list[dict]:
+    return [{"profile": s["profile"], "profile_name": s["profile_name"], "score": s["score"],
+             "has_file": s["profile"] in with_file} for s in fit.ranked(r, profiles)]
+
+
+def _with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
+    """Dopisuje do ofert wynik dopasowania do CV (parametr cv=best|<id profilu>|pusty).
+
+    ranking=True: także `cv_ranking` – wszystkie profile CV od najlepiej pasującego
+    (tylko dla zwracanej strony, nie dla całej bazy).
+    """
     which = request.args.get("cv", "")
-    profiles = fit.normalize_profiles(config.load().get("cv_profiles"))
+    profiles = _profiles()
+    with_file = {p["id"] for p in profiles if cv_files.get(p["id"])} if ranking else set()
     for r in rows:
         r["fit"] = fit.best(r, profiles, which) if which and profiles else None
+        if ranking:
+            r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
         r["contracts"] = unpack(r.get("contract"))
         r["voivodeships"] = unpack(r.get("voivodeship"))
     return rows
 
 
-def _query(limit: int, offset: int) -> tuple[list[dict], int]:
+def _query(limit: int, offset: int, *, ranking: bool = False) -> tuple[list[dict], int]:
     """Zwykłe stronicowanie w SQL; przy sortowaniu/filtrze po dopasowaniu liczymy dla wszystkich."""
     min_fit = _int(request.args.get("min_fit"))
     by_fit = request.args.get("sort") == "fit"
@@ -71,9 +87,12 @@ def _query(limit: int, offset: int) -> tuple[list[dict], int]:
             rows = [r for r in rows if r["fit"] and r["fit"]["score"] >= min_fit]
         if by_fit:
             rows.sort(key=lambda r: -(r["fit"]["score"] if r["fit"] else -1))
-        return rows[offset:offset + limit], len(rows)
+        page = rows[offset:offset + limit]
+        if ranking:
+            _with_fit(page, ranking=True)
+        return page, len(rows)
     rows, total = db.query_offers(**_filters(), limit=limit, offset=offset)
-    return _with_fit(rows), total
+    return _with_fit(rows, ranking=ranking), total
 
 
 @app.get("/", defaults={"path": ""})
@@ -106,7 +125,8 @@ def meta():
         "voivodeships": list(geo.VOIVODESHIPS.items()),      # lista par – zachowuje kolejność
         "my_voivodeships": cfg.get("my_voivodeships", []),
         "contracts": list(CONTRACT_LABELS.items()),
-        "cv_profiles": [{"id": p["id"], "name": p["name"]} for p in fit.normalize_profiles(cfg.get("cv_profiles"))],
+        "cv_profiles": [{"id": p["id"], "name": p["name"], "file": cv_files.info(p["id"])}
+                        for p in fit.normalize_profiles(cfg.get("cv_profiles"))],
         "stats": db.stats(),
         "last_seen_at": db.get_meta("last_seen_at", ""),
         "runs": db.last_runs(5),
@@ -117,8 +137,15 @@ def meta():
 def offers():
     limit = min(_int(request.args.get("limit"), 200), 1000)
     offset = _int(request.args.get("offset"))
-    rows, total = _query(limit, offset)
+    rows, total = _query(limit, offset, ranking=True)
     return jsonify({"offers": rows, "total": total})
+
+
+@app.get("/api/offers/uids")
+def offer_uids():
+    """Identyfikatory WSZYSTKICH ofert pasujących do filtrów (do „zaznacz wszystkie pasujące”)."""
+    rows, total = _query(100000, 0)
+    return jsonify({"uids": [r["uid"] for r in rows], "total": total})
 
 
 @app.patch("/api/offers/<uid>")
@@ -126,7 +153,10 @@ def patch_offer(uid):
     body = request.get_json(force=True) or {}
     if "status" in body and body["status"] not in STATUSES:
         return jsonify({"error": "zły status"}), 400
-    ok = db.update_offer(uid, **{k: body[k] for k in ("status", "starred", "note") if k in body})
+    if "applied_cv" in body and not (body["applied_cv"] is None or (isinstance(body["applied_cv"], str)
+                                                                    and len(body["applied_cv"]) <= 64)):
+        return jsonify({"error": "zły profil CV"}), 400
+    ok = db.update_offer(uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv") if k in body})
     return jsonify({"ok": ok})
 
 
@@ -143,7 +173,7 @@ def bulk():
         fields["starred"] = 1 if body["starred"] else 0
     if not fields:
         return jsonify({"error": "podaj status albo starred"}), 400
-    uids = [str(u) for u in body.get("uids", []) if u][:5000]
+    uids = [str(u) for u in body.get("uids", []) if u][:100000]  # także „wszystkie pasujące do filtrów”
     return jsonify({"updated": db.update_many(uids, **fields)})
 
 
@@ -185,9 +215,16 @@ def scrape_status():
     return jsonify(RUNNER.status())
 
 
+def _config_with_files(cfg: dict) -> dict:
+    """Do profili CV dopisuje informację o wgranym pliku (nie zapisujemy jej w config.json)."""
+    out = dict(cfg)
+    out["cv_profiles"] = [{**p, "file": cv_files.info(p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
+    return out
+
+
 @app.get("/api/config")
 def get_config():
-    return jsonify(config.load())
+    return jsonify(_config_with_files(config.load()))
 
 
 @app.put("/api/config")
@@ -214,7 +251,44 @@ def put_config():
         if k in cfg["sources"] and isinstance(v, dict):
             cfg["sources"][k].update({kk: vv for kk, vv in v.items() if kk in ("enabled", "list_urls", "link_pattern")})
     config.save(cfg)
-    return jsonify(cfg)
+    if isinstance(new.get("cv_profiles"), list):  # pliki usuniętych profili
+        cv_files.cleanup({p["id"] for p in cfg["cv_profiles"]})
+    return jsonify(_config_with_files(cfg))
+
+
+# ----------------------------------------------------------------- pliki CV
+@app.post("/api/cv/<profile_id>/file")
+def cv_upload(profile_id):
+    """Wgranie pliku CV (multipart, pole "file") do profilu – zastępuje poprzedni plik.
+
+    Zwraca info o pliku i umiejętności rozpoznane w treści (frontend dopisuje je do profilu).
+    Profil nie musi być jeszcze zapisany w ustawieniach (np. „Dodaj CV z pliku”).
+    """
+    f = request.files.get("file")
+    if f is None:
+        return jsonify({"error": "brak pliku (pole 'file')"}), 400
+    try:
+        info, text = cv_files.save(profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
+    except cv_files.CvFileError as e:
+        return jsonify({"error": str(e)}), 400
+    found = fit.extract_from_cv_text(text)
+    return jsonify({"file": info, "skills": found["skills"], "text_chars": len(text)})
+
+
+@app.get("/api/cv/<profile_id>/file")
+def cv_download(profile_id):
+    path = cv_files.get(profile_id)
+    if not path:
+        return jsonify({"error": "ten profil nie ma wgranego pliku CV"}), 404
+    return send_file(path, as_attachment=True, download_name=path.name)
+
+
+@app.delete("/api/cv/<profile_id>/file")
+def cv_delete(profile_id):
+    try:
+        return jsonify({"deleted": cv_files.delete(profile_id)})
+    except cv_files.CvFileError as e:
+        return jsonify({"error": str(e)}), 400
 
 
 @app.get("/api/export.xlsx")
@@ -224,6 +298,12 @@ def export_xlsx():
     from openpyxl.utils import get_column_letter
 
     rows, _ = _query(100000, 0)
+    profiles = _profiles()
+    names = {p["id"]: p["name"] for p in profiles}
+    for r in rows:
+        best = fit.best(r, profiles) if profiles else None
+        r["best_cv"] = f"{best['profile_name']} ({best['score']}%)" if best else ""
+        r["applied_cv_name"] = names.get(r.get("applied_cv") or "", r.get("applied_cv") or "")
     wb = Workbook()
     ws = wb.active
     ws.title = "Oferty"
@@ -231,7 +311,7 @@ def export_xlsx():
             ("Zdalnie", "remote", 8), ("Poziom", "level", 9), ("Wynagrodzenie", "salary_text", 24),
             ("Min / mies.", "salary_month_min", 11), ("Max / mies.", "salary_month_max", 11),
             ("Umowa", "contracts", 14), ("Województwo", "voivodeships", 20), ("Dopasowanie", "fit", 13),
-            ("Aktualność", "alive", 16),
+            ("Aktualność", "alive", 16), ("Najlepsze CV", "best_cv", 20), ("Wysłane CV", "applied_cv_name", 16),
             ("Portal", "source", 12), ("Frazy", "keywords", 22), ("Technologie", "tags", 30),
             ("Status", "status", 11), ("Notatka", "note", 30), ("Opublikowano", "published_at", 19),
             ("Znaleziono", "first_seen", 19), ("Link", "url", 50)]
@@ -270,7 +350,7 @@ def export_xlsx():
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
-    return send_file(buf, as_attachment=True, download_name="oferty_pracy.xlsx",
+    return send_file(buf, as_attachment=True, download_name="job_offers.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
@@ -279,5 +359,5 @@ if __name__ == "__main__":
     port = int(config.load().get("port", 5055))
     if "--no-browser" not in sys.argv:
         threading.Timer(1.2, lambda: webbrowser.open(f"http://127.0.0.1:{port}")).start()
-    print(f"\n  Panel ofert: http://127.0.0.1:{port}\n  (zamknij to okno, żeby wyłączyć)\n")
+    print(f"\n  Job offers panel: http://127.0.0.1:{port}\n  (close this window to stop it)\n")
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { usePatchOffer } from "../api/mutations";
-import type { Filters } from "../filters/model";
-import type { Offer } from "../types";
+} from "@/shared/components/ui/dialog";
+import { Textarea } from "@/shared/components/ui/textarea";
+import { usePatchOffer } from "@/features/offers/api/mutations";
+import type { Filters } from "@/features/offers/types";
+import type { Offer } from "@/features/offers/types";
 
 export function NoteDialog({ offer, filters, onClose }: { offer: Offer | null; filters: Filters; onClose: () => void }) {
   const patch = usePatchOffer(filters);

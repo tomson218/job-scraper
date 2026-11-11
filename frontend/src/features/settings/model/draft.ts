@@ -1,19 +1,6 @@
 // Formularz ustawień trzyma lokalną kopię („draft”) – tu konwersja config <-> draft.
-import { lines } from "@/lib/format";
-import type { Config, ConfigUpdate, CvProfile } from "../types";
-
-export interface Draft {
-  keywords: string;
-  exclude: string;
-  pages: number;
-  location: string;
-  visible: boolean;
-  cv: CvProfile[];
-  myVoi: string[];
-  aliveAfter: boolean;
-  aliveHours: number;
-  sources: Config["sources"];
-}
+import { lines } from "@/shared/lib/format";
+import type { Config, ConfigUpdate, Draft } from "@/features/settings/types";
 
 export const toDraft = (c: Config): Draft => ({
   keywords: c.keywords.join("\n"),

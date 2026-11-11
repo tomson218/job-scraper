@@ -1,10 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
-import { idleJob } from "@/test/fixtures";
+import { describe, expect, it, vi } from "vitest";
+import { idleJob, makeOffer } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/render";
 import { api, db, requests, server } from "@/test/server";
-import App from "./App";
+import App from "@/app/App";
 
 const offerItem = (company: string) => screen.getByText(company).closest("li")!;
 const offerRequests = () => requests.filter((r) => r.method === "GET" && r.url.pathname.endsWith("/offers"));
@@ -98,7 +98,7 @@ describe("App – akcje na ofertach", () => {
     expect(within(offerItem("Beta")).getByText("rozmowa w piątek")).toBeInTheDocument();
   });
 
-  it("Shift+klik zaznacza zakres, akcja grupowa wysyła wszystkie uid", async () => {
+  it("Shift+klik zaznacza zakres; „Przenieś do…” przenosi zaznaczone do wybranej sekcji", async () => {
     const { user } = await renderApp();
     const boxes = screen.getAllByRole("checkbox", { name: "Zaznacz ofertę" });
     await user.click(boxes[0]);
@@ -106,8 +106,13 @@ describe("App – akcje na ofertach", () => {
     await user.click(boxes[2]);
     await user.keyboard("{/Shift}");
     const bar = screen.getByRole("toolbar", { name: "Akcje na zaznaczonych" });
-    expect(within(bar).getByText("Zaznaczono: 3")).toBeInTheDocument();
-    await user.click(within(bar).getByRole("button", { name: /Aplikowałem/ }));
+    expect(within(bar).getByText(/Zaznaczono: 3/)).toBeInTheDocument();
+
+    const move = within(bar).getByRole("button", { name: "Przenieś" });
+    expect(move).toBeDisabled(); // najpierw wybór sekcji
+    await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
+    await user.click(await screen.findByRole("option", { name: "Aplikowałem" }));
+    await user.click(move);
     await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
       method: "POST", body: { status: "applied", uids: ["a", "b", "c"] },
     })));
@@ -122,19 +127,67 @@ describe("App – akcje na ofertach", () => {
     expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
   });
 
-  it("„Wszystkie widoczne: ukryj” pyta o potwierdzenie; Anuluj nic nie wysyła", async () => {
+  it("„Zaznacz wszystkie pasujące” obejmuje też niezaładowane oferty; przeniesienie wielu do ukrytych wymaga potwierdzenia", async () => {
+    db.offers = Array.from({ length: 160 }, (_, i) => makeOffer({ uid: `u${i}`, company: i === 0 ? "Alfa" : `Firma ${i}` }));
     const { user } = await renderApp();
-    await user.click(screen.getByRole("button", { name: "ukryj" }));
+    expect(screen.getByText("160 ofert (pokazano 150)")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Zaznacz wszystkie pasujące do filtrów \(160\)/ }));
+    const bar = await screen.findByRole("toolbar", { name: "Akcje na zaznaczonych" });
+    expect(within(bar).getByText("Zaznaczono: 160 (wszystkie pasujące)")).toBeInTheDocument();
+    expect(requests.some((r) => r.url.pathname.endsWith("/offers/uids") && r.url.searchParams.get("status") === "active")).toBe(true);
+
+    await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
+    await user.click(await screen.findByRole("option", { name: "Ukryte" }));
+    await user.click(within(bar).getByRole("button", { name: "Przenieś" }));
     const dlg = await screen.findByRole("alertdialog");
-    expect(dlg).toHaveTextContent("Oznaczyć 3 widocznych ofert");
+    expect(dlg).toHaveTextContent("Przenieść 160 ofert do „Ukryta”?");
+    expect(dlg).toHaveTextContent("także niezaładowanych");
     await user.click(within(dlg).getByRole("button", { name: "Anuluj" }));
     expect(requests.some((r) => r.url.pathname.endsWith("/offers/bulk"))).toBe(false);
 
-    await user.click(screen.getByRole("button", { name: "ukryj" }));
+    await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
+    await user.click(await screen.findByRole("option", { name: "Ukryte" }));
+    await user.click(within(bar).getByRole("button", { name: "Przenieś" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Tak" }));
+    await waitFor(() => {
+      const bulk = requests.find((r) => r.url.pathname.endsWith("/offers/bulk"));
+      expect(bulk?.body).toMatchObject({ status: "hidden" });
+      expect((bulk?.body as { uids: string[] }).uids).toHaveLength(160);
+    });
+    expect(await screen.findByText("Zmieniono 160 ofert")).toBeInTheDocument();
+  });
+
+  it("zmiana filtrów czyści zaznaczenie „wszystkie pasujące”", async () => {
+    const { user } = await renderApp();
+    await user.click(screen.getByRole("button", { name: /Zaznacz wszystkie pasujące/ }));
+    expect(await screen.findByRole("toolbar")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Ulubione/ }));
+    await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
+  });
+});
+
+describe("App – aplikowanie z najlepiej pasującym CV", () => {
+  it("„Aplikuj” pokazuje CV od najlepszego, link do pliku; wybór otwiera ofertę i zapisuje wysłane CV", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { user } = await renderApp();
+    const gamma = offerItem("Gamma");
+    expect(within(offerItem("Alfa")).queryByRole("button", { name: /Aplikuj –/ })).not.toBeInTheDocument();
+
+    await user.click(within(gamma).getByRole("button", { name: "Aplikuj – najlepsze CV: Data" }));
+    const list = await screen.findByRole("list", { name: "Profile CV od najlepszego" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent(/Data.*82%.*najlepsze/);
+    expect(rows[1]).toHaveTextContent(/Web.*31%.*bez pliku/);
+    expect(within(rows[0]).getByRole("link", { name: "Pobierz plik CV Data" })).toHaveAttribute("href", "/api/cv/cv1/file");
+
+    await user.click(within(rows[0]).getByRole("button", { name: "Aplikuj z CV Data" }));
+    expect(open).toHaveBeenCalledWith(db.offers[2].url, "_blank", "noopener,noreferrer");
     await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
-      method: "POST", body: { status: "hidden", uids: ["a", "b", "c"] },
+      method: "PATCH", body: { status: "applied", applied_cv: "cv1" },
     })));
+    expect(await within(offerItem("Gamma")).findByText(/wysłane CV: Data/)).toBeInTheDocument();
+    expect(await screen.findByText("Aplikowano z CV „Data”")).toBeInTheDocument();
   });
 });
 

@@ -86,7 +86,7 @@ jobs:
           context: backend
           push: false
           load: true
-          tags: oferty-pracy-backend:ci
+          tags: job-offers-backend:ci
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
       - name: Build frontend
@@ -95,15 +95,15 @@ jobs:
           context: frontend
           push: false
           load: true
-          tags: oferty-pracy-frontend:ci
+          tags: job-offers-frontend:ci
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
       - name: Test dymny (compose up -> panel i API odpowiadają)
         run: |
           cat > compose.ci.yml <<'EOF'
           services:
-            backend: { image: oferty-pracy-backend:ci }
-            frontend: { image: oferty-pracy-frontend:ci }
+            backend: { image: job-offers-backend:ci }
+            frontend: { image: job-offers-frontend:ci }
           EOF
           docker compose -f docker-compose.yml -f compose.ci.yml up -d --no-build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'

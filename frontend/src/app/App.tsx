@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { JobProgress, newOffersCount, useJobFinished } from "@/features/jobs";
 import { OfferFilters, OfferList, OfferTabs, exportXlsxUrl, invalidateOfferData, toParams, useFilters } from "@/features/offers";
 import { SettingsDialog } from "@/features/settings";
-import { Header } from "./Header";
+import { Header } from "@/app/Header";
 
 export default function App() {
   const qc = useQueryClient();

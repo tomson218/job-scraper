@@ -1,6 +1,7 @@
 // Stan filtrów w React + zapamiętywanie części z nich w localStorage.
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FILTERS, normalize, type Filters } from "./model";
+import { DEFAULT_FILTERS, normalize } from "@/features/offers/filters/model";
+import type { Filters } from "@/features/offers/types";
 
 /** Te ustawienia przetrwają przeładowanie strony (localStorage). */
 const PERSISTED = ["status", "nob2b", "voi", "voiRemote", "maxLevel", "levelUnknown", "hideDead", "cv", "minFit", "sort"] as const;

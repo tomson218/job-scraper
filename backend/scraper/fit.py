@@ -14,7 +14,7 @@ from .models import match_keywords, detect_level
 
 LEVEL_RANK = {"junior": 1, "mid": 2, "senior": 3}
 WEIGHTS = {"skills": 0.5, "role": 0.25, "level": 0.15, "years": 0.10}
-MAX_PROFILES = 4
+MAX_PROFILES = 20
 
 
 def normalize_profiles(raw) -> list[dict]:
@@ -100,6 +100,11 @@ def score(o: dict, p: dict) -> dict:
         "matched": matched[:10], "missing": missing[:8],
         "level": lvl or "", "req_years": req, "parts": {k: round(v, 2) for k, v in parts.items()},
     }
+
+
+def ranked(o: dict, profiles: list[dict]) -> list[dict]:
+    """Wszystkie profile CV od najlepiej pasującego do oferty (do wyboru CV przy aplikowaniu)."""
+    return sorted((score(o, p) for p in profiles), key=lambda r: -r["score"])
 
 
 def best(o: dict, profiles: list[dict], which: str = "best") -> dict | None:

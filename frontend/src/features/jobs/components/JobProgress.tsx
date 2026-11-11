@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Progress as ProgressBar } from "@/components/ui/progress";
+import { Button } from "@/shared/components/ui/button";
+import { Progress as ProgressBar } from "@/shared/components/ui/progress";
 import { useMeta, type Meta } from "@/features/meta";
-import { useJobStatus, useStopJob } from "../api";
-import type { JobStatus } from "../types";
+import { useJobStatus, useStopJob } from "@/features/jobs/api";
+import type { JobStatus } from "@/features/jobs/types";
 
 function summary(s: JobStatus, meta?: Meta): string {
   const names = Object.fromEntries((meta?.sources ?? []).map((x) => [x.key, x.name]));
@@ -43,10 +43,10 @@ export function JobProgress() {
   const pct = s.total ? Math.round(((s.done ?? 0) / s.total) * 100) : 4;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-3 sm:px-7" aria-live="polite">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <strong className="text-sm">{title}</strong>
-        <span className="text-sm text-muted-foreground">{count}</span>
+    <section className="mx-auto max-w-6xl px-4 pb-3 sm:px-7" aria-live="polite" aria-label="Postęp zadania">
+      <header className="flex flex-wrap items-baseline gap-3">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <output className="text-sm text-muted-foreground">{count}</output>
         <Button variant="link" size="sm" className="h-auto p-0" onClick={() => setShowLog((v) => !v)}>
           {showLog ? "ukryj log" : "pokaż log"}
         </Button>
@@ -56,7 +56,7 @@ export function JobProgress() {
             zatrzymaj
           </Button>
         )}
-      </div>
+      </header>
       <ProgressBar value={pct} className="mt-2 h-1.5" />
       {showLog && (
         <pre ref={logRef}

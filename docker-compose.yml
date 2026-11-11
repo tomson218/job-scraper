@@ -1,9 +1,9 @@
 # Oferty pracy w Dockerze:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
 #   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 tylko w sieci Dockera)
-#   dane: wolumen "oferty-data" (SQLite oferty.db + config.json)
+#   dane: wolumen "job-offers-data" (SQLite offers.db + config.json)
 
-name: oferty-pracy
+name: job-offers
 
 services:
   backend:
@@ -13,7 +13,7 @@ services:
     environment:
       TZ: Europe/Warsaw
     volumes:
-      - oferty-data:/data
+      - job-offers-data:/data
     # Chromium potrzebuje więcej pamięci współdzielonej niż domyślne 64 MB
     shm_size: "1gb"
     # API nie jest wystawione na zewnątrz – ruch idzie przez nginx frontendu.
@@ -36,7 +36,7 @@ services:
       # tylko lokalnie – panel nie ma logowania, nie wystawiaj go do sieci
       - "127.0.0.1:${PANEL_PORT:-8080}:80"
 
-  # Opcjonalnie: automatyczne pobieranie co X godzin (odpowiednik odswiez.bat + Harmonogramu zadań).
+  # Opcjonalnie: automatyczne pobieranie co X godzin (odpowiednik refresh.bat + Harmonogramu zadań).
   # Włączenie:  docker compose --profile scheduler up -d
   scheduler:
     profiles: ["scheduler"]
@@ -47,7 +47,7 @@ services:
       TZ: Europe/Warsaw
       INTERVAL_HOURS: ${SCRAPE_INTERVAL_HOURS:-8}
     volumes:
-      - oferty-data:/data
+      - job-offers-data:/data
     shm_size: "1gb"
     depends_on:
       backend:
@@ -56,13 +56,13 @@ services:
     command:
       - |
         while true; do
-          echo "$$(date '+%F %T') pobieranie ofert..."
-          python -m scraper.run || echo "pobieranie zakończone z błędem"
-          echo "następne za $${INTERVAL_HOURS} h"
+          echo "$$(date '+%F %T') fetching offers..."
+          python -m scraper.run || echo "fetching finished with errors"
+          echo "next run in $${INTERVAL_HOURS} h"
           sleep $$(( INTERVAL_HOURS * 3600 ))
         done
     healthcheck:
       disable: true
 
 volumes:
-  oferty-data:
+  job-offers-data:

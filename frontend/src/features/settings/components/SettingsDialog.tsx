@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { CheckField } from "@/components/CheckField";
+} from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Textarea } from "@/shared/components/ui/textarea";
+import { CheckField } from "@/shared/components/CheckField";
 import { useMeta, type Meta } from "@/features/meta";
-import { dateTime } from "@/lib/format";
-import { useConfig, useSaveConfig } from "../api";
-import { toConfigUpdate, toDraft, type Draft } from "../model/draft";
-import type { Config } from "../types";
-import { CvEditor } from "./CvEditor";
-import { Field, Section, SwitchRow } from "./FormParts";
+import { dateTime } from "@/shared/lib/format";
+import { useConfig, useSaveConfig } from "@/features/settings/api";
+import { toConfigUpdate, toDraft } from "@/features/settings/model/draft";
+import type { Config, Draft } from "@/features/settings/types";
+import { CvEditor } from "@/features/settings/components/CvEditor";
+import { Field, Section, SwitchRow } from "@/features/settings/components/FormParts";
 
 /** Ustawienia: pobiera świeży config przy każdym otwarciu i edytuje lokalną kopię (draft). */
 export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -58,73 +58,79 @@ function SettingsForm({ initial, meta, onClose }: { initial: Config; meta: Meta;
 
   return (
     <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div className="grid gap-5 md:grid-cols-2">
+      <fieldset className="grid gap-5 md:grid-cols-2">
+        <legend className="sr-only">Wyszukiwanie</legend>
         <Field label="Frazy (jedna w linii)"
           hint={<>Warianty oddzielaj „|” – pierwszy idzie do wyszukiwarek portali, pozostałe służą do dopasowania, np. <code>C#|.NET</code></>}>
           <Textarea rows={12} spellCheck={false} className="field-sizing-fixed font-mono text-xs" value={d.keywords}
             onChange={(e) => set({ keywords: e.target.value })} />
         </Field>
-        <div className="grid content-start gap-4">
+        <section className="grid content-start gap-4" aria-label="Filtrowanie i pobieranie">
           <Field label="Pomijaj oferty, których tytuł zawiera (jedna w linii)" hint={<>np. <code>senior</code>, <code>lead</code>, <code>principal</code></>}>
             <Textarea rows={5} spellCheck={false} className="field-sizing-fixed font-mono text-xs" value={d.exclude}
               onChange={(e) => set({ exclude: e.target.value })} />
           </Field>
-          <div className="flex flex-wrap gap-4">
+          <p className="flex flex-wrap gap-4">
             <Field label="Stron na frazę">
               <Input type="number" min={1} max={10} className="w-24" value={d.pages} onChange={(e) => set({ pages: +e.target.value })} />
             </Field>
             <Field label="Lokalizacja (LinkedIn)" className="flex-1">
               <Input value={d.location} onChange={(e) => set({ location: e.target.value })} />
             </Field>
-          </div>
+          </p>
           <SwitchRow checked={d.visible} onChange={(visible) => set({ visible })}
             label="Pokazuj okno przeglądarki podczas pobierania (pomaga, gdy portal blokuje)" />
-        </div>
-      </div>
+        </section>
+      </fieldset>
 
-      <Section title="Moje CV" hint="2–4 profile; przy każdej ofercie liczony jest wynik dopasowania">
-        <CvEditor profiles={d.cv} onChange={(cv) => set({ cv })} />
+      <Section title="Moje CV" hint="do 20 profili z plikami CV; przy każdej ofercie widać, które CV pasuje najlepiej">
+        <CvEditor profiles={d.cv} update={(fn) => setD((x) => ({ ...x, cv: fn(x.cv) }))} />
       </Section>
 
       <Section title="Moje regiony" hint="skrót „moje regiony” w filtrze województw">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-2">
+        <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-2" aria-label="Moje województwa">
           {meta.voivodeships.map(([k, label]) => (
             <CheckField key={k} label={label} checked={d.myVoi.includes(k)}
               onChange={(on) => set({ myVoi: on ? [...d.myVoi, k] : d.myVoi.filter((x) => x !== k) })} />
           ))}
-        </div>
+        </fieldset>
       </Section>
 
       <Section title="Aktualność ofert">
-        <div className="flex flex-wrap items-end gap-6">
+        <p className="flex flex-wrap items-end gap-6">
           <SwitchRow checked={d.aliveAfter} onChange={(aliveAfter) => set({ aliveAfter })} label="Sprawdzaj automatycznie po każdym pobraniu" />
           <Field label="Sprawdzaj ponownie po (godz.)">
             <Input type="number" min={1} max={720} className="w-24" value={d.aliveHours} onChange={(e) => set({ aliveHours: +e.target.value })} />
           </Field>
-        </div>
+        </p>
       </Section>
 
       <Section title="Portale">
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-2.5">
+        <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-2.5" aria-label="Włączone portale">
           {Object.entries(d.sources).map(([key, s]) => (
             <SwitchRow key={key} checked={s.enabled} onChange={(enabled) => setSource(key, { enabled })} label={s.name || key} />
           ))}
-        </div>
+        </fieldset>
         {Object.entries(d.sources).filter(([, s]) => s.list_urls).map(([key, s]) => (
-          <Field key={key} label={`${s.name}: adresy list ofert i wzorzec linku oferty`} hint="jeden adres w linii, {kw} = fraza">
-            <Textarea rows={2} spellCheck={false} className="field-sizing-fixed font-mono text-xs" value={(s.list_urls ?? []).join("\n")}
-              onChange={(e) => setSource(key, { list_urls: e.target.value.split("\n") })} />
-            <Input className="font-mono text-xs" value={s.link_pattern ?? ""} onChange={(e) => setSource(key, { link_pattern: e.target.value })} />
-          </Field>
+          <fieldset key={key} className="grid gap-1.5">
+            <legend className="mb-1.5 text-sm font-semibold">{s.name}</legend>
+            <Field label="Adresy list ofert" hint="jeden adres w linii, {kw} = fraza">
+              <Textarea rows={2} spellCheck={false} className="field-sizing-fixed font-mono text-xs" value={(s.list_urls ?? []).join("\n")}
+                onChange={(e) => setSource(key, { list_urls: e.target.value.split("\n") })} />
+            </Field>
+            <Field label="Wzorzec linku oferty">
+              <Input className="font-mono text-xs" value={s.link_pattern ?? ""} onChange={(e) => setSource(key, { link_pattern: e.target.value })} />
+            </Field>
+          </fieldset>
         ))}
       </Section>
 
       <Section title="Ostatnie pobrania">
-        <div className="grid max-h-48 gap-1 overflow-auto text-sm">
-          {!meta.runs.length && <span className="text-muted-foreground">Jeszcze nic nie pobierano.</span>}
+        <ol className="grid max-h-48 gap-1 overflow-auto text-sm" aria-label="Ostatnie pobrania">
+          {!meta.runs.length && <li className="text-muted-foreground">Jeszcze nic nie pobierano.</li>}
           {meta.runs.map((r) => (
-            <div key={r.finished}>
-              <b>{dateTime(r.finished)} — </b>
+            <li key={r.finished}>
+              <time dateTime={r.finished} className="font-semibold">{dateTime(r.finished)}</time> — 
               {Object.entries(r.stats).map(([k, x], i) => (
                 <span key={k}>
                   {i > 0 && " · "}
@@ -133,9 +139,9 @@ function SettingsForm({ initial, meta, onClose }: { initial: Config; meta: Meta;
                   </span>
                 </span>
               ))}
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </Section>
 
       <DialogFooter className="sticky -bottom-4 bg-popover">

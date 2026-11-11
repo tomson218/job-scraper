@@ -13,7 +13,8 @@ from .config import DATA_DIR
 from .models import Offer, canonical_url, detect_contracts, pack, unpack, CONTRACT_ORDER
 from . import geo, models
 
-DB_PATH = DATA_DIR / "oferty.db"
+DB_PATH = DATA_DIR / "offers.db"
+LEGACY_DB_NAME = "oferty.db"  # nazwa bazy przed v3 – przenoszona automatycznie przy starcie
 _lock = threading.Lock()
 SCHEMA_VERSION = 2
 
@@ -64,6 +65,7 @@ NEW_COLUMNS = {
     "alive_note": "TEXT",
     "req_years": "REAL",                  # wymagane lata doświadczenia (ze strony oferty)
     "page_skills": "TEXT",                # technologie znalezione w treści oferty
+    "applied_cv": "TEXT",                 # id profilu CV, z którym aplikowano (przycisk „Aplikuj z CV”)
 }
 
 UPDATABLE = ("title", "company", "location", "remote", "salary_min", "salary_max", "salary_currency",
@@ -98,7 +100,28 @@ def connect() -> Iterator[sqlite3.Connection]:
         con.close()
 
 
+def _rename_legacy_db() -> None:
+    """data/oferty.db (+ -wal, -shm) -> data/offers.db, jeśli nowej bazy jeszcze nie ma."""
+    global DB_PATH
+    legacy = DB_PATH.with_name(LEGACY_DB_NAME)
+    if DB_PATH.exists() or not legacy.exists():
+        return
+    moved = []
+    try:
+        for suffix in ("", "-wal", "-shm"):
+            src = legacy.with_name(legacy.name + suffix)
+            if src.exists():
+                src.rename(DB_PATH.with_name(DB_PATH.name + suffix))
+                moved.append(suffix)
+    except OSError as e:  # np. stara baza otwarta w innym programie – zostajemy przy starej nazwie
+        for suffix in moved:
+            DB_PATH.with_name(DB_PATH.name + suffix).rename(legacy.with_name(legacy.name + suffix))
+        print(f"Could not rename {legacy.name} to {DB_PATH.name} ({e}); using the old file name.", flush=True)
+        DB_PATH = legacy
+
+
 def init() -> None:
+    _rename_legacy_db()
     with _lock, connect() as con:
         con.executescript(SCHEMA)
         have = {r["name"] for r in con.execute("PRAGMA table_info(offers)")}
@@ -259,7 +282,7 @@ def last_runs(n: int = 10) -> list[dict]:
 
 
 def update_offer(uid: str, **fields) -> bool:
-    allowed = {k: v for k, v in fields.items() if k in ("status", "starred", "note")}
+    allowed = {k: v for k, v in fields.items() if k in ("status", "starred", "note", "applied_cv")}
     if not allowed:
         return False
     if "status" in allowed:

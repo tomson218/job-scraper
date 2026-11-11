@@ -1,0 +1,198 @@
+"""Pliki CV (wgrywanie, pobieranie, dopasowanie do ofert, aplikowanie) i zaznaczanie wszystkich pasujących ofert."""
+from __future__ import annotations
+
+import io
+import zipfile
+
+import pytest
+
+from scraper import cv_files, models
+
+
+# ------------------------------------------------------------------ generatory plików testowych
+
+def make_pdf(text: str) -> bytes:
+    """Minimalny poprawny PDF z jedną stroną tekstu (z tabelą xref)."""
+    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out, offsets = io.BytesIO(), []
+    out.write(b"%PDF-1.4\n")
+    for i, body in enumerate(objects, 1):
+        offsets.append(out.tell())
+        out.write(b"%d 0 obj\n" % i + body + b"\nendobj\n")
+    xref = out.tell()
+    out.write(b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1))
+    for off in offsets:
+        out.write(b"%010d 00000 n \n" % off)
+    out.write(b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref))
+    return out.getvalue()
+
+
+def make_docx(*paragraphs: str) -> bytes:
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    body = "".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in paragraphs)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", f'<w:document xmlns:w="{ns}"><w:body>{body}</w:body></w:document>')
+    return buf.getvalue()
+
+
+def upload(client, pid, data: bytes, name: str):
+    return client.post(f"/api/cv/{pid}/file", data={"file": (io.BytesIO(data), name)},
+                       content_type="multipart/form-data")
+
+
+@pytest.fixture
+def profiles(client):
+    client.put("/api/config", json={"cv_profiles": [
+        {"id": "data", "name": "Data", "skills": ["SQL", "Power BI"], "roles": ["Data Analyst"], "level": "junior"},
+        {"id": "web", "name": "Web", "skills": ["React", "TypeScript"], "roles": ["Frontend Developer"], "level": "junior"},
+    ]})
+    return ["data", "web"]
+
+
+# ------------------------------------------------------------------ wgrywanie plików CV
+
+@pytest.mark.parametrize("name, data", [
+    ("cv.txt", "Doświadczenie: Python, SQL, Power BI".encode("utf-8")),
+    ("cv.txt", "Doświadczenie: Python, SQL, Power BI".encode("cp1250")),
+    ("cv.pdf", make_pdf("Skills: Python, SQL, Power BI")),
+    ("cv.docx", make_docx("Jan Kowalski", "Umiejętności: Python, SQL, Power BI")),
+])
+def test_upload_extracts_skills(client, profiles, name, data):
+    r = upload(client, "data", data, name)
+    assert r.status_code == 200, r.get_json()
+    body = r.get_json()
+    assert {"python", "sql", "power bi"} <= {s.lower() for s in body["skills"]}
+    assert body["file"]["name"] == name and body["file"]["size"] == len(data) and body["text_chars"] > 10
+
+
+def test_download_and_delete(client, profiles):
+    data = make_pdf("Python")
+    upload(client, "data", data, "Moje CV (2026).pdf")
+    r = client.get("/api/cv/data/file")
+    assert r.status_code == 200 and r.data == data
+    assert "Moje CV (2026).pdf" in r.headers["Content-Disposition"]
+    r.close()
+    assert client.delete("/api/cv/data/file").get_json() == {"deleted": True}
+    assert client.get("/api/cv/data/file").status_code == 404
+
+
+def test_new_upload_replaces_old_file(client, profiles):
+    upload(client, "data", b"Python", "stare.txt")
+    upload(client, "data", b"SQL", "nowe.txt")
+    assert [p.name for p in (cv_files.cv_dir() / "data").iterdir()] == ["nowe.txt"]
+
+
+@pytest.mark.parametrize("pid, name, data, msg", [
+    ("data", "cv.exe", b"MZ", "nieobsługiwany typ"),
+    ("data", "cv.txt", b"", "pusty"),
+    ("data", "cv.pdf", b"to nie jest pdf", "nie udało się odczytać"),
+    ("zly id!", "cv.txt", b"Python", "identyfikator"),
+])
+def test_upload_validation(client, profiles, pid, name, data, msg):
+    r = upload(client, pid, data, name)
+    assert r.status_code == 400 and msg in r.get_json()["error"]
+    assert cv_files.get("data") is None, "nic nie zapisano"
+
+
+def test_upload_too_large(client, profiles, monkeypatch):
+    monkeypatch.setattr(cv_files, "MAX_BYTES", 10)
+    r = upload(client, "data", b"Python SQL Excel", "cv.txt")
+    assert r.status_code == 400 and "10 MB" in r.get_json()["error"]
+
+
+def test_upload_requires_file_field(client, profiles):
+    assert client.post("/api/cv/data/file", data={}, content_type="multipart/form-data").status_code == 400
+
+
+def test_filename_cannot_escape_cv_folder(client, profiles):
+    upload(client, "data", b"Python", "../../evil.txt")
+    assert [p.name for p in (cv_files.cv_dir() / "data").iterdir()] == ["evil.txt"]
+
+
+def test_file_info_in_config_and_meta(client, profiles):
+    upload(client, "web", b"React", "web.txt")
+    cfg = {p["id"]: p for p in client.get("/api/config").get_json()["cv_profiles"]}
+    assert cfg["web"]["file"]["name"] == "web.txt" and cfg["data"]["file"] is None
+    meta = {p["id"]: p for p in client.get("/api/meta").get_json()["cv_profiles"]}
+    assert meta["web"]["file"]["name"] == "web.txt"
+
+
+def test_removing_profile_deletes_its_file(client, profiles):
+    upload(client, "web", b"React", "web.txt")
+    client.put("/api/config", json={"cv_profiles": [{"id": "data", "name": "Data"}]})
+    assert cv_files.get("web") is None
+    assert not (cv_files.cv_dir() / "web").exists()
+
+
+def test_up_to_20_profiles(client):
+    client.put("/api/config", json={"cv_profiles": [{"name": f"CV {i}"} for i in range(25)]})
+    assert len(client.get("/api/config").get_json()["cv_profiles"]) == 20
+
+
+# ------------------------------------------------------------------ najlepsze CV dla oferty + aplikowanie
+
+def test_offers_have_cv_ranking(client, profiles, seed):
+    seed(models.Offer("justjoin", "Junior Data Analyst", "https://j/1", company="A", tags=["SQL", "Power BI"]),
+         models.Offer("justjoin", "Frontend Developer", "https://j/2", company="B", tags=["React", "TypeScript"]))
+    upload(client, "web", b"React TypeScript", "web.txt")
+    offers = {o["company"]: o for o in client.get("/api/offers?status=all").get_json()["offers"]}
+    best = lambda c: [x["profile"] for x in offers[c]["cv_ranking"]]
+    assert best("A") == ["data", "web"] and best("B") == ["web", "data"]
+    ranking_b = offers["B"]["cv_ranking"]
+    assert ranking_b[0]["score"] > ranking_b[1]["score"]
+    assert ranking_b[0]["has_file"] is True and ranking_b[1]["has_file"] is False
+
+
+def test_no_profiles_means_empty_ranking(client, seed):
+    client.put("/api/config", json={"cv_profiles": []})  # domyślny config ma przykładowe profile
+    seed(models.Offer("justjoin", "Analyst", "https://j/1"))
+    assert client.get("/api/offers?status=all").get_json()["offers"][0]["cv_ranking"] == []
+
+
+def test_apply_with_cv(client, profiles, seed):
+    [uid] = seed(models.Offer("justjoin", "Data Analyst", "https://j/1", company="A"))
+    r = client.patch(f"/api/offers/{uid}", json={"status": "applied", "applied_cv": "data"})
+    assert r.get_json() == {"ok": True}
+    o = client.get("/api/offers?status=applied").get_json()["offers"][0]
+    assert o["applied_cv"] == "data"
+    assert client.patch(f"/api/offers/{uid}", json={"applied_cv": "x" * 100}).status_code == 400
+
+
+def test_export_has_cv_columns(client, profiles, seed):
+    from openpyxl import load_workbook
+    [uid] = seed(models.Offer("justjoin", "Data Analyst", "https://j/1", company="A", tags=["SQL"]))
+    client.patch(f"/api/offers/{uid}", json={"status": "applied", "applied_cv": "data"})
+    r = client.get("/api/export.xlsx?status=all")
+    ws = load_workbook(io.BytesIO(r.data)).active
+    header = [c.value for c in ws[1]]
+    row = dict(zip(header, [c.value for c in ws[2]]))
+    assert row["Najlepsze CV"].startswith("Data (") and row["Wysłane CV"] == "Data"
+
+
+# ------------------------------------------------------------------ zaznacz wszystkie pasujące do filtrów
+
+def test_uids_returns_all_matching_not_just_one_page(client, seed):
+    seed(*[models.Offer("pracuj", f"Analityk {i}", f"https://p/{i}", company=f"Firma {i}") for i in range(30)],
+         models.Offer("justjoin", "Python Dev", "https://j/x", company="Inna"))
+    page = client.get("/api/offers?status=all&sources=pracuj&limit=10").get_json()
+    allm = client.get("/api/offers/uids?status=all&sources=pracuj").get_json()
+    assert len(page["offers"]) == 10 and page["total"] == 30
+    assert allm["total"] == 30 and len(set(allm["uids"])) == 30
+
+
+def test_move_all_matching_to_another_section(client, seed):
+    seed(*[models.Offer("pracuj", f"Analityk {i}", f"https://p/{i}", company=f"Firma {i}") for i in range(30)],
+         models.Offer("justjoin", "Python Dev", "https://j/x", company="Inna"))
+    uids = client.get("/api/offers/uids?status=active&sources=pracuj").get_json()["uids"]
+    assert client.post("/api/offers/bulk", json={"uids": uids, "status": "interesting"}).get_json() == {"updated": 30}
+    assert client.get("/api/offers?status=interesting").get_json()["total"] == 30
+    assert client.get("/api/offers?status=new").get_json()["total"] == 1

@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FILTERS } from "./model";
-import { useFilters } from "./useFilters";
+import { DEFAULT_FILTERS } from "@/features/offers/filters/model";
+import { useFilters } from "@/features/offers/filters/useFilters";
 
 const STORAGE_KEY = "jobs.filters";
 

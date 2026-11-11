@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { http } from "@/lib/http";
-import type { Meta } from "./types";
+import { http } from "@/shared/lib/http";
+import type { Meta } from "@/features/meta/types";
 
 export const metaApi = {
   get: (signal?: AbortSignal) => http.get<Meta>("/meta", { signal }).then((r) => r.data),

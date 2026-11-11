@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
-import { resetDb, server } from "./server";
+import { resetDb, server } from "@/test/server";
 
 // --- API przeglądarki, których brakuje w jsdom, a których używają komponenty Radix (shadcn/ui)
 class ResizeObserverStub {

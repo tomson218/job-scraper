@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CheckField } from "@/components/CheckField";
+import { Button } from "@/shared/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
+import { CheckField } from "@/shared/components/CheckField";
 import { useMeta } from "@/features/meta";
-import { cn } from "@/lib/utils";
-import type { Filters } from "../filters/model";
-import { toggle } from "../lib/toggle";
+import { cn } from "@/shared/lib/utils";
+import type { Filters } from "@/features/offers/types";
+import { toggle } from "@/features/offers/lib/toggle";
 
 interface Props {
   filters: Filters;
@@ -32,11 +32,11 @@ export function VoivodeshipPicker({ filters: f, update }: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[440px] max-w-[calc(100vw-2rem)]">
-        <div className="mb-2 flex gap-3">
-          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => update({ voi: mine })}>moje regiony</Button>
-          <Button variant="link" size="sm" className="h-auto p-0" onClick={() => update({ voi: [] })}>wyczyść</Button>
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-1.5">
+        <menu className="mb-2 flex gap-3" aria-label="Szybki wybór">
+          <li><Button variant="link" size="sm" className="h-auto p-0" onClick={() => update({ voi: mine })}>moje regiony</Button></li>
+          <li><Button variant="link" size="sm" className="h-auto p-0" onClick={() => update({ voi: [] })}>wyczyść</Button></li>
+        </menu>
+        <fieldset className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-1.5" aria-label="Województwa">
           {meta?.voivodeships.map(([k, label]) => (
             <CheckField key={k} checked={f.voi.includes(k)} onChange={() => update({ voi: toggle(f.voi, k) })}
               label={<>
@@ -44,7 +44,7 @@ export function VoivodeshipPicker({ filters: f, update }: Props) {
                 {byVoi[k] ? <span className="text-xs text-muted-foreground">{byVoi[k]}</span> : null}
               </>} />
           ))}
-        </div>
+        </fieldset>
       </PopoverContent>
     </Popover>
   );

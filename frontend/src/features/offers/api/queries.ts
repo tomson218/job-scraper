@@ -1,7 +1,8 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { toParams, type Filters } from "../filters/model";
-import { offerKeys } from "./keys";
-import { offersApi } from "./requests";
+import { toParams } from "@/features/offers/filters/model";
+import type { Filters } from "@/features/offers/types";
+import { offerKeys } from "@/features/offers/api/keys";
+import { offersApi } from "@/features/offers/api/requests";
 
 export const PAGE_SIZE = 150;
 

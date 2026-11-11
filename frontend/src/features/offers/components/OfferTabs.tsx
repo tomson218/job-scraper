@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Star } from "lucide-react";
-import { Tabs as TabsRoot, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs as TabsRoot, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { useMeta } from "@/features/meta";
-import { cn } from "@/lib/utils";
-import { useFreshCount } from "../api/queries";
-import type { Tab } from "../types";
+import { cn } from "@/shared/lib/utils";
+import { useFreshCount } from "@/features/offers/api/queries";
+import type { Tab } from "@/features/offers/types";
 
 const TABS: [Tab, ReactNode][] = [
   ["fresh", "Nowe"], ["active", "Do przejrzenia"],
@@ -25,8 +25,8 @@ export function OfferTabs({ value, onChange }: { value: Tab; onChange: (t: Tab) 
     all: st?.total,
   };
   return (
-    <TabsRoot value={value} onValueChange={(v) => onChange(v as Tab)}
-      className="mx-auto max-w-6xl border-b px-4 sm:px-7">
+    <nav aria-label="Sekcje ofert" className="mx-auto max-w-6xl border-b px-4 sm:px-7">
+    <TabsRoot value={value} onValueChange={(v) => onChange(v as Tab)}>
       <TabsList variant="line" className="h-auto w-full justify-start overflow-x-auto">
         {TABS.map(([k, label]) => (
           <TabsTrigger key={k} value={k} data-status={k} className="flex-none px-3 py-2">
@@ -41,5 +41,6 @@ export function OfferTabs({ value, onChange }: { value: Tab; onChange: (t: Tab) 
         ))}
       </TabsList>
     </TabsRoot>
+    </nav>
   );
 }

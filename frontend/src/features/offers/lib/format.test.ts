@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeOffer } from "@/test/fixtures";
-import { isContractTag, salaryLabel } from "./format";
+import { isContractTag, salaryLabel } from "@/features/offers/lib/format";
 
 // toLocaleString("pl-PL") używa twardej spacji jako separatora tysięcy
 const nb = (s: string) => s.replace(/ | /g, " ");

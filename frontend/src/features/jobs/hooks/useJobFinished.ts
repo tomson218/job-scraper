@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { useJobStatus } from "../api";
-import type { JobStatus } from "../types";
+import { useJobStatus } from "@/features/jobs/api";
+import type { JobStatus } from "@/features/jobs/types";
 
 /**
  * Woła `onStart` przy każdym odczycie trwającego zadania i `onFinish` raz – w chwili,

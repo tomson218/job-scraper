@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeConfig } from "@/test/fixtures";
-import { toConfigUpdate, toDraft } from "./draft";
+import { toConfigUpdate, toDraft } from "@/features/settings/model/draft";
 
 describe("draft ustawień", () => {
   it("config -> draft -> update zachowuje dane", () => {

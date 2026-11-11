@@ -249,7 +249,7 @@ def test_fit_and_keywords():
     bad = {"title": "Senior Java Developer", "tags": "Java, Spring, Kafka", "level": "senior", "req_years": 6}
     g, b = fit.score(good, p), fit.score(bad, p)
     assert g["score"] >= 75 and b["score"] <= 15 and "Airflow" in g["missing"], (g, b)
-    assert len(fit.normalize_profiles([{}] * 6)) == 4
+    assert len(fit.normalize_profiles([{}] * 25)) == fit.MAX_PROFILES == 20
     merged = merge_keywords(["Data Engineer", "SQL"], ["Data Engineer|Inżynier danych", "Data Science|Data Scientist", "SQL"])
     assert merged == ["Data Engineer|Inżynier danych", "SQL", "Data Science|Data Scientist"]
     assert models.match_keywords("Data Scientist (Python)", merged) == ["Data Science"]

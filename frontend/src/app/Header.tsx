@@ -1,10 +1,10 @@
 import { BriefcaseBusiness, CheckCheck, Download, RefreshCw, Settings, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import { useJobStatus, useStartAlive, useStartScrape } from "@/features/jobs";
 import { useMeta } from "@/features/meta";
 import { useMarkSeen } from "@/features/offers";
-import { ago } from "@/lib/format";
+import { ago } from "@/shared/lib/format";
 
 interface Props {
   excelHref: string;
@@ -30,16 +30,16 @@ export function Header({ excelHref, onOpenSettings, onJobStarted }: Props) {
 
   return (
     <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-3 sm:px-7">
-      <div className="flex items-center gap-3">
-        <div className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+      <hgroup className="flex items-center gap-3">
+        <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm" aria-hidden="true">
           <BriefcaseBusiness className="size-5" />
-        </div>
-        <div>
+        </span>
+        <span>
           <h1 className="text-xl font-semibold tracking-tight">Oferty pracy</h1>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
+          <p className="text-sm text-muted-foreground" aria-live="polite">{subtitle}</p>
+        </span>
+      </hgroup>
+      <nav className="flex flex-wrap gap-2" aria-label="Akcje panelu">
         <Button variant="outline" disabled={seen.isPending}
           title="Wszystko, co teraz widzisz, przestanie być oznaczone jako nowe"
           onClick={() => seen.mutate(undefined, { onSuccess: () => toast.success("Wszystko oznaczone jako przejrzane") })}>
@@ -67,7 +67,7 @@ export function Header({ excelHref, onOpenSettings, onJobStarted }: Props) {
           })}>
           <RefreshCw className={running ? "animate-spin" : ""} /> Pobierz nowe oferty
         </Button>
-      </div>
+      </nav>
     </header>
   );
 }

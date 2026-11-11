@@ -3,10 +3,10 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import App from "@/app/App";
-import { ConfirmProvider } from "@/components/Confirm";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import "./index.css";
+import { ConfirmProvider } from "@/shared/components/Confirm";
+import { Toaster } from "@/shared/components/ui/sonner";
+import { TooltipProvider } from "@/shared/components/ui/tooltip";
+import "@/index.css";
 
 // Ciemny motyw zgodnie z ustawieniem systemu.
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -32,7 +32,7 @@ createRoot(document.getElementById("root")!).render(
           <App />
         </ConfirmProvider>
       </TooltipProvider>
-      <Toaster position="bottom-center" />
+      <Toaster position="top-center" />  {/* na dole jest pasek akcji na zaznaczonych */}
       {import.meta.env.DEV && <ReactQueryDevtools buttonPosition="bottom-left" />}
     </QueryClientProvider>
   </StrictMode>,

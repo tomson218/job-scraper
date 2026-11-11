@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
-        exclude: ["src/components/ui/**", "src/test/**", "src/main.tsx", "src/**/*.test.{ts,tsx}", "src/**/index.ts", "src/vite-env.d.ts"],
+        exclude: ["src/shared/components/ui/**", "src/test/**", "src/main.tsx", "src/**/*.test.{ts,tsx}", "src/**/index.ts", "src/vite-env.d.ts"],
         reporter: ["text", "html", "lcov"],
       },
     },

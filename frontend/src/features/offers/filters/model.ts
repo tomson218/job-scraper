@@ -1,28 +1,5 @@
-// Model filtrów listy ofert: typy, wartości domyślne, parametry URL dla API, przynależność do zakładki.
-import type { Offer, Tab } from "../types";
-
-export type Sort = "newest" | "seen" | "fit" | "salary" | "company";
-export type MaxLevel = 1 | 2 | 3;
-
-export interface Filters {
-  status: Tab;
-  q: string;
-  sources: string[];
-  keyword: string | null;
-  contracts: string[];
-  nob2b: boolean;
-  voi: string[];
-  voiRemote: boolean;
-  maxLevel: MaxLevel;
-  levelUnknown: boolean;
-  hideDead: boolean;
-  cv: string; // "" | "best" | id profilu
-  minFit: number;
-  remote: boolean;
-  salary: boolean;
-  days: number;
-  sort: Sort;
-}
+// Model filtrów listy ofert: wartości domyślne, parametry URL dla API, przynależność do zakładki.
+import type { Filters, Offer } from "@/features/offers/types";
 
 export const DEFAULT_FILTERS: Filters = {
   status: "active", q: "", sources: [], keyword: null, contracts: [], nob2b: false,

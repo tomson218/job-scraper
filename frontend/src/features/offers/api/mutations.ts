@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { metaKeys } from "@/features/meta/api";
-import { fitsTab, toParams, type Filters } from "../filters/model";
-import type { BulkUpdate, Offer, OfferPatch, OffersPage } from "../types";
-import { invalidateOfferData, offerKeys } from "./keys";
-import { offersApi } from "./requests";
+import { fitsTab, toParams } from "@/features/offers/filters/model";
+import type { Filters } from "@/features/offers/types";
+import type { BulkUpdate, Offer, OfferPatch, OffersPage } from "@/features/offers/types";
+import { invalidateOfferData, offerKeys } from "@/features/offers/api/keys";
+import { offersApi } from "@/features/offers/api/requests";
 
 type OffersData = InfiniteData<OffersPage, number>;
 
