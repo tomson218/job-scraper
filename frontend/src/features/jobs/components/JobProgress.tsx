@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Progress as ProgressBar } from "@/shared/components/ui/progress";
 import { useMeta, type Meta } from "@/features/meta";
-import { useJobStatus, useStopJob } from "@/features/jobs/api";
+import { useStopJob } from "@/features/jobs/api/mutations/useStopJob";
+import { useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
 import type { JobStatus } from "@/features/jobs/types";
 
 function summary(s: JobStatus, meta?: Meta): string {

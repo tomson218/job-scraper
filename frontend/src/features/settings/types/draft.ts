@@ -1,18 +1,17 @@
-// Lokalna kopia ustawień edytowana w formularzu (konwersje: settings/model/draft.ts).
-import type { Config } from "@/features/settings/types/config";
-import type { CvProfile } from "@/features/settings/types/cvProfile";
+// Lokalna kopia ustawień edytowana na stronie Ustawienia (konwersje: settings/model/draft.ts).
+// Profile CV edytuje osobny widok (/cv), więc ich tu nie ma.
+import type { AliveCheckConfig, Config } from "@/features/settings/types/config";
 
 export interface Draft {
   /** frazy jako tekst z textarea (jedna w linii) */
   keywords: string;
   exclude: string;
-  pages: number;
-  location: string;
+  pages: Config["max_pages"];
+  location: Config["location"];
   /** „pokazuj okno przeglądarki” = odwrotność headless */
-  visible: boolean;
-  cv: CvProfile[];
-  myVoi: string[];
-  aliveAfter: boolean;
-  aliveHours: number;
+  visible: Config["headless"];
+  myVoi: Config["my_voivodeships"];
+  aliveAfter: NonNullable<AliveCheckConfig["after_scrape"]>;
+  aliveHours: NonNullable<AliveCheckConfig["hours"]>;
   sources: Config["sources"];
 }

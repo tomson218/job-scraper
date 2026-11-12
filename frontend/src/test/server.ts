@@ -47,19 +47,28 @@ export async function multipartFile(request: Request): Promise<{ name: string; s
   return m ? { name: m[1], size: new TextEncoder().encode(m[2]).length } : null;
 }
 
-async function record(request: Request) {
-  let body: unknown;
-  if (request.headers.get("content-type")?.includes("multipart/form-data")) {
-    body = { file: await multipartFile(request) };
-  } else if (request.method !== "GET") {
-    const text = await request.clone().text();
-    body = text ? JSON.parse(text) : undefined;
-  }
-  requests.push({ method: request.method, url: new URL(request.url), body });
+/** Zapis zapytania: wpis od razu (kolejność), treść uzupełniana po odczytaniu body. */
+function record(request: Request): Promise<void> {
+  const entry: (typeof requests)[number] = { method: request.method, url: new URL(request.url), body: undefined };
+  requests.push(entry);
+  const read = async () => {
+    if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+      entry.body = { file: await multipartFile(request) };
+    } else if (request.method !== "GET") {
+      const text = await request.clone().text();
+      entry.body = text ? JSON.parse(text) : undefined;
+    }
+  };
+  const done = read();
+  pending.add(done);
+  return done.finally(() => pending.delete(done));
 }
 
+const pending = new Set<Promise<void>>();
+/** Czeka, aż treść wszystkich zapisanych zapytań zostanie odczytana. */
+export const recorded = () => Promise.all(pending);
+
 export const handlers = [
-  http.all(api("/*"), async ({ request }) => { await record(request); }), // tylko zapis, bez odpowiedzi
   http.get(api("/meta"), () => HttpResponse.json(makeMeta())),
   http.get(api("/scrape/status"), () => HttpResponse.json(idleJob)),
   http.get(api("/config"), () => HttpResponse.json(makeConfig())),
@@ -103,3 +112,6 @@ export const handlers = [
 ];
 
 export const server = setupServer(...handlers);
+
+// Każde zapytanie (także obsłużone przez server.use(...) w pojedynczym teście) trafia do `requests`.
+server.events.on("request:start", ({ request }) => { void record(request); });

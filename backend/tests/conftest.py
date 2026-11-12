@@ -27,6 +27,8 @@ def isolated_storage(tmp_path, monkeypatch):
     """Każdy test: własna pusta baza i własny config.json."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "offers.db")
     monkeypatch.setattr(config, "USER_PATH", tmp_path / "config.json")
+    # stary config.json w głównym folderze projektu – NIGDY nie ruszamy prawdziwego pliku
+    monkeypatch.setattr(config, "LEGACY_USER_PATH", tmp_path / "legacy-root" / "config.json")
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)  # np. wgrane pliki CV (data/cv/...)
     monkeypatch.setattr(models, "EXTRA_CITIES", {})
     db.init()
@@ -34,10 +36,11 @@ def isolated_storage(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def app():
-    import app as app_module
-    app_module.app.config.update(TESTING=True)
-    return app_module.app
+def app(tmp_path):
+    from api import create_app
+    application = create_app(frontend_dist=tmp_path / "no-dist")
+    application.config.update(TESTING=True)
+    return application
 
 
 @pytest.fixture

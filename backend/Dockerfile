@@ -13,17 +13,18 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app/backend
 
 # Najpierw zależności (osobna warstwa – przebudowuje się tylko przy zmianie requirements.txt).
-# Chromium + biblioteki systemowe dla Playwright (portale z ochroną antybotową).
+# Przeglądarka dla Playwright (portale z ochroną antybotową): w kontenerze zawsze działa bez okna,
+# więc wystarczy sam „chromium headless shell” (--only-shell) zamiast pełnego Chromium – dużo mniejszy obraz.
 COPY requirements.txt .
 RUN pip install -r requirements.txt "gunicorn>=23" \
- && playwright install --with-deps chromium \
- && rm -rf /var/lib/apt/lists/*
+ && playwright install --with-deps --only-shell chromium \
+ && rm -rf /var/lib/apt/lists/* /root/.cache /tmp/*
 
 COPY . .
 
-# Dane (SQLite) i config.json w wolumenie /data; w kontenerze nie ma ekranu, więc przeglądarka zawsze headless.
+# Wszystkie dane (offers.db, config.json, pliki CV) w /data – docker-compose.yml podmontowuje tu folder ./data.
+# W kontenerze nie ma ekranu, więc przeglądarka zawsze headless.
 ENV JOBS_DATA_DIR=/data \
-    JOBS_CONFIG_PATH=/data/config.json \
     JOBS_FORCE_HEADLESS=1
 
 RUN useradd --create-home --uid 10001 app \

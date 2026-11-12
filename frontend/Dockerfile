@@ -14,8 +14,10 @@ ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
-# ---------- 2) serwowanie
-FROM nginx:1.27-alpine
+# ---------- 2) serwowanie: tylko zbudowane pliki (bez Node.js i node_modules) na najmniejszym obrazie nginx.
+# alpine-slim = nginx bez dodatkowych modułów (njs, geoip, image-filter, xslt), których nie używamy;
+# obsługa szablonów (envsubst w /etc/nginx/templates) zostaje.
+FROM nginx:1.27-alpine-slim
 
 # Szablon jest przetwarzany przy starcie kontenera (envsubst) -> /etc/nginx/conf.d/default.conf
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template

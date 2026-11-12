@@ -105,10 +105,16 @@ jobs:
             backend: { image: job-offers-backend:ci }
             frontend: { image: job-offers-frontend:ci }
           EOF
+          # ./data jest podmontowany do kontenera; na Linuksie musi istnieć i być zapisywalny dla użytkownika z obrazu
+          mkdir -p data && chmod 777 data
           docker compose -f docker-compose.yml -f compose.ci.yml up -d --no-build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok"'
           curl -fsS "http://127.0.0.1:8080/api/offers?status=all&limit=1" | grep -q '"total"'
+          curl -fsS http://127.0.0.1:8080/offers/active | grep -q 'id="root"'   # widok React Routera (SPA w nginx)
+          curl -fsS http://127.0.0.1:8080/api/docs | grep -q SwaggerUIBundle
+          test -f data/offers.db                                                # baza trafiła do podmontowanego ./data
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep job-offers   # rozmiary obrazów w logu
       - name: Logi przy błędzie
         if: failure()
         run: docker compose logs

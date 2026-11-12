@@ -6,9 +6,10 @@ describe("draft ustawień", () => {
   it("config -> draft -> update zachowuje dane", () => {
     const cfg = makeConfig();
     const upd = toConfigUpdate(toDraft(cfg));
+    expect(upd).not.toHaveProperty("cv_profiles"); // profile CV zapisuje widok /cv – ustawienia ich nie nadpisują
     expect(upd).toMatchObject({
       keywords: cfg.keywords, exclude_keywords: cfg.exclude_keywords, max_pages: 2, location: "Polska",
-      headless: true, cv_profiles: cfg.cv_profiles, my_voivodeships: ["swietokrzyskie"],
+      headless: true, my_voivodeships: ["swietokrzyskie"],
       alive_check: { after_scrape: true, hours: 24 },
     });
   });
@@ -36,9 +37,9 @@ describe("draft ustawień", () => {
   it("draft to kopia – edycja nie zmienia oryginalnego configu", () => {
     const cfg = makeConfig();
     const d = toDraft(cfg);
-    d.cv[0].skills.push("Excel");
     d.sources.justjoin.enabled = false;
-    expect(cfg.cv_profiles[0].skills).toEqual(["SQL"]);
+    d.myVoi.push("lodzkie");
     expect(cfg.sources.justjoin.enabled).toBe(true);
+    expect(cfg.my_voivodeships).toEqual(["swietokrzyskie"]);
   });
 });

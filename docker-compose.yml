@@ -1,7 +1,7 @@
 # Oferty pracy w Dockerze:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
 #   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 tylko w sieci Dockera)
-#   dane: wolumen "job-offers-data" (SQLite offers.db + config.json)
+#   dane: folder ./data z Twojego komputera (offers.db, config.json, cv/) – te same dane co przy start.bat
 
 name: job-offers
 
@@ -12,8 +12,12 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/Warsaw
+      # baza leży w folderze podmontowanym z hosta – tryb WAL (pamięć współdzielona) bywa tam zawodny
+      JOBS_SQLITE_JOURNAL: delete
     volumes:
-      - job-offers-data:/data
+      # Twoje dane: SQLite (offers.db), config.json i pliki CV – zostają na dysku, przetrwają przebudowę / usunięcie kontenera.
+      # Nie uruchamiaj jednocześnie start.bat i Dockera na tym samym folderze.
+      - ./data:/data
     # Chromium potrzebuje więcej pamięci współdzielonej niż domyślne 64 MB
     shm_size: "1gb"
     # API nie jest wystawione na zewnątrz – ruch idzie przez nginx frontendu.
@@ -46,8 +50,9 @@ services:
     environment:
       TZ: Europe/Warsaw
       INTERVAL_HOURS: ${SCRAPE_INTERVAL_HOURS:-8}
+      JOBS_SQLITE_JOURNAL: delete
     volumes:
-      - job-offers-data:/data
+      - ./data:/data
     shm_size: "1gb"
     depends_on:
       backend:
@@ -63,6 +68,3 @@ services:
         done
     healthcheck:
       disable: true
-
-volumes:
-  job-offers-data:

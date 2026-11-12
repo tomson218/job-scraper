@@ -1,0 +1,573 @@
+openapi: 3.0.3
+info:
+  title: Job offers – panel API
+  version: "3.0"
+  description: |
+    Local API of the job offers panel (Flask). Everything runs on your computer – there is no login,
+    so never expose it outside `127.0.0.1`.
+
+    * Interactive docs: **/api/docs** (Swagger UI, served locally – no CDN).
+    * Errors are JSON: `{"error": "<message in Polish>"}` with status 400 / 404 / 405.
+    * Code: one Flask Blueprint per entity in `backend/api/` (offers.py, jobs.py, settings.py, cv.py, ...).
+servers:
+  - url: /api
+tags:
+  - name: offers
+    description: Job offers – list with filters and pages, selecting all matching, changing status
+  - name: meta
+    description: Dictionaries for filters, statistics, recent fetches
+  - name: jobs
+    description: Background jobs – fetching offers and checking whether offers are still online
+  - name: settings
+    description: Settings stored in data/config.json
+  - name: cv
+    description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
+  - name: export
+    description: Excel export
+  - name: system
+    description: Health check and this documentation
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      summary: Health check (used by Docker)
+      operationId: health
+      responses:
+        "200":
+          description: The API is up
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean, example: true } }, required: [ok] }
+
+  /meta:
+    get:
+      tags: [meta]
+      summary: Filter dictionaries, CV profiles, database statistics and the last 5 fetches
+      operationId: getMeta
+      responses:
+        "200":
+          description: Metadata
+          content: { application/json: { schema: { $ref: "#/components/schemas/Meta" } } }
+
+  /offers:
+    get:
+      tags: [offers]
+      summary: One page of offers matching the filters
+      description: |
+        Pagination uses `limit` + `offset`; `total` is the number of all matching offers
+        (so the client can compute the number of pages). Every offer contains `cv_ranking` –
+        all CV profiles ordered from the best match.
+      operationId: listOffers
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/sources"
+        - $ref: "#/components/parameters/keyword"
+        - $ref: "#/components/parameters/contracts"
+        - $ref: "#/components/parameters/nob2b"
+        - $ref: "#/components/parameters/voi"
+        - $ref: "#/components/parameters/voi_remote"
+        - $ref: "#/components/parameters/max_level"
+        - $ref: "#/components/parameters/level_unknown"
+        - $ref: "#/components/parameters/hide_dead"
+        - $ref: "#/components/parameters/remote"
+        - $ref: "#/components/parameters/salary"
+        - $ref: "#/components/parameters/days"
+        - $ref: "#/components/parameters/cv"
+        - $ref: "#/components/parameters/min_fit"
+        - $ref: "#/components/parameters/sort"
+        - name: limit
+          in: query
+          description: Page size (1–1000)
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 200 }
+        - name: offset
+          in: query
+          description: How many matching offers to skip (page × limit)
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: Page of offers
+          content: { application/json: { schema: { $ref: "#/components/schemas/OffersPage" } } }
+
+  /offers/uids:
+    get:
+      tags: [offers]
+      summary: IDs of ALL offers matching the filters (not just one page)
+      description: Used by "select all matching the filters" – accepts the same filter parameters as `GET /offers`.
+      operationId: matchingUids
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/sources"
+        - $ref: "#/components/parameters/keyword"
+        - $ref: "#/components/parameters/contracts"
+        - $ref: "#/components/parameters/nob2b"
+        - $ref: "#/components/parameters/voi"
+        - $ref: "#/components/parameters/voi_remote"
+        - $ref: "#/components/parameters/max_level"
+        - $ref: "#/components/parameters/level_unknown"
+        - $ref: "#/components/parameters/hide_dead"
+        - $ref: "#/components/parameters/remote"
+        - $ref: "#/components/parameters/salary"
+        - $ref: "#/components/parameters/days"
+        - $ref: "#/components/parameters/cv"
+        - $ref: "#/components/parameters/min_fit"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: All matching IDs
+          content: { application/json: { schema: { $ref: "#/components/schemas/MatchingUids" } } }
+
+  /offers/{uid}:
+    patch:
+      tags: [offers]
+      summary: Change one offer (status, favourite, note, CV sent)
+      operationId: patchOffer
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OfferPatch" } } }
+      responses:
+        "200":
+          description: "`ok` is false when no offer has this uid"
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /offers/bulk:
+    post:
+      tags: [offers]
+      summary: Change many offers at once (move to a section, star / unstar)
+      operationId: bulkUpdate
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BulkUpdate" } } }
+      responses:
+        "200":
+          description: Number of changed offers
+          content:
+            application/json:
+              schema: { type: object, properties: { updated: { type: integer } }, required: [updated] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /seen:
+    post:
+      tags: [offers]
+      summary: Mark everything as reviewed (empties the "new" tab)
+      operationId: markSeen
+      responses:
+        "200":
+          description: The new "last seen" timestamp
+          content:
+            application/json:
+              schema: { type: object, properties: { last_seen_at: { type: string, format: date-time } }, required: [last_seen_at] }
+
+  /scrape:
+    post:
+      tags: [jobs]
+      summary: Start fetching new offers in the background
+      description: Only one job runs at a time – `started` is false if another one is already running.
+      operationId: startScrape
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                only: { type: array, items: { type: string }, description: "Only these job boards (keys from /meta sources)" }
+      responses:
+        "200":
+          description: Job status + whether it started
+          content: { application/json: { schema: { $ref: "#/components/schemas/JobStartResult" } } }
+
+  /alive:
+    post:
+      tags: [jobs]
+      summary: Start checking whether offers are still online
+      description: Without `uids` checks every offer due for a check; with `uids` (max 2000) only those.
+      operationId: startAliveCheck
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                uids: { type: array, items: { type: string }, maxItems: 2000 }
+      responses:
+        "200":
+          description: Job status + whether it started
+          content: { application/json: { schema: { $ref: "#/components/schemas/JobStartResult" } } }
+
+  /scrape/stop:
+    post:
+      tags: [jobs]
+      summary: Ask the running job to stop after the current request
+      operationId: stopJob
+      responses:
+        "200":
+          description: Stop requested
+          content:
+            application/json:
+              schema: { type: object, properties: { stopping: { type: boolean, example: true } }, required: [stopping] }
+
+  /scrape/status:
+    get:
+      tags: [jobs]
+      summary: Progress and log of the current / last job (the panel polls it every 1.2 s while running)
+      operationId: jobStatus
+      responses:
+        "200":
+          description: Job status
+          content: { application/json: { schema: { $ref: "#/components/schemas/JobStatus" } } }
+
+  /config:
+    get:
+      tags: [settings]
+      summary: Current settings (defaults merged with data/config.json)
+      operationId: getConfig
+      responses:
+        "200":
+          description: Settings; every CV profile also has `file` (uploaded CV file or null)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Config" } } }
+    put:
+      tags: [settings]
+      summary: Save settings (only the given, known fields)
+      description: |
+        Validation: empty phrases are dropped, unknown voivodeships and job boards are ignored,
+        `alive_check.hours` is at least 1, at most 20 CV profiles. Job board names cannot be changed.
+        Files of CV profiles that are no longer present are deleted.
+      operationId: putConfig
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ConfigUpdate" } } }
+      responses:
+        "200":
+          description: Saved settings
+          content: { application/json: { schema: { $ref: "#/components/schemas/Config" } } }
+
+  /cv/extract:
+    post:
+      tags: [cv]
+      summary: Recognise skills in pasted CV text
+      operationId: extractCvSkills
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { text: { type: string } }, required: [text] }
+      responses:
+        "200":
+          description: Recognised skills
+          content:
+            application/json:
+              schema: { type: object, properties: { skills: { type: array, items: { type: string } } }, required: [skills] }
+
+  /cv/{profile_id}/file:
+    parameters:
+      - name: profile_id
+        in: path
+        required: true
+        description: CV profile id (letters, digits, `_`, `-`; max 64)
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+    post:
+      tags: [cv]
+      summary: Upload the profile's CV file (replaces the previous one)
+      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in data/cv/<profile_id>/. The profile does not have to be saved yet.
+      operationId: uploadCvFile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties: { file: { type: string, format: binary } }
+              required: [file]
+      responses:
+        "200":
+          description: File info + skills recognised in its text
+          content: { application/json: { schema: { $ref: "#/components/schemas/CvUploadResult" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+    get:
+      tags: [cv]
+      summary: Download the profile's CV file
+      operationId: downloadCvFile
+      responses:
+        "200":
+          description: The file (as an attachment, original name)
+          content: { application/octet-stream: { schema: { type: string, format: binary } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [cv]
+      summary: Delete the profile's CV file
+      operationId: deleteCvFile
+      responses:
+        "200":
+          description: "`deleted` is false when there was no file"
+          content:
+            application/json:
+              schema: { type: object, properties: { deleted: { type: boolean } }, required: [deleted] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /export.xlsx:
+    get:
+      tags: [export]
+      summary: The filtered list as an Excel file (same filters as GET /offers, no paging)
+      operationId: exportXlsx
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/sources"
+        - $ref: "#/components/parameters/cv"
+        - $ref: "#/components/parameters/sort"
+      responses:
+        "200":
+          description: job_offers.xlsx
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+
+  /openapi.yaml:
+    get:
+      tags: [system]
+      summary: This specification
+      operationId: openapiSpec
+      responses:
+        "200": { description: OpenAPI 3 document, content: { application/yaml: { schema: { type: string } } } }
+
+  /docs:
+    get:
+      tags: [system]
+      summary: Interactive documentation (Swagger UI)
+      operationId: docs
+      responses:
+        "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
+
+components:
+  parameters:
+    status:
+      name: status
+      in: query
+      description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected/hidden)"
+      schema: { $ref: "#/components/schemas/Tab" }
+    q: { name: q, in: query, description: Full-text search (title, company, city, technology), schema: { type: string } }
+    sources: { name: sources, in: query, description: "Job boards, comma separated (e.g. justjoin,pracuj)", schema: { type: string } }
+    keyword: { name: keyword, in: query, description: One configured phrase (label), schema: { type: string } }
+    contracts: { name: contracts, in: query, description: "Contract types, comma separated: uop, b2b, zlecenie, dzielo, staz, none", schema: { type: string } }
+    nob2b: { name: nob2b, in: query, description: "1 = hide offers whose only contract is B2B", schema: { type: string, enum: ["1"] } }
+    voi: { name: voi, in: query, description: "Voivodeships, comma separated (keys from /meta)", schema: { type: string } }
+    voi_remote: { name: voi_remote, in: query, description: "1 = with voi, also include remote offers from all of Poland", schema: { type: string, enum: ["1"] } }
+    max_level: { name: max_level, in: query, description: "Maximum level: 1 = junior/internship, 2 = mid (absent = all)", schema: { type: integer, enum: [1, 2] } }
+    level_unknown: { name: level_unknown, in: query, description: "0 = exclude offers without a level (default 1)", schema: { type: string, enum: ["0", "1"] } }
+    hide_dead: { name: hide_dead, in: query, description: "1 = hide offers that are probably expired", schema: { type: string, enum: ["1"] } }
+    remote: { name: remote, in: query, description: "1 = remote only", schema: { type: string, enum: ["1"] } }
+    salary: { name: salary, in: query, description: "1 = with salary range only", schema: { type: string, enum: ["1"] } }
+    days: { name: days, in: query, description: Found in the last N days, schema: { type: integer, minimum: 0 } }
+    cv: { name: cv, in: query, description: "Compute the CV match: 'best' (best of all profiles) or a profile id", schema: { type: string } }
+    min_fit: { name: min_fit, in: query, description: "Minimum CV match in % (needs cv)", schema: { type: integer, minimum: 0, maximum: 100 } }
+    sort:
+      name: sort
+      in: query
+      schema: { type: string, enum: [newest, seen, fit, salary, company], default: newest }
+
+  responses:
+    BadRequest:
+      description: Invalid input
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    NotFound:
+      description: Not found
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  schemas:
+    Error:
+      type: object
+      properties: { error: { type: string, example: zły status } }
+      required: [error]
+    OfferStatus: { type: string, enum: [new, interesting, applied, rejected, hidden] }
+    Tab: { type: string, enum: [fresh, active, starred, interesting, applied, rejected, hidden, all], default: active }
+    Level: { type: string, enum: [junior, mid, senior] }
+    Fit:
+      type: object
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        profile: { type: string }
+        profile_name: { type: string }
+        matched: { type: array, items: { type: string } }
+        missing: { type: array, items: { type: string } }
+        level: { type: string }
+        req_years: { type: number, nullable: true }
+    CvMatch:
+      type: object
+      properties:
+        profile: { type: string }
+        profile_name: { type: string }
+        score: { type: integer, minimum: 0, maximum: 100 }
+        has_file: { type: boolean }
+      required: [profile, profile_name, score, has_file]
+    Offer:
+      type: object
+      properties:
+        uid: { type: string }
+        source: { type: string, example: justjoin }
+        url: { type: string, format: uri }
+        title: { type: string }
+        company: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        remote: { type: integer }
+        level: { allOf: [{ $ref: "#/components/schemas/Level" }], nullable: true }
+        salary_text: { type: string, nullable: true }
+        salary_month_min: { type: number, nullable: true }
+        salary_month_max: { type: number, nullable: true }
+        salary_currency: { type: string, nullable: true }
+        salary_period: { type: string, nullable: true, enum: [month, hour, day, year, ""] }
+        keywords: { type: string, description: "Matching phrases, ', ' separated" }
+        tags: { type: string, description: "Technologies, ', ' separated" }
+        status: { $ref: "#/components/schemas/OfferStatus" }
+        starred: { type: integer, enum: [0, 1] }
+        note: { type: string, nullable: true }
+        published_at: { type: string, nullable: true }
+        first_seen: { type: string, format: date-time }
+        alive: { type: string, nullable: true, enum: [ok, dead, unknown, ""] }
+        alive_note: { type: string, nullable: true }
+        alive_checked: { type: string, nullable: true }
+        also_on: { type: array, items: { type: object, properties: { source: { type: string }, url: { type: string } } } }
+        variants: { type: integer }
+        contracts: { type: array, items: { type: string } }
+        voivodeships: { type: array, items: { type: string } }
+        fit: { allOf: [{ $ref: "#/components/schemas/Fit" }], nullable: true }
+        cv_ranking: { type: array, items: { $ref: "#/components/schemas/CvMatch" } }
+        applied_cv: { type: string, nullable: true, description: Id of the CV profile sent with the application }
+      required: [uid, source, url, title, status, starred, first_seen, contracts, voivodeships]
+    OffersPage:
+      type: object
+      properties:
+        offers: { type: array, items: { $ref: "#/components/schemas/Offer" } }
+        total: { type: integer, description: Number of ALL offers matching the filters }
+      required: [offers, total]
+    MatchingUids:
+      type: object
+      properties:
+        uids: { type: array, items: { type: string } }
+        total: { type: integer }
+      required: [uids, total]
+    OfferPatch:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/OfferStatus" }
+        starred: { type: integer, enum: [0, 1] }
+        note: { type: string }
+        applied_cv: { type: string, nullable: true, maxLength: 64 }
+    BulkUpdate:
+      type: object
+      description: "`uids` plus at least one of `status` / `starred`"
+      properties:
+        uids: { type: array, items: { type: string }, maxItems: 100000 }
+        status: { $ref: "#/components/schemas/OfferStatus" }
+        starred: { type: integer, enum: [0, 1] }
+      required: [uids]
+    SourceStat:
+      type: object
+      properties: { found: { type: integer }, new: { type: integer }, error: { type: string } }
+    JobStatus:
+      type: object
+      properties:
+        running: { type: boolean }
+        phase: { type: string, enum: [scrape, alive, ""] }
+        current: { type: string, description: Job board being fetched now }
+        done: { type: integer }
+        total: { type: integer }
+        stats: { type: object, additionalProperties: { $ref: "#/components/schemas/SourceStat" } }
+        alive: { type: object, properties: { checked: { type: integer }, dead: { type: integer } } }
+        log: { type: array, items: { type: string }, description: Last 120 log lines }
+        started: { type: string, description: Start time of the current / last job }
+      required: [running]
+    JobStartResult:
+      allOf:
+        - $ref: "#/components/schemas/JobStatus"
+        - type: object
+          properties: { started: { type: boolean, description: "false = another job is already running" } }
+    CvFileInfo:
+      type: object
+      properties:
+        name: { type: string }
+        size: { type: integer }
+        uploaded: { type: string, format: date-time }
+      required: [name, size, uploaded]
+    CvProfile:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        roles: { type: array, items: { type: string } }
+        skills: { type: array, items: { type: string } }
+        years: { type: number }
+        level: { $ref: "#/components/schemas/Level" }
+        file: { allOf: [{ $ref: "#/components/schemas/CvFileInfo" }], nullable: true, readOnly: true }
+      required: [id, name]
+    CvUploadResult:
+      type: object
+      properties:
+        file: { $ref: "#/components/schemas/CvFileInfo" }
+        skills: { type: array, items: { type: string } }
+        text_chars: { type: integer }
+      required: [file, skills, text_chars]
+    SourceConfig:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        name: { type: string, readOnly: true }
+        list_urls: { type: array, items: { type: string } }
+        link_pattern: { type: string }
+    Config:
+      type: object
+      properties:
+        keywords: { type: array, items: { type: string }, example: ["C#|.NET", "SQL"] }
+        exclude_keywords: { type: array, items: { type: string } }
+        location: { type: string }
+        max_pages: { type: integer }
+        headless: { type: boolean }
+        sources: { type: object, additionalProperties: { $ref: "#/components/schemas/SourceConfig" } }
+        cv_profiles: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/CvProfile" } }
+        my_voivodeships: { type: array, items: { type: string } }
+        alive_check: { type: object, properties: { after_scrape: { type: boolean }, hours: { type: integer, minimum: 1 } } }
+    ConfigUpdate:
+      description: Any subset of Config fields
+      allOf: [{ $ref: "#/components/schemas/Config" }]
+    Meta:
+      type: object
+      properties:
+        sources:
+          type: array
+          items: { type: object, properties: { key: { type: string }, name: { type: string }, enabled: { type: boolean } } }
+        keywords: { type: array, items: { type: string } }
+        voivodeships: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
+        my_voivodeships: { type: array, items: { type: string } }
+        contracts: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 } }
+        cv_profiles:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              file: { allOf: [{ $ref: "#/components/schemas/CvFileInfo" }], nullable: true }
+        stats:
+          type: object
+          properties:
+            by_status: { type: object, additionalProperties: { type: integer } }
+            by_source: { type: object, additionalProperties: { type: integer } }
+            by_voivodeship: { type: object, additionalProperties: { type: integer } }
+            starred: { type: integer }
+            total: { type: integer }
+            dead: { type: integer }
+            variants: { type: integer }
+        last_seen_at: { type: string }
+        runs:
+          type: array
+          items:
+            type: object
+            properties:
+              finished: { type: string }
+              stats: { type: object, additionalProperties: { $ref: "#/components/schemas/SourceStat" } }

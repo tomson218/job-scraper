@@ -1,21 +1,24 @@
-import { BriefcaseBusiness, CheckCheck, Download, RefreshCw, Settings, ShieldCheck } from "lucide-react";
+import { BriefcaseBusiness, FileText, ListChecks, RefreshCw, Settings, ShieldCheck } from "lucide-react";
+import { NavLink, useLocation } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
-import { useJobStatus, useStartAlive, useStartScrape } from "@/features/jobs";
+import { useStartAlive } from "@/features/jobs/api/mutations/useStartAlive";
+import { useStartScrape } from "@/features/jobs/api/mutations/useStartScrape";
+import { useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
 import { useMeta } from "@/features/meta";
-import { useMarkSeen } from "@/features/offers";
+import { lastOffersPath } from "@/features/offers/filters/lastPath";
 import { ago } from "@/shared/lib/format";
+import { cn } from "@/shared/lib/utils";
 
-interface Props {
-  excelHref: string;
-  onOpenSettings: () => void;
-  onJobStarted: () => void;
-}
+const navClass = ({ isActive }: { isActive: boolean }) =>
+  cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
+    isActive && "bg-accent font-semibold text-foreground");
 
-export function Header({ excelHref, onOpenSettings, onJobStarted }: Props) {
+/** Nagłówek aplikacji: nazwa + statystyki, menu widoków, zadania w tle (pobieranie, aktualność). */
+export function Header() {
+  const { pathname } = useLocation();
   const { data: meta, isError } = useMeta();
   const running = !!useJobStatus().data?.running;
-  const seen = useMarkSeen();
   const scrape = useStartScrape();
   const alive = useStartAlive();
 
@@ -39,35 +42,38 @@ export function Header({ excelHref, onOpenSettings, onJobStarted }: Props) {
           <p className="text-sm text-muted-foreground" aria-live="polite">{subtitle}</p>
         </span>
       </hgroup>
-      <nav className="flex flex-wrap gap-2" aria-label="Akcje panelu">
-        <Button variant="outline" disabled={seen.isPending}
-          title="Wszystko, co teraz widzisz, przestanie być oznaczone jako nowe"
-          onClick={() => seen.mutate(undefined, { onSuccess: () => toast.success("Wszystko oznaczone jako przejrzane") })}>
-          <CheckCheck /> Oznacz jako przejrzane
-        </Button>
-        <Button variant="outline" asChild>
-          <a href={excelHref} title="Pobierz aktualnie przefiltrowaną listę jako .xlsx"><Download /> Excel</a>
-        </Button>
-        <Button variant="outline" disabled={running || alive.isPending}
-          title="Sprawdza na portalach, czy zapisane oferty wciąż wiszą (404 / przekierowanie / „oferta wygasła”)"
-          onClick={() => alive.mutate(undefined, {
-            onSuccess: (r) => {
-              if (!r.started) return void toast.warning(r.running ? "Trwa już pobieranie – aktualność sprawdzi się po nim" : "Nie udało się uruchomić");
-              onJobStarted();
-            },
-            onError: (e) => toast.error(e.message),
-          })}>
-          <ShieldCheck /> Sprawdź aktualność
-        </Button>
-        <Button variant="outline" onClick={onOpenSettings}><Settings /> Ustawienia</Button>
-        <Button disabled={running || scrape.isPending}
-          onClick={() => scrape.mutate(undefined, {
-            onSuccess: (r) => (r.started || r.running ? onJobStarted() : toast.error("Nie udało się uruchomić")),
-            onError: (e) => toast.error(e.message),
-          })}>
-          <RefreshCw className={running ? "animate-spin" : ""} /> Pobierz nowe oferty
-        </Button>
+
+      <nav aria-label="Widoki">
+        <ul className="flex gap-1">
+          {/* „Oferty” wraca do ostatniego widoku listy (zakładka + filtry + strona) */}
+          <li><NavLink to={pathname.startsWith("/offers") ? pathname : lastOffersPath()}
+            className={() => navClass({ isActive: pathname.startsWith("/offers") })}><ListChecks className="size-4" /> Oferty</NavLink></li>
+          <li><NavLink to="/cv" className={navClass}><FileText className="size-4" /> Moje CV</NavLink></li>
+          <li><NavLink to="/settings" className={navClass}><Settings className="size-4" /> Ustawienia</NavLink></li>
+        </ul>
       </nav>
+
+      <menu className="flex flex-wrap gap-2" aria-label="Zadania w tle">
+        <li>
+          <Button variant="outline" disabled={running || alive.isPending}
+            title="Sprawdza na portalach, czy zapisane oferty wciąż wiszą (404 / przekierowanie / „oferta wygasła”)"
+            onClick={() => alive.mutate(undefined, {
+              onSuccess: (r) => { if (!r.started) toast.warning(r.running ? "Trwa już pobieranie – aktualność sprawdzi się po nim" : "Nie udało się uruchomić"); },
+              onError: (e) => toast.error(e.message),
+            })}>
+            <ShieldCheck /> Sprawdź aktualność
+          </Button>
+        </li>
+        <li>
+          <Button disabled={running || scrape.isPending}
+            onClick={() => scrape.mutate(undefined, {
+              onSuccess: (r) => { if (!r.started && !r.running) toast.error("Nie udało się uruchomić"); },
+              onError: (e) => toast.error(e.message),
+            })}>
+            <RefreshCw className={running ? "animate-spin" : ""} /> Pobierz nowe oferty
+          </Button>
+        </li>
+      </menu>
     </header>
   );
 }

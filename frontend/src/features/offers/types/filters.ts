@@ -1,4 +1,5 @@
-// Filtry listy ofert (stan w useFilters, zamieniany na parametry URL w filters/model.ts).
+// Filtry listy ofert – stan trzymany w adresie URL (/offers/:tab?q=...&page=2), patrz filters/url.ts.
+import type { CvProfile } from "@/features/cv/types/cvProfile";
 import type { Tab } from "@/features/offers/types/status";
 
 export type Sort = "newest" | "seen" | "fit" | "salary" | "company";
@@ -19,10 +20,17 @@ export interface Filters {
   levelUnknown: boolean;
   hideDead: boolean;
   /** "" = bez dopasowania, "best" = najlepszy profil, albo id profilu CV */
-  cv: string;
+  cv: "" | "best" | CvProfile["id"];
   minFit: number;
   remote: boolean;
   salary: boolean;
   days: number;
   sort: Sort;
+}
+
+/** Stronicowanie listy (też w URL: ?page=2&size=150). */
+export interface Paging {
+  /** od 1 */
+  page: number;
+  size: number;
 }

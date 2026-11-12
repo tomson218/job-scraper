@@ -1,6 +1,7 @@
 flask>=3.0
 requests>=2.31
 beautifulsoup4>=4.12
-playwright>=1.45
+playwright>=1.49  # --only-shell (headless shell) w Dockerze
 openpyxl>=3.1
 pypdf>=5
+swagger-ui-bundle>=1.1

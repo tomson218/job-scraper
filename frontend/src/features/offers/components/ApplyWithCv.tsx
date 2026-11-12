@@ -2,7 +2,7 @@ import { Download, ExternalLink, FileText, Send } from "lucide-react";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
-import { cvFileUrl } from "@/features/settings/api";
+import { cvFileUrl } from "@/features/cv/api/links";
 import { cn } from "@/shared/lib/utils";
 import type { CvMatch, Offer } from "@/features/offers/types";
 

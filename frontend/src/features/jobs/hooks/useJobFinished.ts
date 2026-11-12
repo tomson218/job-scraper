@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useJobStatus } from "@/features/jobs/api";
+import { useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
 import type { JobStatus } from "@/features/jobs/types";
 
 /**

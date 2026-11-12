@@ -8,14 +8,13 @@ export const toDraft = (c: Config): Draft => ({
   pages: c.max_pages,
   location: c.location ?? "",
   visible: !c.headless,
-  cv: structuredClone(c.cv_profiles ?? []),
-  myVoi: c.my_voivodeships ?? [],
+  myVoi: [...(c.my_voivodeships ?? [])],
   aliveAfter: c.alive_check?.after_scrape !== false,
   aliveHours: c.alive_check?.hours ?? 24,
   sources: structuredClone(c.sources),
 });
 
-/** Draft -> body PUT /api/config. */
+/** Draft -> body PUT /api/config (bez cv_profiles – profile CV zapisuje widok /cv). */
 export function toConfigUpdate(d: Draft): ConfigUpdate {
   const sources = Object.fromEntries(Object.entries(d.sources).map(([k, s]) => [k, {
     enabled: s.enabled,
@@ -24,7 +23,7 @@ export function toConfigUpdate(d: Draft): ConfigUpdate {
   return {
     keywords: lines(d.keywords), exclude_keywords: lines(d.exclude),
     max_pages: d.pages || 2, location: d.location.trim(), headless: !d.visible, sources,
-    cv_profiles: d.cv, my_voivodeships: d.myVoi,
+    my_voivodeships: d.myVoi,
     alive_check: { after_scrape: d.aliveAfter, hours: d.aliveHours || 24 },
   };
 }

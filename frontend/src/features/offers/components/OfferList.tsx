@@ -4,17 +4,19 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { useConfirm } from "@/shared/components/Confirm";
-import { useStartAlive } from "@/features/jobs";
+import { MAX_ALIVE_UIDS, useStartAlive } from "@/features/jobs/api/mutations/useStartAlive";
 import { useMeta } from "@/features/meta";
-import { useBulkUpdate, usePatchOffer } from "@/features/offers/api/mutations";
-import { useOffers } from "@/features/offers/api/queries";
-import { offersApi } from "@/features/offers/api/requests";
+import { useBulkUpdate } from "@/features/offers/api/mutations/useBulkUpdate";
+import { usePatchOffer } from "@/features/offers/api/mutations/usePatchOffer";
+import { useFetchMatchingUids } from "@/features/offers/api/queries/useMatchingUids";
+import { useOffers } from "@/features/offers/api/queries/useOffers";
 import { toParams } from "@/features/offers/filters/model";
 import { STATUS_PL } from "@/features/offers/lib/format";
-import type { BulkAction, CvMatch, Filters, Offer, OfferAction, OfferStatus } from "@/features/offers/types";
+import type { BulkAction, CvMatch, Filters, Offer, OfferAction, OfferStatus, Paging } from "@/features/offers/types";
 import { BulkBar } from "@/features/offers/components/BulkBar";
 import { NoteDialog } from "@/features/offers/components/NoteDialog";
 import { OfferItem } from "@/features/offers/components/OfferItem";
+import { OffersPagination } from "@/features/offers/components/OffersPagination";
 
 const DONE_MSG: Partial<Record<OfferStatus, string>> = {
   rejected: "Odrzucono", hidden: "Ukryto", applied: "Oznaczono jako aplikowałem", interesting: "Ciekawa", new: "Przywrócono",
@@ -22,19 +24,34 @@ const DONE_MSG: Partial<Record<OfferStatus, string>> = {
 /** Przy tylu ofertach przeniesienie do odrzuconych / ukrytych wymaga potwierdzenia. */
 const CONFIRM_ABOVE = 20;
 
-export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobStarted: () => void }) {
+interface Props {
+  filters: Filters;
+  paging: Paging;
+  setPaging: (patch: Partial<Paging>) => void;
+}
+
+/** Strona ofert + zaznaczanie (także „wszystkie pasujące” – ze wszystkich stron) i akcje grupowe. */
+export function OfferList({ filters, paging, setPaging }: Props) {
   const confirm = useConfirm();
   const { data: meta } = useMeta();
-  const q = useOffers(filters);
-  const patch = usePatchOffer(filters);
+  const q = useOffers(filters, paging);
+  const patch = usePatchOffer(filters, paging);
   const bulk = useBulkUpdate();
   const alive = useStartAlive();
+  const fetchMatchingUids = useFetchMatchingUids();
 
-  const offers = useMemo(() => q.data?.pages.flatMap((p) => p.offers) ?? [], [q.data]);
-  const total = q.data?.pages.at(-1)?.total ?? 0;
+  const offers = useMemo(() => q.data?.offers ?? [], [q.data]);
+  const total = q.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / paging.size));
+
+  // strona poza zakresem (np. po przeniesieniu ofert z ostatniej strony) -> ostatnia istniejąca
+  useEffect(() => {
+    if (q.isSuccess && !q.isPlaceholderData && paging.page > pages) setPaging({ page: pages });
+  }, [q.isSuccess, q.isPlaceholderData, paging.page, pages, setPaging]);
 
   // ------------------------------------------------ zaznaczanie
-  // `selected` może zawierać też oferty spoza załadowanych stron („zaznacz wszystkie pasujące”).
+  // `selected` może zawierać oferty z wielu stron („zaznacz wszystkie pasujące”); zmiana strony go nie czyści,
+  // zmiana filtrów – tak (paramsKey nie zawiera numeru strony).
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
   const [loadingAll, setLoadingAll] = useState(false);
@@ -70,7 +87,7 @@ export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobSt
   const selectAllMatching = async () => {
     setLoadingAll(true);
     try {
-      const r = await offersApi.matchingUids(toParams(filters));
+      const r = await fetchMatchingUids(filters);
       setSelected(new Set(r.uids));
       setAllMatching(true);
     } catch (e) {
@@ -96,7 +113,7 @@ export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobSt
     window.open(o.url, "_blank", "noopener,noreferrer");
     patchMutate({ uid: o.uid, patch: { status: "applied", applied_cv: cv.profile } }, {
       onSuccess: () => toast.success(`Aplikowano z CV „${cv.profile_name}”`, {
-        description: cv.has_file ? "Plik CV pobierzesz z listy „Aplikuj”." : "Ten profil nie ma wgranego pliku – dodasz go w Ustawieniach.",
+        description: cv.has_file ? "Plik CV pobierzesz z listy „Aplikuj”." : "Ten profil nie ma wgranego pliku – dodasz go w „Moje CV”.",
       }),
       onError: (e) => toast.error("Nie zapisano: " + e.message),
     });
@@ -108,17 +125,16 @@ export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobSt
     if (a.type === "clear") return clearSelection();
     if (!uids.length) return;
     if (a.type === "alive") {
-      return alive.mutate(uids.slice(0, 2000), {
+      return alive.mutate(uids, {
         onSuccess: (r) => {
           if (!r.started) return void toast.warning("Trwa już inne zadanie – spróbuj za chwilę");
-          onJobStarted();
-          toast(`Sprawdzam ${Math.min(uids.length, 2000)} ofert…`);
+          toast(`Sprawdzam ${Math.min(uids.length, MAX_ALIVE_UIDS)} ofert…`);
         },
       });
     }
     if (a.type === "move" && (a.status === "rejected" || a.status === "hidden") && uids.length > CONFIRM_ABOVE &&
         !(await confirm(`Przenieść ${uids.length} ofert do „${STATUS_PL[a.status]}”?`,
-          allMatching ? "Dotyczy wszystkich ofert pasujących do filtrów, także niezaładowanych na liście." : undefined))) return;
+          allMatching ? "Dotyczy wszystkich ofert pasujących do filtrów, także z innych stron." : undefined))) return;
     const body = a.type === "star" ? { starred: 1 } : a.type === "unstar" ? { starred: 0 } : { status: a.status };
     bulk.mutate({ ...body, uids }, {
       onSuccess: (r) => { toast.success(`Zmieniono ${r.updated} ofert`); clearSelection(); },
@@ -137,21 +153,21 @@ export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobSt
   const allLoadedSelected = offers.length > 0 && loadedSelected === offers.length;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pt-1 pb-24 sm:px-7" aria-busy={q.isFetching}>
-      <section aria-labelledby="offers-heading">
+    <>
+      <section aria-labelledby="offers-heading" aria-busy={q.isFetching}>
         <header className="flex flex-wrap items-center justify-between gap-2 px-0.5 py-2.5 text-sm">
           <h2 id="offers-heading" className="sr-only">Oferty</h2>
           <label className="flex items-center gap-2">
-            <Checkbox aria-label="Zaznacz wszystkie widoczne"
+            <Checkbox aria-label="Zaznacz wszystkie na tej stronie"
               checked={allLoadedSelected ? true : loadedSelected > 0 ? "indeterminate" : false}
               onCheckedChange={(v) => {
                 setAllMatching(false);
                 setSelected(v === true ? new Set(offers.map((o) => o.uid)) : new Set());
               }} />
             <output className="text-muted-foreground">
-              {total ? `${total} ofert` + (offers.length < total ? ` (pokazano ${offers.length})` : "") : ""}
+              {total ? `${total} ofert` + (pages > 1 ? ` · strona ${Math.min(paging.page, pages)} z ${pages}` : "") : ""}
             </output>
-            {q.isFetching && !q.isFetchingNextPage && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="odświeżam" />}
+            {q.isFetching && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="odświeżam" />}
           </label>
           {total > 0 && !allMatching && (
             <Button variant="link" size="sm" className="h-auto px-1" disabled={loadingAll} onClick={selectAllMatching}>
@@ -179,18 +195,14 @@ export function OfferList({ filters, onJobStarted }: { filters: Filters; onJobSt
           </Empty>
         )}
 
-        {q.hasNextPage && (
-          <footer className="mt-4 flex justify-center">
-            <Button variant="outline" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-              {q.isFetchingNextPage && <Loader2 className="animate-spin" />} Pokaż więcej
-            </Button>
-          </footer>
+        {total > 0 && (
+          <OffersPagination filters={filters} paging={paging} total={total} onSizeChange={(size) => setPaging({ size })} />
         )}
       </section>
 
       {n > 0 && <BulkBar count={n} allMatching={allMatching} busy={bulk.isPending} onAction={onBulk} />}
-      <NoteDialog offer={noteFor} filters={filters} onClose={() => setNoteFor(null)} />
-    </main>
+      <NoteDialog offer={noteFor} filters={filters} paging={paging} onClose={() => setNoteFor(null)} />
+    </>
   );
 }
 

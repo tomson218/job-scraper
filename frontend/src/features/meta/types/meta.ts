@@ -1,22 +1,18 @@
 // Metadane panelu (GET /api/meta): słowniki do filtrów, profile CV, statystyki, historia pobrań.
+import type { CvProfile } from "@/features/cv/types/cvProfile";
 import type { Run, Stats } from "@/features/meta/types/stats";
-import type { CvFileInfo } from "@/features/settings/types/cvProfile";
+import type { SourceConfig } from "@/features/settings/types/config";
 
-export interface SourceInfo {
+export interface SourceInfo extends Pick<SourceConfig, "enabled"> {
   key: string;
-  name: string;
-  enabled: boolean;
+  name: NonNullable<SourceConfig["name"]>;
 }
 
 /** Pary [klucz, etykieta] – lista zachowuje kolejność z backendu. */
 export type LabeledKey = [key: string, label: string];
 
-/** Skrócony profil CV (do filtrów i plakietek). */
-export interface CvProfileSummary {
-  id: string;
-  name: string;
-  file: CvFileInfo | null;
-}
+/** Skrócony profil CV (do filtrów i plakietek) – `file` zawsze obecny (null = brak pliku). */
+export type CvProfileSummary = Required<Pick<CvProfile, "id" | "name" | "file">>;
 
 export interface Meta {
   sources: SourceInfo[];

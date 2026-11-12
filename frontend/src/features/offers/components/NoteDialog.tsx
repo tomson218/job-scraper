@@ -5,12 +5,12 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Textarea } from "@/shared/components/ui/textarea";
-import { usePatchOffer } from "@/features/offers/api/mutations";
-import type { Filters } from "@/features/offers/types";
+import { usePatchOffer } from "@/features/offers/api/mutations/usePatchOffer";
+import type { Filters, Paging } from "@/features/offers/types";
 import type { Offer } from "@/features/offers/types";
 
-export function NoteDialog({ offer, filters, onClose }: { offer: Offer | null; filters: Filters; onClose: () => void }) {
-  const patch = usePatchOffer(filters);
+export function NoteDialog({ offer, filters, paging, onClose }: { offer: Offer | null; filters: Filters; paging: Paging; onClose: () => void }) {
+  const patch = usePatchOffer(filters, paging);
   const [text, setText] = useState("");
   useEffect(() => setText(offer?.note ?? ""), [offer]);
 

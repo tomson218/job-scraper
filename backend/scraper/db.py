@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import sqlite3
 import threading
@@ -14,6 +15,10 @@ from .models import Offer, canonical_url, detect_contracts, pack, unpack, CONTRA
 from . import geo, models
 
 DB_PATH = DATA_DIR / "offers.db"
+#: WAL (domyślnie) jest najszybszy, ale wymaga pamięci współdzielonej (plik -shm). W Dockerze baza leży
+#: w folderze podmontowanym z Windows – tam bezpieczniejszy jest DELETE (ustawiany w docker-compose.yml).
+JOURNAL_MODE = {"wal": "WAL", "delete": "DELETE", "truncate": "TRUNCATE"}.get(
+    os.environ.get("JOBS_SQLITE_JOURNAL", "wal").lower(), "WAL")
 LEGACY_DB_NAME = "oferty.db"  # nazwa bazy przed v3 – przenoszona automatycznie przy starcie
 _lock = threading.Lock()
 SCHEMA_VERSION = 2
@@ -93,7 +98,7 @@ def connect() -> Iterator[sqlite3.Connection]:
     con = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
     try:
         con.row_factory = sqlite3.Row
-        con.execute("PRAGMA journal_mode=WAL")
+        con.execute(f"PRAGMA journal_mode={JOURNAL_MODE}")
         with con:
             yield con
     finally:

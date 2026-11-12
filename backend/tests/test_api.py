@@ -177,11 +177,11 @@ def test_export_xlsx(client, sample_offers):
 
 def test_scrape_endpoints_do_not_scrape_in_tests(client, monkeypatch):
     """Endpointy tylko delegują do RUNNER – podmieniamy go, żeby nic nie szło do internetu."""
-    import app as app_module
+    from scraper.runner import RUNNER
     calls = []
-    monkeypatch.setattr(app_module.RUNNER, "start", lambda only=None: calls.append(("scrape", only)) or True)
-    monkeypatch.setattr(app_module.RUNNER, "start_alive", lambda uids=None: calls.append(("alive", uids)) or True)
-    monkeypatch.setattr(app_module.RUNNER, "stop", lambda: calls.append(("stop", None)))
+    monkeypatch.setattr(RUNNER, "start", lambda only=None: calls.append(("scrape", only)) or True)
+    monkeypatch.setattr(RUNNER, "start_alive", lambda uids=None: calls.append(("alive", uids)) or True)
+    monkeypatch.setattr(RUNNER, "stop", lambda: calls.append(("stop", None)))
 
     assert client.post("/api/scrape", json={"only": ["justjoin"]}).get_json()["started"] is True
     assert client.post("/api/alive", json={"uids": ["a", "b"]}).get_json()["started"] is True
@@ -191,20 +191,17 @@ def test_scrape_endpoints_do_not_scrape_in_tests(client, monkeypatch):
     assert {"running", "log", "done", "total"} <= status.keys()
 
 
-def test_frontend_route_without_build(client, monkeypatch, tmp_path):
-    import app as app_module
-    monkeypatch.setattr(app_module, "FRONTEND_DIST", tmp_path / "no-dist")
-    r = client.get("/some/spa/route")
+def test_frontend_route_without_build(client):
+    r = client.get("/some/spa/route")  # fixture `app` wskazuje nieistniejący frontend/dist
     assert r.status_code == 503 and "npm run build" in r.get_data(as_text=True)
 
 
-def test_frontend_spa_fallback(client, monkeypatch, tmp_path):
-    import app as app_module
+def test_frontend_spa_fallback(app, client, tmp_path):
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<div id=root></div>", encoding="utf-8")
     (dist / "assets" / "a.js").write_text("console.log(1)", encoding="utf-8")
-    monkeypatch.setattr(app_module, "FRONTEND_DIST", dist)
+    app.config["FRONTEND_DIST"] = dist
     with client.get("/assets/a.js") as r:  # pliki są strumieniowane – zamykamy odpowiedź
         assert r.get_data(as_text=True) == "console.log(1)"
     with client.get("/any/route") as r:

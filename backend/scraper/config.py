@@ -1,4 +1,4 @@
-"""Wczytywanie i zapisywanie konfiguracji (config.json w głównym folderze projektu)."""
+"""Wczytywanie i zapisywanie konfiguracji (data/config.json – razem z bazą i plikami CV)."""
 import copy
 import json
 import os
@@ -8,10 +8,13 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parent.parent      # backend/
 ROOT = BACKEND_DIR.parent                                   # główny folder projektu
 DEFAULT_PATH = BACKEND_DIR / "config.default.json"
-# W Dockerze (i gdy chcesz trzymać dane gdzie indziej) ścieżki ustawiają zmienne środowiskowe.
-USER_PATH = Path(os.environ.get("JOBS_CONFIG_PATH") or ROOT / "config.json")
+# Wszystkie dane użytkownika są w jednym folderze (domyślnie data/): baza, config.json, pliki CV.
+# Zmienne środowiskowe pozwalają wskazać inny folder (np. /data w Dockerze).
 DATA_DIR = Path(os.environ.get("JOBS_DATA_DIR") or ROOT / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+USER_PATH = Path(os.environ.get("JOBS_CONFIG_PATH") or DATA_DIR / "config.json")
+#: config.json sprzed v3 leżał w głównym folderze projektu – przenoszony automatycznie przy odczycie
+LEGACY_USER_PATH = ROOT / "config.json"
 #: kontener nie ma ekranu – przeglądarka zawsze bez okna, niezależnie od ustawienia „headless”
 FORCE_HEADLESS = os.environ.get("JOBS_FORCE_HEADLESS", "").lower() in ("1", "true", "yes")
 
@@ -28,8 +31,20 @@ def _merge(base: dict, override: dict) -> dict:
     return out
 
 
+def _move_legacy_config() -> None:
+    """config.json z głównego folderu -> data/config.json (tylko gdy nowego jeszcze nie ma)."""
+    if USER_PATH.exists() or not LEGACY_USER_PATH.exists() or LEGACY_USER_PATH.resolve() == USER_PATH.resolve():
+        return
+    try:
+        USER_PATH.parent.mkdir(parents=True, exist_ok=True)
+        LEGACY_USER_PATH.replace(USER_PATH)
+    except OSError as e:
+        print(f"Could not move {LEGACY_USER_PATH} to {USER_PATH} ({e}).", flush=True)
+
+
 def load() -> dict:
     with _lock:
+        _move_legacy_config()
         default = json.loads(DEFAULT_PATH.read_text(encoding="utf-8"))
         if USER_PATH.exists():
             try:

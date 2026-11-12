@@ -1,37 +1,44 @@
-// Stan filtrów w React + zapamiętywanie części z nich w localStorage.
-import { useCallback, useEffect, useState } from "react";
+// Stan filtrów i strony listy trzymany w URL (React Router) – przetrwa odświeżenie, działa „wstecz” i linki.
+import { useCallback, useMemo } from "react";
+import { useParams, useSearchParams } from "react-router";
 import { DEFAULT_FILTERS, normalize } from "@/features/offers/filters/model";
-import type { Filters } from "@/features/offers/types";
-
-/** Te ustawienia przetrwają przeładowanie strony (localStorage). */
-const PERSISTED = ["status", "nob2b", "voi", "voiRemote", "maxLevel", "levelUnknown", "hideDead", "cv", "minFit", "sort"] as const;
-const STORAGE_KEY = "jobs.filters";
-
-function loadFilters(): Filters {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    const picked = Object.fromEntries(PERSISTED.filter((k) => k in saved).map((k) => [k, saved[k]]));
-    return { ...DEFAULT_FILTERS, ...picked };
-  } catch {
-    return DEFAULT_FILTERS;
-  }
-}
+import { filtersFromSearch, isTab, pagingFromSearch, searchFromFilters } from "@/features/offers/filters/url";
+import type { Filters, Paging } from "@/features/offers/types";
 
 export function useFilters() {
-  const [filters, setFilters] = useState<Filters>(loadFilters);
+  const { tab } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = isTab(tab) ? tab : DEFAULT_FILTERS.status;
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(PERSISTED.map((k) => [k, filters[k]]))));
-    } catch {
-      /* tryb prywatny itp. */
-    }
-  }, [filters]);
+  const filters = useMemo(() => filtersFromSearch(status, searchParams), [status, searchParams]);
+  const paging = useMemo(() => pagingFromSearch(searchParams), [searchParams]);
 
-  const update = useCallback((patch: Partial<Filters>) => setFilters((f) => normalize({ ...f, ...patch }, f)), []);
-  const clear = useCallback(
-    () => setFilters((f) => ({ ...DEFAULT_FILTERS, status: f.status, cv: f.cv, sort: f.sort, hideDead: f.hideDead, voiRemote: f.voiRemote })),
-    [],
-  );
-  return { filters, update, clear };
+  /** Zmiana filtrów wraca na stronę 1 (replace – wpisywanie w wyszukiwarkę nie zaśmieca historii). */
+  const update = useCallback((patch: Partial<Omit<Filters, "status">>) => {
+    setSearchParams((sp) => {
+      const prev = filtersFromSearch(status, sp);
+      const next = normalize({ ...prev, ...patch }, prev);
+      return searchFromFilters(next, { ...pagingFromSearch(sp), page: 1 });
+    }, { replace: true });
+  }, [status, setSearchParams]);
+
+  /** Czyści filtry, ale zostawia CV, sortowanie, ukrywanie nieaktualnych i rozmiar strony. */
+  const clear = useCallback(() => {
+    setSearchParams((sp) => {
+      const prev = filtersFromSearch(status, sp);
+      const next: Filters = { ...DEFAULT_FILTERS, status, cv: prev.cv, sort: prev.sort, hideDead: prev.hideDead, voiRemote: prev.voiRemote };
+      return searchFromFilters(next, { page: 1, size: pagingFromSearch(sp).size });
+    }, { replace: true });
+  }, [status, setSearchParams]);
+
+  /** Zmiana strony to nowy wpis w historii – „wstecz” wraca na poprzednią stronę. */
+  const setPaging = useCallback((patch: Partial<Paging>) => {
+    setSearchParams((sp) => {
+      const current = pagingFromSearch(sp);
+      const next = { ...current, ...patch, ...(patch.size && patch.size !== current.size ? { page: 1 } : {}) };
+      return searchFromFilters(filtersFromSearch(status, sp), next);
+    });
+  }, [status, setSearchParams]);
+
+  return { filters, paging, update, clear, setPaging };
 }

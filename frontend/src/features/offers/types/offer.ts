@@ -7,10 +7,17 @@ export type Level = "junior" | "mid" | "senior";
 /** Wynik sprawdzania, czy oferta nadal wisi na portalu (null = nie sprawdzano). */
 export type Alive = "ok" | "dead" | "unknown" | "" | null;
 
-export interface Offer {
-  uid: string;
+/** Ta sama oferta na innym portalu. */
+export interface OfferElsewhere {
   source: string;
   url: string;
+}
+
+export interface Offer {
+  uid: string;
+  /** klucz portalu (np. "justjoin") */
+  source: OfferElsewhere["source"];
+  url: OfferElsewhere["url"];
   title: string;
   company?: string | null;
   location?: string | null;
@@ -21,7 +28,9 @@ export interface Offer {
   salary_month_max?: number | null;
   salary_currency?: string | null;
   salary_period?: string | null;
+  /** pasujące frazy, rozdzielone ", " */
   keywords?: string | null;
+  /** technologie, rozdzielone ", " */
   tags?: string | null;
   status: OfferStatus;
   starred: number;
@@ -31,7 +40,7 @@ export interface Offer {
   alive?: Alive;
   alive_note?: string | null;
   alive_checked?: string | null;
-  also_on?: { source: string; url: string }[];
+  also_on?: OfferElsewhere[];
   variants?: number;
   contracts: string[];
   voivodeships: string[];
@@ -39,5 +48,5 @@ export interface Offer {
   /** wszystkie profile CV od najlepiej pasującego (pusta lista, gdy nie ma profili) */
   cv_ranking?: CvMatch[];
   /** id profilu CV, z którym aplikowano */
-  applied_cv?: string | null;
+  applied_cv?: CvMatch["profile"] | null;
 }
