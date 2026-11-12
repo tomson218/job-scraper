@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.ts"],
       include: ["src/**/*.test.{ts,tsx}"],
       restoreMocks: true,
+      // testy widoków renderują do 300 ofert z routerem; przy równoległym uruchamianiu 5 s (domyślne) bywa za mało
+      testTimeout: 15_000,
       unstubEnvs: true,
       coverage: {
         provider: "v8",

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { ChevronRight, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -10,12 +10,12 @@ import { lines } from "@/shared/lib/format";
 import { useExtractCvSkills } from "@/features/cv/api/mutations/useExtractCvSkills";
 import { useUploadCvFile } from "@/features/cv/api/mutations/useUploadCvFile";
 import { MAX_CV_PROFILES } from "@/features/cv/model/limits";
-import type { CvProfile } from "@/features/cv/types";
+import type { CvExtractRequest, CvProfile } from "@/features/cv/types";
 import { CvFile, FilePickButton } from "@/features/cv/components/CvFile";
 
 const newId = () => "cv" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const blankProfile = (name: string): CvProfile => ({ id: newId(), name, roles: [], skills: [], years: 0, level: "junior", file: null });
-const mergeSkills = (have: string[], add: string[]) => {
+const blankProfile = (name: CvProfile["name"]): CvProfile => ({ id: newId(), name, roles: [], skills: [], years: 0, level: "junior", file: null });
+const mergeSkills = (have: CvProfile["skills"], add: CvProfile["skills"]) => {
   const lower = new Set(have.map((s) => s.toLowerCase()));
   const added = add.filter((s) => !lower.has(s.toLowerCase()));
   return { skills: [...have, ...added], added };
@@ -27,10 +27,11 @@ type Update = (fn: (prev: CvProfile[]) => CvProfile[]) => void;
 export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: Update }) {
   const extract = useExtractCvSkills();
   const uploadNew = useUploadCvFile();
-  const [cvText, setCvText] = useState("");
-  const [target, setTarget] = useState(0);
+  const [cvText, setCvText] = useState<CvExtractRequest["text"]>("");
+  /** profil, do którego dopisać umiejętności z wklejonej treści (domyślnie pierwszy) */
+  const [targetId, setTargetId] = useState<CvProfile["id"] | null>(null);
   const full = profiles.length >= MAX_CV_PROFILES;
-  const upd = (id: string, patch: Partial<CvProfile> | ((p: CvProfile) => Partial<CvProfile>)) =>
+  const upd = (id: CvProfile["id"], patch: Partial<CvProfile> | ((p: CvProfile) => Partial<CvProfile>)) =>
     update((prev) => prev.map((p) => (p.id === id ? { ...p, ...(typeof patch === "function" ? patch(p) : patch) } : p)));
 
   const add = () => update((prev) => (prev.length >= MAX_CV_PROFILES ? prev : [...prev, blankProfile(`CV ${prev.length + 1}`)]));
@@ -49,7 +50,7 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
   };
 
   const runExtract = () => {
-    const p = profiles[target];
+    const p = profiles.find((x) => x.id === targetId) ?? profiles[0];
     if (!p) return void toast.warning("Najpierw dodaj profil");
     extract.mutate(cvText, {
       onSuccess: (r) => {
@@ -117,10 +118,10 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
           <Textarea rows={5} className="field-sizing-fixed" value={cvText} onChange={(e) => setCvText(e.target.value)}
             aria-label="Treść CV" placeholder="Wklej tutaj tekst swojego CV (zostaje u Ciebie na komputerze)…" />
           <p className="flex flex-wrap gap-2">
-            <Select value={String(target)} onValueChange={(v) => setTarget(+v)} disabled={!profiles.length}>
+            <Select value={(profiles.find((x) => x.id === targetId) ?? profiles[0])?.id ?? ""} onValueChange={setTargetId} disabled={!profiles.length}>
               <SelectTrigger aria-label="Do którego profilu"><SelectValue placeholder="brak profili" /></SelectTrigger>
               <SelectContent>
-                {profiles.map((p, i) => <SelectItem key={p.id} value={String(i)}>do profilu: {p.name || `CV ${i + 1}`}</SelectItem>)}
+                {profiles.map((p, i) => <SelectItem key={p.id} value={p.id}>do profilu: {p.name || `CV ${i + 1}`}</SelectItem>)}
               </SelectContent>
             </Select>
             <Button type="button" variant="outline" disabled={extract.isPending || !cvText.trim()} onClick={runExtract}>
@@ -134,9 +135,13 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 }
 
 /** Textarea edytująca listę – trzyma surowy tekst, żeby przecinki/nowe linie nie znikały w trakcie pisania. */
-function ListArea({ label, rows, value, onChange }: { label: string; rows: number; value: string[]; onChange: (v: string[]) => void }) {
-  const [text, setText] = useState(value.join("\n"));
-  const [synced, setSynced] = useState(value);
+type ListValue = CvProfile["roles"] | CvProfile["skills"];
+
+function ListArea({ label, rows, value, onChange }: {
+  label: string; rows: ComponentProps<"textarea">["rows"]; value: ListValue; onChange: (v: ListValue) => void;
+}) {
+  const [text, setText] = useState<string>(value.join("\n")); // surowy tekst z textarea
+  const [synced, setSynced] = useState<ListValue>(value);
   if (value !== synced && lines(text, true).join("\n") !== value.join("\n")) {
     // zmiana z zewnątrz (np. „Dopisz znalezione umiejętności”, wgranie pliku)
     setSynced(value);

@@ -2,12 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
+import { configKeys } from "@/features/settings/api/keys";
+import type { Config } from "@/features/settings/types";
 import { makeConfig } from "@/test/fixtures";
 import { renderRoute } from "@/test/render";
-import { api, requests, server } from "@/test/server";
+import { api, db, server } from "@/test/server";
 
-const savedBody = () => requests.find((r) => r.method === "PUT")?.body as Record<string, unknown> | undefined;
-const pdf = (name = "Moje CV.pdf") => new File(["%PDF-1.4 python sql"], name, { type: "application/pdf" });
+const pdf = (name = "Moje CV.pdf") => new File(["%PDF-1.4 python sql docker"], name, { type: "application/pdf" });
+const savedConfig = (client: ReturnType<typeof renderRoute>["client"]) => client.getQueryData<Config>(configKeys.all)!;
 
 async function openCv() {
   const r = renderRoute("/cv");
@@ -16,15 +18,15 @@ async function openCv() {
 }
 
 describe("widok /cv – profile CV", () => {
-  it("zapisuje TYLKO profile CV (reszta ustawień bez zmian)", async () => {
-    const { user, form } = await openCv();
+  it("zapisuje profile CV, nie nadpisując ustawień zmienionych w /settings", async () => {
+    const { user, form, client } = await openCv();
+    db.config = { ...db.config, keywords: ["Zmienione w ustawieniach"] }; // w międzyczasie zapis w /settings
     await user.click(within(form).getByRole("button", { name: /Dodaj profil/ }));
     expect(within(form).getByDisplayValue("CV 2")).toBeInTheDocument();
     await user.click(within(form).getByRole("button", { name: "Zapisz" }));
-    await waitFor(() => expect(savedBody()).toBeDefined());
-    expect(Object.keys(savedBody()!)).toEqual(["cv_profiles"]);
-    expect((savedBody()!.cv_profiles as { name: string }[]).map((p) => p.name)).toEqual(["Data", "CV 2"]);
     expect(await screen.findByText("Zapisano profile CV")).toBeInTheDocument();
+    expect(savedConfig(client).cv_profiles.map((p) => p.name)).toEqual(["Data", "CV 2"]);
+    expect(savedConfig(client).keywords).toEqual(["Zmienione w ustawieniach"]);
   });
 
   it("dopisanie umiejętności z wklejonej treści CV (bez duplikatów)", async () => {
@@ -54,28 +56,22 @@ describe("widok /cv – profile CV", () => {
     await user.click(within(form).getByRole("button", { name: /Dodaj profil/ }));
     await user.click(within(form).getByRole("button", { name: /Cofnij zmiany/ }));
     expect(within(form).queryByDisplayValue("CV 2")).not.toBeInTheDocument();
-    expect(savedBody()).toBeUndefined();
+    expect(db.config.cv_profiles).toHaveLength(1); // nic nie zapisano
   });
 });
 
 describe("widok /cv – pliki CV", () => {
   it("wgranie pliku do profilu: wysyła plik, pokazuje go i dopisuje rozpoznane umiejętności", async () => {
-    const { user, form } = await openCv();
+    const { user, form, client } = await openCv();
     await user.upload(within(form).getByLabelText("Plik CV dla profilu Data"), pdf());
 
-    const upload = await waitFor(() => {
-      const r = requests.find((x) => x.method === "POST" && x.url.pathname === "/api/cv/cv1/file");
-      expect(r).toBeDefined();
-      return r!;
-    });
-    expect(upload.body).toEqual({ file: { name: "Moje CV.pdf", size: 19 } });
     expect(await within(form).findByText("Moje CV.pdf")).toBeInTheDocument();
     expect(within(form).getByRole("link", { name: "Pobierz Moje CV.pdf" })).toHaveAttribute("href", "/api/cv/cv1/file");
     expect(within(form).getByDisplayValue("SQL Python Docker")).toBeInTheDocument(); // SQL już był
 
     await user.click(within(form).getByRole("button", { name: "Zapisz" }));
-    await waitFor(() => expect(savedBody()).toBeDefined());
-    expect((savedBody()!.cv_profiles as { skills: string[] }[])[0].skills).toEqual(["SQL", "Python", "Docker"]);
+    await waitFor(() => expect(savedConfig(client).cv_profiles[0].skills).toEqual(["SQL", "Python", "Docker"]));
+    expect(savedConfig(client).cv_profiles[0].file?.name).toBe("Moje CV.pdf");
   });
 
   it("„Dodaj CV z pliku” tworzy nowy profil z nazwą pliku", async () => {
@@ -97,15 +93,12 @@ describe("widok /cv – pliki CV", () => {
   });
 
   it("usunięcie pliku", async () => {
-    server.use(http.get(api("/config"), () => HttpResponse.json(makeConfig({
-      cv_profiles: [{ id: "cv1", name: "Data", roles: [], skills: ["SQL"], years: 1, level: "junior",
-        file: { name: "stare.pdf", size: 2048, uploaded: "2026-11-01T00:00:00Z" } }],
-    }))));
-    const { user, form } = await openCv();
+    db.cvFiles.cv1 = { name: "stare.pdf", size: 2048, uploaded: "2026-11-01T00:00:00Z" };
+    const { user, form, client } = await openCv();
     expect(within(form).getByText("stare.pdf")).toBeInTheDocument();
     await user.click(within(form).getByRole("button", { name: "Usuń plik stare.pdf" }));
     await waitFor(() => expect(within(form).queryByText("stare.pdf")).not.toBeInTheDocument());
-    expect(requests).toContainEqual(expect.objectContaining({ method: "DELETE" }));
+    await waitFor(() => expect(savedConfig(client)).toBeDefined());
     expect(within(form).getByText(/Brak pliku/)).toBeInTheDocument();
   });
 });

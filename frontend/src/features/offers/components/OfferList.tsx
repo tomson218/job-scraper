@@ -12,7 +12,7 @@ import { useFetchMatchingUids } from "@/features/offers/api/queries/useMatchingU
 import { useOffers } from "@/features/offers/api/queries/useOffers";
 import { toParams } from "@/features/offers/filters/model";
 import { STATUS_PL } from "@/features/offers/lib/format";
-import type { BulkAction, CvMatch, Filters, Offer, OfferAction, OfferStatus, Paging } from "@/features/offers/types";
+import type { BulkAction, CvMatch, CvNames, Filters, LabelNames, Offer, OfferAction, OfferPickHandler, OfferSelection, OfferStatus, OffersPage, Paging, PagingUpdate, SourceNames } from "@/features/offers/types";
 import { BulkBar } from "@/features/offers/components/BulkBar";
 import { NoteDialog } from "@/features/offers/components/NoteDialog";
 import { OfferItem } from "@/features/offers/components/OfferItem";
@@ -27,7 +27,7 @@ const CONFIRM_ABOVE = 20;
 interface Props {
   filters: Filters;
   paging: Paging;
-  setPaging: (patch: Partial<Paging>) => void;
+  setPaging: PagingUpdate;
 }
 
 /** Strona ofert + zaznaczanie (także „wszystkie pasujące” – ze wszystkich stron) i akcje grupowe. */
@@ -40,9 +40,9 @@ export function OfferList({ filters, paging, setPaging }: Props) {
   const alive = useStartAlive();
   const fetchMatchingUids = useFetchMatchingUids();
 
-  const offers = useMemo(() => q.data?.offers ?? [], [q.data]);
-  const total = q.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / paging.size));
+  const offers = useMemo<Offer[]>(() => q.data?.offers ?? [], [q.data]);
+  const total: OffersPage["total"] = q.data?.total ?? 0;
+  const pages: Paging["page"] = Math.max(1, Math.ceil(total / paging.size));
 
   // strona poza zakresem (np. po przeniesieniu ofert z ostatniej strony) -> ostatnia istniejąca
   useEffect(() => {
@@ -52,10 +52,11 @@ export function OfferList({ filters, paging, setPaging }: Props) {
   // ------------------------------------------------ zaznaczanie
   // `selected` może zawierać oferty z wielu stron („zaznacz wszystkie pasujące”); zmiana strony go nie czyści,
   // zmiana filtrów – tak (paramsKey nie zawiera numeru strony).
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [allMatching, setAllMatching] = useState(false);
-  const [loadingAll, setLoadingAll] = useState(false);
-  const lastClicked = useRef<string | null>(null);
+  const [selected, setSelected] = useState<OfferSelection>(new Set());
+  /** zaznaczono „wszystkie pasujące do filtrów” (z serwera, ze wszystkich stron) */
+  const [allMatching, setAllMatching] = useState<boolean>(false);
+  const [loadingAll, setLoadingAll] = useState<boolean>(false);
+  const lastClicked = useRef<Offer["uid"] | null>(null);
   const paramsKey = toParams(filters).toString();
   const clearSelection = useCallback(() => { setSelected(new Set()); setAllMatching(false); }, []);
   useEffect(clearSelection, [paramsKey, clearSelection]);
@@ -67,9 +68,9 @@ export function OfferList({ filters, paging, setPaging }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [clearSelection]);
 
-  const offersRef = useRef(offers);
+  const offersRef = useRef<Offer[]>(offers);
   offersRef.current = offers;
-  const onPick = useCallback((uid: string, on: boolean, shift: boolean) => {
+  const onPick = useCallback<OfferPickHandler>((uid, on, shift) => {
     const uids = offersRef.current.map((o) => o.uid);
     const last = lastClicked.current; // odczyt przed setState – updater wykonuje się później
     const range = shift && last && uids.includes(last)
@@ -143,10 +144,10 @@ export function OfferList({ filters, paging, setPaging }: Props) {
   };
 
   // ------------------------------------------------ render
-  const names = useMemo(() => Object.fromEntries((meta?.sources ?? []).map((s) => [s.key, s.name])), [meta]);
-  const voiNames = useMemo(() => Object.fromEntries(meta?.voivodeships ?? []), [meta]);
-  const contractNames = useMemo(() => Object.fromEntries(meta?.contracts ?? []), [meta]);
-  const cvNames = useMemo(() => Object.fromEntries((meta?.cv_profiles ?? []).map((p) => [p.id, p.name])), [meta]);
+  const names = useMemo<SourceNames>(() => Object.fromEntries((meta?.sources ?? []).map((s) => [s.key, s.name])), [meta]);
+  const voiNames = useMemo<LabelNames>(() => Object.fromEntries(meta?.voivodeships ?? []), [meta]);
+  const contractNames = useMemo<LabelNames>(() => Object.fromEntries(meta?.contracts ?? []), [meta]);
+  const cvNames = useMemo<CvNames>(() => Object.fromEntries((meta?.cv_profiles ?? []).map((p) => [p.id, p.name])), [meta]);
   const lastSeen = meta?.last_seen_at ?? "";
   const n = selected.size;
   const loadedSelected = offers.filter((o) => selected.has(o.uid)).length;

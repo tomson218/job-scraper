@@ -6,4 +6,4 @@ export const http = createHttpClient({ baseURL: API_BASE_URL });
 
 export { ApiError } from "@/shared/lib/http/errors";
 export { createHttpClient } from "@/shared/lib/http/createHttpClient";
-export type { HttpClientOptions } from "@/shared/lib/http/types";
+export type { ApiErrorBody, HttpClientOptions, HttpStatus } from "@/shared/lib/http/types";

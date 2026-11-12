@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { http } from "@/shared/lib/http";
 
-describe("config/env – adres API z frontend/.env", () => {
-  it("instancja axiosa używa VITE_API_BASE_URL", () => {
-    expect(http.defaults.baseURL).toBe(import.meta.env.VITE_API_BASE_URL);
-    expect(http.getUri({ url: "/meta" })).toBe(`${import.meta.env.VITE_API_BASE_URL}/meta`);
+// Konfiguracja adresu API (frontend/.env) – bez testowania klienta HTTP; zapytania testują hooki TanStack Query.
+describe("config/env – VITE_API_BASE_URL", () => {
+  it("czyta adres API z frontend/.env", async () => {
+    expect((await import("@/shared/config/env")).API_BASE_URL).toBe(import.meta.env.VITE_API_BASE_URL);
   });
 
   it("bez VITE_API_BASE_URL -> czytelny błąd przy starcie", async () => {

@@ -1,34 +1,50 @@
 import { act, waitFor } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { metaKeys } from "@/features/meta/api/keys";
-import { offerKeys } from "@/features/offers/api/keys";
 import { useBulkUpdate } from "@/features/offers/api/mutations/useBulkUpdate";
+import { useOffers } from "@/features/offers/api/queries/useOffers";
+import { DEFAULT_FILTERS } from "@/features/offers/filters/model";
 import { makeMeta } from "@/test/fixtures";
 import { createTestQueryClient, renderQueryHook } from "@/test/render";
-import { api, db, requests, server } from "@/test/server";
 
-describe("useBulkUpdate (POST /api/offers/bulk)", () => {
-  it("przenosi wiele ofert do sekcji i unieważnia listy ofert oraz meta", async () => {
+const paging = { page: 1, size: 150 };
+
+describe("useBulkUpdate – przeniesienie wielu ofert (TanStack Query)", () => {
+  it("po przeniesieniu do „Ukryte” zamontowane listy same się odświeżają", async () => {
     const client = createTestQueryClient();
     client.setQueryData(metaKeys.all, makeMeta());
-    client.setQueryData(offerKeys.list("status=active"), { offers: [], total: 0 });
-    const { result } = renderQueryHook(() => useBulkUpdate(), { client });
+    const { result } = renderQueryHook(() => ({
+      active: useOffers({ ...DEFAULT_FILTERS, status: "active" }, paging),
+      hidden: useOffers({ ...DEFAULT_FILTERS, status: "hidden" }, paging),
+      bulk: useBulkUpdate(),
+    }), { client });
+    await waitFor(() => expect(result.current.active.isSuccess && result.current.hidden.isSuccess).toBe(true));
+    expect(result.current.hidden.data!.total).toBe(0);
 
-    let res!: { updated: number };
-    await act(async () => { res = await result.current.mutateAsync({ uids: ["a", "b"], status: "hidden" }); });
-    expect(res).toEqual({ updated: 2 });
-    expect(requests).toContainEqual(expect.objectContaining({ method: "POST", body: { uids: ["a", "b"], status: "hidden" } }));
-    expect(db.offers.filter((o) => o.status === "hidden").map((o) => o.uid)).toEqual(["a", "b"]);
+    await act(() => result.current.bulk.mutateAsync({ uids: ["a", "b"], status: "hidden" }));
+    await waitFor(() => expect(result.current.bulk.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
+    expect(result.current.bulk.data).toEqual({ updated: 2 });
+    expect(result.current.bulk.variables).toEqual({ uids: ["a", "b"], status: "hidden" });
+    await waitFor(() => expect(result.current.hidden.data!.offers.map((o) => o.uid)).toEqual(["a", "b"]));
+    expect(result.current.active.data!.offers.map((o) => o.uid)).toEqual(["c"]);
     expect(client.getQueryState(metaKeys.all)?.isInvalidated).toBe(true);
-    expect(client.getQueryState(offerKeys.list("status=active"))?.isInvalidated).toBe(true);
+  });
+
+  it("gwiazdka dla wielu ofert naraz", async () => {
+    const { result } = renderQueryHook(() => ({
+      starred: useOffers({ ...DEFAULT_FILTERS, status: "starred" }, paging),
+      bulk: useBulkUpdate(),
+    }));
+    await waitFor(() => expect(result.current.starred.data?.total).toBe(1));
+    await act(() => result.current.bulk.mutateAsync({ uids: ["a", "c"], starred: 1 }));
+    await waitFor(() => expect(result.current.bulk.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
+    await waitFor(() => expect(result.current.starred.data?.total).toBe(3));
   });
 
   it("błąd walidacji z backendu trafia do mutation.error", async () => {
-    server.use(http.post(api("/offers/bulk"), () => HttpResponse.json({ error: "zły status" }, { status: 400 })));
     const { result } = renderQueryHook(() => useBulkUpdate());
     act(() => result.current.mutate({ uids: ["a"] }));
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error).toMatchObject({ message: "zły status", status: 400 });
+    expect(result.current.error).toMatchObject({ message: "podaj status albo starred", status: 400 });
   });
 });

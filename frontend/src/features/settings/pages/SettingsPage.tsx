@@ -11,7 +11,7 @@ import { dateTime } from "@/shared/lib/format";
 import { useConfig } from "@/features/settings/api/queries/useConfig";
 import { useSaveConfig } from "@/features/settings/api/mutations/useSaveConfig";
 import { toConfigUpdate, toDraft } from "@/features/settings/model/draft";
-import type { Config, Draft } from "@/features/settings/types";
+import type { Config, Draft, SourceConfig } from "@/features/settings/types";
 import { Field, Section, SwitchRow } from "@/features/settings/components/FormParts";
 
 /** Widok /settings – frazy, portale, regiony, aktualność, historia pobrań (profile CV: /cv). */
@@ -34,7 +34,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
   const save = useSaveConfig();
   const [d, setD] = useState<Draft>(() => toDraft(initial));
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
-  const setSource = (key: string, patch: Partial<Config["sources"][string]>) =>
+  const setSource = (key: keyof Config["sources"], patch: Partial<SourceConfig>) =>
     setD((x) => ({ ...x, sources: { ...x.sources, [key]: { ...x.sources[key], ...patch } } }));
   const sourceNames = Object.fromEntries(meta.sources.map((s) => [s.key, s.name]));
 

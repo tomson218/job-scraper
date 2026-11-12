@@ -1,15 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
-import type { JobStatus } from "@/features/jobs/types";
+import type { JobFinishedHandlers, JobStatus } from "@/features/jobs/types";
 
 /**
  * Woła `onStart` przy każdym odczycie trwającego zadania i `onFinish` raz – w chwili,
  * gdy zadanie (pobieranie / sprawdzanie aktualności) się zakończy.
  */
-export function useJobFinished({ onStart, onFinish }: { onStart?: () => void; onFinish: (s: JobStatus) => void }) {
-  const job = useJobStatus().data;
-  const wasRunning = useRef(false);
-  const handlers = useRef({ onStart, onFinish });
+export function useJobFinished({ onStart, onFinish }: JobFinishedHandlers) {
+  const job: JobStatus | undefined = useJobStatus().data;
+  const wasRunning = useRef<JobStatus["running"]>(false);
+  const handlers = useRef<JobFinishedHandlers>({ onStart, onFinish });
   handlers.current = { onStart, onFinish };
 
   useEffect(() => {

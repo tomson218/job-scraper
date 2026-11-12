@@ -12,7 +12,7 @@ interface Props {
   onApply: (offer: Offer, cv: CvMatch) => void;
 }
 
-const tone = (score: number) => (score >= 70 ? "text-primary" : score >= 45 ? "text-star" : "text-muted-foreground");
+const tone = (score: CvMatch["score"]) => (score >= 70 ? "text-primary" : score >= 45 ? "text-star" : "text-muted-foreground");
 
 /** „Aplikuj”: lista CV od najlepiej pasującego, pobranie pliku i aplikowanie jednym kliknięciem. */
 export function ApplyWithCv({ offer, onApply }: Props) {

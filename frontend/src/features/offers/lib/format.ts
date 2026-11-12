@@ -7,9 +7,10 @@ export const STATUS_PL: Record<OfferStatus, string> = {
 export const LEVEL_TXT = { 1: "Junior / staż", 2: "Mid", 3: "wszystkie" } as const;
 export const LEVEL_BADGE = { junior: "Junior", mid: "Mid", senior: "Senior" } as const;
 
-const fmt = (n: number) => Math.round(n).toLocaleString("pl-PL");
+const fmt = (n: NonNullable<Offer["salary_month_min"]>) => Math.round(n).toLocaleString("pl-PL");
 
-export function salaryLabel(o: Offer): { main: string; orig: string } {
+/** Widełki do wyświetlenia: `main` – przeliczone na miesiąc, `orig` – oryginał z portalu (w podpowiedzi). */
+export function salaryLabel(o: Offer): { main: string; orig: NonNullable<Offer["salary_text"]> } {
   if (o.salary_month_min) {
     const lo = o.salary_month_min, hi = o.salary_month_max;
     const rng = hi && hi !== lo ? `${fmt(lo)}–${fmt(hi)}` : fmt(lo);
@@ -21,4 +22,5 @@ export function salaryLabel(o: Offer): { main: string; orig: string } {
 }
 
 const CONTRACT_TAG = /^(uop|b2b|permanent|mandate_contract|specific-task_contract|internship|umowa .*|kontrakt b2b|zlecenie|o dzieło|staż)$/i;
+/** `t` – jedna technologia / tag z pola Offer["tags"] (rozdzielonego przez ", "). */
 export const isContractTag = (t: string) => CONTRACT_TAG.test(t.trim());

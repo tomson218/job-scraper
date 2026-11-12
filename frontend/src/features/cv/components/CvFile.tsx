@@ -1,19 +1,20 @@
-import { useRef } from "react";
+import { useRef, type ComponentProps } from "react";
 import { Download, FileText, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { cvFileUrl } from "@/features/cv/api/links";
 import { useDeleteCvFile } from "@/features/cv/api/mutations/useDeleteCvFile";
 import { useUploadCvFile } from "@/features/cv/api/mutations/useUploadCvFile";
-import type { CvFileInfo, CvProfile, CvUploadResult } from "@/features/cv/types";
+import type { CvFileInfo, CvFileSize, CvProfile, CvUploadResult, UploadCvFileVars } from "@/features/cv/types";
 
 export const CV_ACCEPT = ".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain";
 
-const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const kb = (n: CvFileSize) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 /** Ukryty <input type="file"> + przycisk, który go otwiera. */
 export function FilePickButton({ label, onPick, busy, variant = "outline", ariaLabel }: {
-  label: string; onPick: (f: File) => void; busy?: boolean; variant?: "outline" | "ghost"; ariaLabel?: string;
+  label: string; onPick: (f: UploadCvFileVars["file"]) => void; busy?: boolean;
+  variant?: ComponentProps<typeof Button>["variant"]; ariaLabel?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (

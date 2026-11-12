@@ -8,14 +8,14 @@ import { Slider } from "@/shared/components/ui/slider";
 import { Toggle } from "@/shared/components/ui/toggle";
 import { CheckField } from "@/shared/components/CheckField";
 import { useMeta } from "@/features/meta";
-import type { Filters as F, MaxLevel, Sort } from "@/features/offers/types";
+import type { Filters as F, FiltersUpdate, MaxLevel, Sort } from "@/features/offers/types";
 import { LEVEL_TXT } from "@/features/offers/lib/format";
 import { toggle } from "@/features/offers/lib/toggle";
 import { VoivodeshipPicker } from "@/features/offers/components/VoivodeshipPicker";
 
 interface Props {
   filters: F;
-  update: (p: Partial<F>) => void;
+  update: FiltersUpdate;
   clear: () => void;
 }
 
@@ -27,7 +27,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
   const st = meta?.stats;
 
   // wyszukiwarka z opóźnieniem 250 ms
-  const [q, setQ] = useState(f.q);
+  const [q, setQ] = useState<F["q"]>(f.q);
   useEffect(() => setQ(f.q), [f.q]);
   useEffect(() => {
     if (q.trim() === f.q) return;
@@ -41,7 +41,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
   }, [meta, f.cv, update]);
 
   return (
-    <search className="mx-auto grid max-w-6xl gap-2.5 px-4 pt-4 pb-1 sm:px-7" aria-label="Wyszukiwanie i filtry ofert">
+    <search className="grid gap-2.5 pt-4 pb-1" aria-label="Wyszukiwanie i filtry ofert">
       <p className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input id="q" type="search" className="h-10 bg-card pl-9" autoComplete="off"

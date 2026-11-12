@@ -1,5 +1,5 @@
 // Model filtrów listy ofert: wartości domyślne, parametry URL dla API, przynależność do zakładki.
-import type { Filters, Offer } from "@/features/offers/types";
+import type { Filters, Offer, PageWindow } from "@/features/offers/types";
 
 export const DEFAULT_FILTERS: Filters = {
   status: "active", q: "", sources: [], keyword: null, contracts: [], nob2b: false,
@@ -19,7 +19,7 @@ export function normalize(next: Filters, prev: Filters): Filters {
 }
 
 /** Parametry zapytania GET /api/offers i /api/export.xlsx. */
-export function toParams(f: Filters, extra: Record<string, string | number> = {}): URLSearchParams {
+export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearchParams {
   const p = new URLSearchParams();
   p.set("status", f.status);
   if (f.q) p.set("q", f.q);

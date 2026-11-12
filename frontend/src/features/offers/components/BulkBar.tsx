@@ -3,10 +3,10 @@ import { FolderInput, ShieldCheck, Star, X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { STATUS_PL } from "@/features/offers/lib/format";
-import type { BulkAction, OfferStatus } from "@/features/offers/types";
+import type { BulkAction, OfferSelection, OfferStatus } from "@/features/offers/types";
 
 /** Sekcje, do których można przenieść zaznaczone oferty (kolejność jak w zakładkach). */
-const MOVE_TARGETS: { status: OfferStatus; label: string }[] = [
+const MOVE_TARGETS: { status: OfferStatus; label: (typeof STATUS_PL)[OfferStatus] }[] = [
   { status: "new", label: "Nowe / do przejrzenia" },
   { status: "interesting", label: "Ciekawe" },
   { status: "applied", label: STATUS_PL.applied },
@@ -15,7 +15,7 @@ const MOVE_TARGETS: { status: OfferStatus; label: string }[] = [
 ];
 
 interface Props {
-  count: number;
+  count: OfferSelection["size"];
   /** zaznaczono wszystkie pasujące do filtrów (także niezaładowane) */
   allMatching: boolean;
   busy: boolean;

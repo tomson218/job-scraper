@@ -11,7 +11,7 @@ import type { Offer } from "@/features/offers/types";
 
 export function NoteDialog({ offer, filters, paging, onClose }: { offer: Offer | null; filters: Filters; paging: Paging; onClose: () => void }) {
   const patch = usePatchOffer(filters, paging);
-  const [text, setText] = useState("");
+  const [text, setText] = useState<NonNullable<Offer["note"]>>("");
   useEffect(() => setText(offer?.note ?? ""), [offer]);
 
   const save = () => {

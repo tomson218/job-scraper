@@ -1,14 +1,15 @@
 import type { AxiosError } from "axios";
+import type { ApiErrorBody, HttpStatus } from "@/shared/lib/http/types";
 
 /** Błąd API z czytelnym komunikatem (pole `error` z odpowiedzi backendu albo opis problemu z siecią). */
 export class ApiError extends Error {
-  constructor(message: string, public status?: number, public cause?: unknown) {
+  constructor(message: NonNullable<ApiErrorBody["error"]>, public status?: HttpStatus, public cause?: unknown) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-export function toApiError(err: AxiosError<{ error?: string }>): ApiError {
+export function toApiError(err: AxiosError<ApiErrorBody>): ApiError {
   if (!err.response) {
     const msg = err.code === "ECONNABORTED"
       ? "Serwer nie odpowiedział na czas"

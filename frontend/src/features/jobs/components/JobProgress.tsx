@@ -25,9 +25,9 @@ export function JobProgress() {
   const { data: s } = useJobStatus();
   const { data: meta } = useMeta();
   const stop = useStopJob();
-  const [showLog, setShowLog] = useState(false);
+  const [showLog, setShowLog] = useState<boolean>(false);
   const logRef = useRef<HTMLPreElement>(null);
-  const atBottom = useRef(true);
+  const atBottom = useRef<boolean>(true); // czy log jest przewinięty na dół (wtedy dokleja się automatycznie)
 
   const logText = (s?.log ?? []).join("\n");
   useLayoutEffect(() => {

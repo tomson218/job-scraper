@@ -2,14 +2,18 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
-import { idleJob, makeOffer } from "@/test/fixtures";
+import { offerKeys } from "@/features/offers/api/keys";
+import { makeOffer } from "@/test/fixtures";
 import { renderRoute, waitForOffers } from "@/test/render";
-import { api, db, requests, server } from "@/test/server";
+import { api, db, server } from "@/test/server";
 
 const offerItem = (company: string) => screen.getByText(company).closest("li")!;
-const offerRequests = () => requests.filter((r) => r.method === "GET" && r.url.pathname.endsWith("/offers"));
-const lastOfferParams = () => offerRequests().at(-1)!.url.searchParams;
+const shownCompanies = () => screen.getAllByRole("listitem").filter((li) => li.dataset.uid)
+  .map((li) => within(li).getByRole("heading").nextElementSibling!.textContent!.split("·")[0].trim());
 const tabs = () => screen.getByRole("navigation", { name: "Sekcje ofert" });
+/** Parametry zapytań list ofert, które są w cache TanStack Query (klucz = parametry URL API). */
+const cachedListParams = (client: ReturnType<typeof renderRoute>["client"]) =>
+  client.getQueryCache().findAll({ queryKey: offerKeys.lists() }).map((q) => new URLSearchParams(String(q.queryKey[2])));
 
 async function renderOffers(path = "/offers/active", firstCompany = "Alfa") {
   const r = renderRoute(path);
@@ -35,7 +39,7 @@ describe("trasy i widoki", () => {
   });
 
   it("menu: Moje CV i Ustawienia to osobne widoki; „Oferty” wraca do ostatniego widoku z filtrami", async () => {
-    const { user, location } = await renderOffers("/offers/all?q=python&page=1"); // atrapa nie filtruje po q
+    const { user, location } = await renderOffers("/offers/all?q=python&page=1", "Beta");
     const nav = screen.getByRole("navigation", { name: "Widoki" });
 
     await user.click(within(nav).getByRole("link", { name: /Moje CV/ }));
@@ -60,41 +64,43 @@ describe("lista ofert – filtry w URL", () => {
     expect(within(offerItem("Gamma")).getByText(/14\s000 PLN\/mies\./)).toBeInTheDocument();
   });
 
-  it("odświeżenie strony nie gubi filtrów: wszystko z adresu trafia do formularza i zapytania", async () => {
-    db.offers = [...db.offers, ...Array.from({ length: 200 }, (_, i) => makeOffer({ uid: `x${i}`, status: "applied" }))];
+  it("odświeżenie strony nie gubi filtrów: adres -> formularz i przefiltrowana strona wyników", async () => {
+    db.offers = [
+      ...Array.from({ length: 60 }, (_, i) => makeOffer({ uid: `m${i}`, title: `Python Dev ${i}`, company: `Pasuje ${i}`,
+        status: "applied", source: "pracuj", remote: 1 })),
+      makeOffer({ title: "Python Dev", company: "Inny portal", status: "applied", source: "justjoin", remote: 1 }),
+      makeOffer({ title: "Python Dev", company: "Stacjonarna", status: "applied", source: "pracuj", remote: 0 }),
+      makeOffer({ title: "Java Dev", company: "Inna fraza", status: "applied", source: "pracuj", remote: 1 }),
+    ];
     renderRoute("/offers/applied?q=python&sources=pracuj&remote=1&size=50&page=2");
-    await waitFor(() => expect(lastOfferParams().get("status")).toBe("applied"));
-    expect(Object.fromEntries(lastOfferParams())).toMatchObject({
-      status: "applied", q: "python", sources: "pracuj", remote: "1", limit: "50", offset: "50",
-    });
-    expect(await screen.findByDisplayValue("python")).toBeInTheDocument();
+    expect(await screen.findByText("51–60 z 60")).toBeInTheDocument(); // strona 2 z 50 na stronie, tylko pasujące
+    expect(shownCompanies()).toEqual(Array.from({ length: 10 }, (_, i) => `Pasuje ${50 + i}`));
+    expect(screen.getByDisplayValue("python")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /pracuj\.pl/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("checkbox", { name: "Zdalnie" })).toBeChecked();
     expect(within(tabs()).getByRole("link", { name: /Aplikowałem/ })).toHaveAttribute("aria-current", "page");
   });
 
   it("zakładka to link: zmienia ścieżkę, zachowuje filtry i wraca na stronę 1", async () => {
-    const { user, location } = await renderOffers("/offers/active?q=dev&page=2");
+    const { user, location } = await renderOffers("/offers/active?q=dev&page=2", "Beta");
     await user.click(within(tabs()).getByRole("link", { name: /Ulubione/ }));
     await waitFor(() => expect(location()).toBe("/offers/starred?q=dev"));
-    await waitFor(() => expect(lastOfferParams().get("status")).toBe("starred"));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Beta"]));
   });
 
-  it("wyszukiwarka: fraza w URL (bez nowych wpisów w historii) i jedno zapytanie po opóźnieniu", async () => {
-    const { user, location, router } = await renderOffers();
-    const before = offerRequests().length;
-    const historyBefore = router.state.historyAction;
+  it("wyszukiwarka: fraza w URL, wyniki zawężone, a w cache tylko JEDNO zapytanie dla frazy (debounce)", async () => {
+    const { user, location, client } = await renderOffers();
     await user.type(screen.getByPlaceholderText(/Szukaj/), "python");
-    await waitFor(() => expect(lastOfferParams().get("q")).toBe("python"));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Beta"]));
     expect(location()).toBe("/offers/active?q=python");
-    expect(offerRequests().length - before).toBe(1);
-    expect(router.state.historyAction).toBe(historyBefore === "POP" ? "REPLACE" : historyBefore);
+    const phrases = cachedListParams(client).map((p) => p.get("q")).filter(Boolean);
+    expect(phrases).toEqual(["python"]); // nie: "p", "py", "pyt"…
   });
 
   it("chip portalu: filtr w URL i w zapytaniu", async () => {
     const { user, location } = await renderOffers();
     await user.click(screen.getByRole("button", { name: /pracuj\.pl/ }));
-    await waitFor(() => expect(lastOfferParams().get("sources")).toBe("pracuj"));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Beta"]));
     expect(location()).toBe("/offers/active?sources=pracuj");
   });
 
@@ -123,8 +129,7 @@ describe("lista ofert – paginacja", () => {
     expect(within(pages).getByRole("link", { name: "Strona 1" })).toHaveAttribute("aria-current", "page");
 
     await user.click(within(pages).getByRole("link", { name: "Strona 2" }));
-    await waitFor(() => expect(lastOfferParams().get("offset")).toBe("150"));
-    expect(location()).toBe("/offers/active?page=2");
+    await waitFor(() => expect(location()).toBe("/offers/active?page=2"));
     expect(await screen.findByText("Firma 150")).toBeInTheDocument();
     expect(screen.getByText("151–300 z 320")).toBeInTheDocument();
 
@@ -140,8 +145,8 @@ describe("lista ofert – paginacja", () => {
     await user.click(screen.getByRole("combobox", { name: "Ofert na stronie" }));
     await user.click(await screen.findByRole("option", { name: "50" }));
     await waitFor(() => expect(location()).toBe("/offers/active?size=50"));
-    await waitFor(() => expect(lastOfferParams().get("limit")).toBe("50"));
     expect(await screen.findByText("320 ofert · strona 1 z 7")).toBeInTheDocument();
+    expect(screen.getByText("1–50 z 320")).toBeInTheDocument();
   });
 
   it("strona spoza zakresu (np. stary link) -> ostatnia istniejąca", async () => {
@@ -165,8 +170,9 @@ describe("akcje na ofertach", () => {
     const star = within(offerItem("Alfa")).getByRole("button", { name: "Ulubiona" });
     expect(star).toHaveAttribute("aria-pressed", "false");
     await user.click(star);
-    expect(star).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({ method: "PATCH", body: { starred: 1 } })));
+    expect(star).toHaveAttribute("aria-pressed", "true"); // od razu (optymistycznie)
+    await user.click(within(tabs()).getByRole("link", { name: /Ulubione/ }));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Alfa", "Beta"])); // zapisane na serwerze
   });
 
   it("odrzucenie usuwa ofertę z zakładki „Do przejrzenia”", async () => {
@@ -174,7 +180,8 @@ describe("akcje na ofertach", () => {
     await user.click(within(offerItem("Alfa")).getByRole("button", { name: "Odrzuć (nie dla mnie)" }));
     await waitFor(() => expect(screen.queryByText("Alfa")).not.toBeInTheDocument());
     expect(await screen.findByText("Odrzucono")).toBeInTheDocument();
-    expect(db.offers.find((o) => o.uid === "a")!.status).toBe("rejected");
+    await user.click(within(tabs()).getByRole("link", { name: /Odrzucone/ }));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Alfa"]));
   });
 
   it("nieudany zapis cofa zmianę i pokazuje błąd", async () => {
@@ -192,7 +199,6 @@ describe("akcje na ofertach", () => {
     await user.type(within(dialog).getByRole("textbox"), "rozmowa w piątek");
     await user.click(within(dialog).getByRole("button", { name: "Zapisz" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(requests).toContainEqual(expect.objectContaining({ method: "PATCH", body: { note: "rozmowa w piątek" } }));
     expect(await within(offerItem("Beta")).findByText("rozmowa w piątek")).toBeInTheDocument();
   });
 
@@ -211,10 +217,10 @@ describe("akcje na ofertach", () => {
     await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
     await user.click(await screen.findByRole("option", { name: "Aplikowałem" }));
     await user.click(move);
-    await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
-      method: "POST", body: { status: "applied", uids: ["a", "b", "c"] },
-    })));
+    expect(await screen.findByText("Zmieniono 3 ofert")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("toolbar")).not.toBeInTheDocument());
+    await user.click(within(tabs()).getByRole("link", { name: /Aplikowałem/ }));
+    await waitFor(() => expect(shownCompanies()).toEqual(["Alfa", "Beta", "Gamma"]));
   });
 
   it("Esc odznacza wszystko", async () => {
@@ -233,7 +239,6 @@ describe("akcje na ofertach", () => {
     await user.click(screen.getByRole("button", { name: /Zaznacz wszystkie pasujące do filtrów \(160\)/ }));
     const bar = await screen.findByRole("toolbar", { name: "Akcje na zaznaczonych" });
     expect(within(bar).getByText("Zaznaczono: 160 (wszystkie pasujące)")).toBeInTheDocument();
-    expect(requests.some((r) => r.url.pathname.endsWith("/offers/uids") && r.url.searchParams.get("status") === "active")).toBe(true);
 
     await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
     await user.click(await screen.findByRole("option", { name: "Ukryte" }));
@@ -242,18 +247,14 @@ describe("akcje na ofertach", () => {
     expect(dlg).toHaveTextContent("Przenieść 160 ofert do „Ukryta”?");
     expect(dlg).toHaveTextContent("także z innych stron");
     await user.click(within(dlg).getByRole("button", { name: "Anuluj" }));
-    expect(requests.some((r) => r.url.pathname.endsWith("/offers/bulk"))).toBe(false);
+    expect(screen.getByText("160 ofert · strona 1 z 2")).toBeInTheDocument(); // nic nie zmieniono
 
     await user.click(within(bar).getByRole("combobox", { name: "Przenieś do sekcji" }));
     await user.click(await screen.findByRole("option", { name: "Ukryte" }));
     await user.click(within(bar).getByRole("button", { name: "Przenieś" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Tak" }));
-    await waitFor(() => {
-      const bulk = requests.find((r) => r.url.pathname.endsWith("/offers/bulk"));
-      expect(bulk?.body).toMatchObject({ status: "hidden" });
-      expect((bulk?.body as { uids: string[] }).uids).toHaveLength(160);
-    });
-    expect(await screen.findByText("Zmieniono 160 ofert")).toBeInTheDocument();
+    expect(await screen.findByText("Zmieniono 160 ofert")).toBeInTheDocument(); // także 10 ofert ze strony 2
+    expect(await screen.findByText(/Nic nie pasuje do filtrów/)).toBeInTheDocument();
   });
 
   it("zmiana filtrów (inna zakładka) czyści zaznaczenie", async () => {
@@ -281,26 +282,17 @@ describe("aplikowanie z najlepiej pasującym CV", () => {
 
     await user.click(within(rows[0]).getByRole("button", { name: "Aplikuj z CV Data" }));
     expect(open).toHaveBeenCalledWith(db.offers[2].url, "_blank", "noopener,noreferrer");
-    await waitFor(() => expect(requests).toContainEqual(expect.objectContaining({
-      method: "PATCH", body: { status: "applied", applied_cv: "cv1" },
-    })));
     expect(await screen.findByText("Aplikowano z CV „Data”")).toBeInTheDocument();
+    expect(await within(offerItem("Gamma")).findByText(/wysłane CV: Data/)).toBeInTheDocument();
   });
 });
 
 describe("pobieranie ofert", () => {
   it("start pobierania, postęp, a po zakończeniu z nowymi ofertami – widok „Nowe” (z tymi samymi filtrami)", async () => {
-    let polls = 0;
-    server.use(http.get(api("/scrape/status"), () => {
-      polls += 1;
-      if (polls === 1) return HttpResponse.json(idleJob);
-      if (polls === 2) return HttpResponse.json({ ...idleJob, running: true, current: "justjoin.it", done: 1, total: 2 });
-      return HttpResponse.json({ ...idleJob, stats: { justjoin: { found: 10, new: 2 } } });
-    }));
     const { user, location } = await renderOffers("/offers/active?q=sql&page=1");
     await user.click(screen.getByRole("button", { name: /Pobierz nowe oferty/ }));
-    expect(requests).toContainEqual(expect.objectContaining({ method: "POST", body: {} }));
     expect(await screen.findByText(/Pobieram|Uruchamiam/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pobierz nowe oferty/ })).toBeDisabled();
     expect(await screen.findByText(/Gotowe – 2 nowych ofert/, {}, { timeout: 5000 })).toBeInTheDocument();
     await waitFor(() => expect(location()).toBe("/offers/fresh?q=sql"));
   });

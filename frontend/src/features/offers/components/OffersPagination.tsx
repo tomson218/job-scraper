@@ -4,11 +4,11 @@ import { buttonVariants } from "@/shared/components/ui/button";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/shared/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { offersPath, PAGE_SIZES } from "@/features/offers/filters/url";
-import type { Filters, Paging } from "@/features/offers/types";
+import type { Filters, OffersPage, Paging } from "@/features/offers/types";
 import { cn } from "@/shared/lib/utils";
 
 /** Numery stron do pokazania: 1 … (bieżąca ±1) … ostatnia. */
-export function pageNumbers(page: number, pages: number): (number | "…")[] {
+export function pageNumbers(page: Paging["page"], pages: Paging["page"]): (Paging["page"] | "…")[] {
   const wanted = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages));
   const sorted = [...wanted].sort((a, b) => a - b);
   return sorted.flatMap((p, i) => (i && p - sorted[i - 1] > 1 ? ["…" as const, p] : [p]));
@@ -17,14 +17,14 @@ export function pageNumbers(page: number, pages: number): (number | "…")[] {
 interface Props {
   filters: Filters;
   paging: Paging;
-  total: number;
-  onSizeChange: (size: number) => void;
+  total: OffersPage["total"];
+  onSizeChange: (size: Paging["size"]) => void;
 }
 
 /** Strony 1, 2, 3… jako linki routera (/offers/:tab?page=N) + wybór liczby ofert na stronie. */
 export function OffersPagination({ filters, paging, total, onSizeChange }: Props) {
-  const pages = Math.max(1, Math.ceil(total / paging.size));
-  const href = (page: number) => offersPath(filters, { ...paging, page });
+  const pages: Paging["page"] = Math.max(1, Math.ceil(total / paging.size));
+  const href = (page: Paging["page"]) => offersPath(filters, { ...paging, page });
   const from = total ? (paging.page - 1) * paging.size + 1 : 0;
   const to = Math.min(total, paging.page * paging.size);
   const edge = (disabled: boolean) => cn(buttonVariants({ variant: "ghost" }), disabled && "pointer-events-none opacity-50");

@@ -3,18 +3,18 @@ import { useCallback, useMemo } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { DEFAULT_FILTERS, normalize } from "@/features/offers/filters/model";
 import { filtersFromSearch, isTab, pagingFromSearch, searchFromFilters } from "@/features/offers/filters/url";
-import type { Filters, Paging } from "@/features/offers/types";
+import type { Filters, FiltersUpdate, Paging, PagingUpdate } from "@/features/offers/types";
 
 export function useFilters() {
   const { tab } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const status = isTab(tab) ? tab : DEFAULT_FILTERS.status;
 
-  const filters = useMemo(() => filtersFromSearch(status, searchParams), [status, searchParams]);
-  const paging = useMemo(() => pagingFromSearch(searchParams), [searchParams]);
+  const filters = useMemo<Filters>(() => filtersFromSearch(status, searchParams), [status, searchParams]);
+  const paging = useMemo<Paging>(() => pagingFromSearch(searchParams), [searchParams]);
 
   /** Zmiana filtrów wraca na stronę 1 (replace – wpisywanie w wyszukiwarkę nie zaśmieca historii). */
-  const update = useCallback((patch: Partial<Omit<Filters, "status">>) => {
+  const update = useCallback<FiltersUpdate>((patch) => {
     setSearchParams((sp) => {
       const prev = filtersFromSearch(status, sp);
       const next = normalize({ ...prev, ...patch }, prev);
@@ -32,7 +32,7 @@ export function useFilters() {
   }, [status, setSearchParams]);
 
   /** Zmiana strony to nowy wpis w historii – „wstecz” wraca na poprzednią stronę. */
-  const setPaging = useCallback((patch: Partial<Paging>) => {
+  const setPaging = useCallback<PagingUpdate>((patch) => {
     setSearchParams((sp) => {
       const current = pagingFromSearch(sp);
       const next = { ...current, ...patch, ...(patch.size && patch.size !== current.size ? { page: 1 } : {}) };

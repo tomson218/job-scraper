@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { configKeys } from "@/features/settings/api/keys";
+import type { Config } from "@/features/settings/types";
 import { renderRoute } from "@/test/render";
-import { requests } from "@/test/server";
-
-const savedBody = () => requests.find((r) => r.method === "PUT")?.body as Record<string, unknown> | undefined;
+import { db } from "@/test/server";
 
 async function openSettings() {
   const r = renderRoute("/settings");
@@ -19,8 +19,10 @@ describe("widok /settings", () => {
     expect(within(form).queryByText(/Profile CV/)).not.toBeInTheDocument();
   });
 
-  it("zapis wysyła zmienione ustawienia i NIE wysyła profili CV (nie nadpisuje widoku /cv)", async () => {
-    const { user, form } = await openSettings();
+  it("zapis: config w cache TanStack Query ma nowe ustawienia, a profile CV zmienione w /cv nie zostają nadpisane", async () => {
+    const { user, form, client } = await openSettings();
+    // w międzyczasie ktoś zapisał profile CV (widok /cv) – zapis ustawień nie może ich cofnąć
+    db.config = { ...db.config, cv_profiles: [{ id: "nowy", name: "Nowy profil", roles: [], skills: [], years: 0, level: "mid" }] };
     const keywords = within(form).getByDisplayValue(/C#\|\.NET/);
     await user.clear(keywords);
     await user.type(keywords, "SQL{enter}Excel");
@@ -28,13 +30,11 @@ describe("widok /settings", () => {
     await user.click(within(form).getByRole("switch", { name: /Pokazuj okno przeglądarki/ }));
     await user.click(within(form).getByRole("button", { name: "Zapisz" }));
 
-    await waitFor(() => expect(savedBody()).toBeDefined());
-    expect(savedBody()).toMatchObject({
-      keywords: ["SQL", "Excel"], headless: false,
-      sources: { justjoin: { enabled: false }, solidjobs: { enabled: false } },
-    });
-    expect(savedBody()).not.toHaveProperty("cv_profiles");
     expect(await screen.findByText("Zapisano ustawienia")).toBeInTheDocument();
+    const saved = client.getQueryData<Config>(configKeys.all)!;
+    expect(saved).toMatchObject({ keywords: ["SQL", "Excel"], headless: false });
+    expect(saved.sources.justjoin.enabled).toBe(false);
+    expect(saved.cv_profiles.map((p) => p.name)).toEqual(["Nowy profil"]);
   });
 
   it("„Cofnij zmiany” przywraca formularz bez zapisu", async () => {
@@ -44,7 +44,7 @@ describe("widok /settings", () => {
     await user.type(location, "Kraków");
     await user.click(within(form).getByRole("button", { name: /Cofnij zmiany/ }));
     expect(within(form).getByDisplayValue("Polska")).toBeInTheDocument();
-    expect(savedBody()).toBeUndefined();
+    expect(db.config.location).toBe("Polska"); // nic nie zapisano
   });
 
   it("historia pobrań i regiony z /api/meta", async () => {

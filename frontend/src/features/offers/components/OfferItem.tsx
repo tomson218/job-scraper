@@ -6,7 +6,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { ago, dateTime, splitList } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { LEVEL_BADGE, STATUS_PL, isContractTag, salaryLabel } from "@/features/offers/lib/format";
-import type { CvMatch, Offer, OfferAction } from "@/features/offers/types";
+import type { CvMatch, CvNames, LabelNames, Offer, OfferAction, OfferPickHandler, SourceNames } from "@/features/offers/types";
 import { ApplyWithCv } from "@/features/offers/components/ApplyWithCv";
 import { FitBadge } from "@/features/offers/components/FitBadge";
 
@@ -15,11 +15,11 @@ interface Props {
   isNew: boolean;
   selected: boolean;
   showProfileName: boolean;
-  sourceNames: Record<string, string>;
-  voiNames: Record<string, string>;
-  contractNames: Record<string, string>;
-  cvNames: Record<string, string>;
-  onPick: (uid: string, checked: boolean, shift: boolean) => void;
+  sourceNames: SourceNames;
+  voiNames: LabelNames;
+  contractNames: LabelNames;
+  cvNames: CvNames;
+  onPick: OfferPickHandler;
   onAction: (offer: Offer, act: OfferAction) => void;
   onApply: (offer: Offer, cv: CvMatch) => void;
 }

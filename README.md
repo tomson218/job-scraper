@@ -22,9 +22,10 @@ Keep the console window open while you use the panel.
 | `diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
 | `scripts/setup-env.bat` | shared first-run setup used by the three files above (Python venv, packages, Chromium) |
 
-> **Upgrading from an older version?** The database file was renamed from `data/oferty.db` to `data/offers.db`.
-> This happens automatically on the first start (statuses, notes and favourites are kept). If the old file is
-> locked by another program, the app keeps using the old name and tells you so in the console.
+> **Upgrading from an older version?** All your data now lives in **one folder, `data/`**: the database was renamed
+> from `data/oferty.db` to `data/offers.db`, and `config.json` moved from the project root to `data/config.json`.
+> Both happen automatically on the first start (statuses, notes, favourites and settings are kept). If the old database
+> is locked by another program, the app keeps using the old name and tells you so in the console.
 
 ## Job boards and how they are fetched
 
@@ -41,10 +42,17 @@ Keep the console window open while you use the panel.
 | inhire.io | browser + links from the list | phrases are filtered locally |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
-For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.
+For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Ustawienia** (Settings) without touching the code.
 
 ## The panel
 
+The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`) and **Ustawienia** (`/settings`).
+
+- **Everything is in the address** – the section, filters and page are part of the URL
+  (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
+  bookmarks keep exactly what you were looking at. The **Oferty** menu item returns to the last list you viewed.
+- **Pages** – offers are split into numbered pages (1, 2, 3 …) with **50 / 100 / 150 / 300** offers per page
+  (default 150); the page and its size are in the URL too.
 - **Sections (tabs)** – *Nowe* (new since you last clicked "mark as reviewed"), *Do przejrzenia* (everything except
   rejected and hidden), *Ulubione* (starred), *Ciekawe* (interesting), *Aplikowałem* (applied), *Odrzucone* (rejected),
   *Ukryte* (hidden), *Wszystkie* (all).
@@ -54,8 +62,8 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
   (badge "wysłane CV: …", also in the Excel export).
 - **Selecting many offers** – checkbox per offer (Shift+click selects a range, Esc clears the selection), or
-  **"Zaznacz wszystkie pasujące do filtrów"** (*select all matching the filters*), which selects every matching offer,
-  including those not loaded on the page yet. The action bar then lets you **move them to another section**
+  **"Zaznacz wszystkie pasujące do filtrów"** (*select all matching the filters*), which selects every matching offer
+  on all pages. The selection stays when you switch pages and is cleared when filters change. The action bar then lets you **move them to another section**
   (new / interesting / applied / rejected / hidden), star or unstar them, or check whether they are still online.
   Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
 - The same offer on several job boards gets a "+ board" badge; copies of one ad on a single board (e.g. one entry per
@@ -65,7 +73,7 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
   (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut and
   **+ remote from all of Poland**, maximum level.
   Hourly / daily / yearly salaries are converted to monthly (168 h / 21 days) – hover to see the original.
-  Missing city? Add it to `config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
+  Missing city? Add it to `data/config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
 - **Still online?** – the **Sprawdź aktualność** button (and automatically after every fetch) requests each offer's URL;
   404/410, a redirect to a list page or an "offer expired" text → **⚠ probably expired** badge (hidden by default).
   It never changes the offer's status. Technologies and required years of experience are saved from the offer page
@@ -75,19 +83,23 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
 - **Excel** – downloads the currently filtered list as `.xlsx` with clickable links (contract, voivodeship, match,
   best CV, CV sent).
 
-## Settings
+## Settings and CVs
 
-Panel → **Ustawienia** (saved to `config.json`):
+**Ustawienia** (`/settings`, saved to `data/config.json`):
 
 - **Phrases** – one per line. Variants separated with `|`: the first goes to the job boards' search, all are used for
   matching. E.g. `C#|.NET`, `Node.js|NodeJS|Node`.
 - **Skip titles containing** – e.g. `senior`, `lead`, `principal`.
 - **Pages per phrase** – how many result pages to fetch (default 2). More = slower.
 - **Show the browser window** – turn on if pracuj.pl or another board shows a verification screen. A visible browser is blocked less often.
-- **My CVs** – up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
+- Also: my regions, "still online" checks, job boards, recent fetches.
+
+**Moje CV** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
+
+- up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
   to each profile – the skills found in it are added to the profile automatically – or use **Dodaj CV z pliku**
   (*add CV from file*) to create a new profile from a file in one step. You can also paste CV text to extract skills.
-  Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save the settings.
+- Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save.
 
 A full refresh (12 phrases × 9 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
@@ -104,7 +116,7 @@ not overload the job boards or get blocked.
 Instead of `start.bat` you can run everything in containers (requires Docker Desktop):
 
 ```
-docker compose up -d --build        # first build takes a few minutes (Chromium for Playwright)
+docker compose up -d --build        # first build takes a few minutes (headless Chromium for Playwright)
 ```
 
 Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL_PORT=9000 docker compose up -d`).
@@ -112,20 +124,43 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 | Container | What it does |
 |---|---|
 | `frontend` | nginx: the built React panel + proxying `/api` to the backend (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
-| `backend` | Flask (gunicorn, 1 process) + scraper with Chromium (`backend/Dockerfile`); port 5055 only inside the Docker network |
+| `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); port 5055 only inside the Docker network |
 | `scheduler` | optional: fetches offers every `SCRAPE_INTERVAL_HOURS` hours (default 8): `docker compose --profile scheduler up -d` |
 
-- The database, settings and CV files live in the `job-offers-data` volume (`/data/offers.db`, `/data/config.json`,
-  `/data/cv/`) – they survive rebuilds and restarts.
-- Moving your existing Windows data into the container:
-  ```
-  docker compose cp data/offers.db backend:/data/offers.db      # or data/oferty.db from an older version
-  docker compose cp config.json backend:/data/config.json
-  docker compose restart backend
-  ```
+- **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
+  container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
+  `config.json`, `cv/`): Docker uses the same data as `start.bat`, and nothing is lost when containers are rebuilt or
+  removed. Back up = copy the `data/` folder.
+- Do not run `start.bat` and Docker **at the same time** on the same `data/` folder.
+- In Docker the database uses SQLite's `DELETE` journal mode (`JOBS_SQLITE_JOURNAL=delete`), which is safer on a folder
+  mounted from Windows than the default `WAL`.
+- On Linux the `data/` folder must be writable by the container user (uid 10001), e.g. `mkdir -p data && chmod 777 data`.
+- Small images: the frontend image contains only the built files on `nginx:alpine-slim` (no Node.js), and the backend
+  installs only Chromium's **headless shell** (`playwright install --only-shell`) instead of full Chromium.
 - In the container the browser always runs headless (`JOBS_FORCE_HEADLESS=1`) – the "show the browser window" option has no effect there.
 - The panel is only exposed on `127.0.0.1` – it has no login, so do not expose it to your network.
-- Logs: `docker compose logs -f backend`; stop: `docker compose down` (data is kept; `down -v` also deletes the volume with the database).
+- Logs: `docker compose logs -f backend`; stop: `docker compose down` (your `data/` folder is untouched).
+
+## API
+
+The panel talks to a local HTTP API (`/api/...`). It is documented with **OpenAPI 3** in
+[`backend/api/openapi.yaml`](backend/api/openapi.yaml) and browsable as **Swagger UI at
+http://127.0.0.1:5055/api/docs** (served locally, no CDN). A test (`tests/test_docs_and_storage.py`) fails when an
+endpoint is added or removed without updating the specification.
+
+| Module (`backend/api/`) | Endpoints |
+|---|---|
+| `health.py` | `GET /api/health` |
+| `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
+| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
+| `settings.py` | `GET` / `PUT /api/config` |
+| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
+| `export.py` | `GET /api/export.xlsx` |
+| `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
+| `frontend.py` | everything else → the built React app (`frontend/dist`) |
+
+Errors are JSON: `{"error": "<message>"}` with status 400 / 404 / 405.
 
 ## Troubleshooting
 
@@ -140,9 +175,9 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 
 ```
 backend/                  Python (Flask) – API + scraper
-  app.py                  API (/api/offers, /api/offers/uids, /api/offers/bulk, /api/scrape, /api/alive,
-                          /api/cv/extract, /api/cv/<id>/file, /api/config, /api/export.xlsx, /api/health)
-                          and serving the built frontend (frontend/dist)
+  app.py                  entry point: create_app() + `python backend/app.py` (gunicorn: app:app)
+  api/                    HTTP API – one Flask Blueprint per entity (see "API" above) + common.py (filters, CV match)
+    openapi.yaml          API documentation (OpenAPI 3), Swagger UI at /api/docs
   scraper/
     sources/              job board adapters (one file = one board, common Source class)
     models.py             Offer model, level, salary, contract type, phrase matching
@@ -151,38 +186,46 @@ backend/                  Python (Flask) – API + scraper
     fit.py                offer ↔ CV profile match score, ranking of CV profiles per offer
     cv_files.py           uploaded CV files (PDF / DOCX / TXT): storage in data/cv/ and text extraction
     alive.py              checking whether an offer is still online
-    db.py                 SQLite: offers, statuses, notes, CV sent, fetch history
+    config.py             data/config.json (+ moving the old root config.json)
+    db.py                 SQLite: offers, statuses, notes, CV sent, fetch history (+ renaming the old oferty.db)
     runner.py             background jobs + progress log
     browser.py            Playwright (only when needed)
     generic.py            fallbacks: links from the page, JSON heuristics
-  tests/                  pytest (offline, never touches data/): conftest.py, test_api.py, test_cv_and_bulk.py, ...
-  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest
+  tests/                  pytest (offline, never touches data/)
+  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest + pyyaml
   config.default.json     default settings
-frontend/                 React + TypeScript + Vite + TanStack Query + axios + shadcn/ui (Tailwind CSS v4)
-  src/app/                App (page layout), Header
-  src/features/           split by entity – each feature has its own types, API and components:
-    offers/               types.ts, api/ (requests – axios, keys, queries, mutations), filters/ (model + useFilters),
-                          lib/ (labels, salary), components/ (list, offer card, apply-with-CV, filters, tabs, note, bulk bar)
-    meta/                 dictionaries and stats (/api/meta): types.ts, api.ts
-    jobs/                 fetching and "still online" checks: types.ts, api.ts, hooks/useJobFinished, components/JobProgress
-    settings/             settings (/api/config) and CV files: types.ts, api.ts, model/draft.ts, components/
-    every feature:        <feature>Api (plain axios requests) -> TanStack Query hooks -> components
-    */index.ts            the feature's public API – app/ and other features import from here
-                          (types and query keys shared between features are imported from the file directly, to avoid cycles)
-    imports:              always via the "@/..." alias (= src/), never "./x" or "../x" – enforced by src/test/imports.test.ts
-  src/shared/             code used by more than one feature (nothing feature-specific lives here):
-    components/ui/        shadcn/ui components (npx shadcn@latest add <name> puts them here) – generated, but ours to edit
-    components/           Confirm (AlertDialog instead of window.confirm), CheckField
+frontend/                 React + TypeScript + Vite + React Router + TanStack Query + axios + shadcn/ui (Tailwind CSS v4)
+  src/app/                routes.tsx (views), AppLayout (header + job progress + <Outlet/>), Header, AppProviders, NotFoundPage
+  src/features/           split by entity – each feature has its own types, API, components and pages:
+    offers/               pages/OffersPage (/offers/:tab), components/ (list, pagination, offer card, apply-with-CV,
+                          filters, tabs, note, bulk bar), filters/ (url.ts – filters ⇄ URL, useFilters, model), lib/
+    cv/                   pages/CvPage (/cv), components/ (CvEditor, CvFile), model/limits.ts
+    settings/             pages/SettingsPage (/settings), model/draft.ts, components/FormParts
+    meta/                 dictionaries and statistics (/api/meta)
+    jobs/                 fetching and "still online" checks, hooks/useJobFinished, components/JobProgress
+  every feature:
+    types/<concept>.ts    one file per concept + types/index.ts; derived fields use the source type –
+                          Offer["uid"], Pick<Offer, ...>, Paging["size"] – instead of repeating string / number
+    api/keys.ts           TanStack Query keys
+    api/queries/useX.ts   ONE request per file: the axios call (fetchX), queryOptions and the useX hook
+    api/mutations/useX.ts ONE request per file: the axios call and the useX mutation hook
+    api/**/useX.test.tsx  the hook's test next to it (renderHook + QueryClient + MSW): cache, invalidation,
+                          optimistic updates with rollback, polling, errors
+    index.ts              the feature's public API
+  imports:                always via the "@/..." alias (= src/), never "./x" or "../x" – enforced by src/test/imports.test.ts
+  typing:                 useState / useRef / useMemo with an explicit type, callback parameters typed (e.g. job: JobStatus)
+  src/shared/             code used by more than one feature:
+    components/ui/        shadcn/ui components (npx shadcn@latest add <name> puts them here – check that the
+                          generated files import cn from "@/shared/lib/utils")
+    components/           Confirm (AlertDialog instead of window.confirm), CheckField, Page (PageHeader, PageState)
     config/env.ts         the only place that reads frontend/.env (API_BASE_URL)
-    lib/http/             the axios instance `http`, created from API_BASE_URL (createHttpClient); errors -> ApiError
+    lib/http/             the axios instance `http`, created from API_BASE_URL; errors -> ApiError
     lib/                  format.ts (dates, lists), utils.ts (cn)
-  src/test/               test setup: MSW mock backend (server.ts), fixtures, renderWithProviders
-  .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`);
-                          put your own overrides in .env.local
-  src/index.css           Tailwind + theme (panel colours as CSS variables, light/dark from the OS)
+  src/test/               MSW mock backend (server.ts), fixtures, render helpers (renderRoute, renderQueryHook)
+  .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`)
 scripts/setup-env.bat     shared Windows setup for the .bat files
 .github/workflows/        ci.yml (tests + Docker build + smoke test), release.yml (publish images on a v* tag)
-data/, config.json        your database and settings – in the project root, outside backend/
+data/                     YOUR data: offers.db, config.json, cv/ – also mounted into Docker
 ```
 
 The markup uses semantic HTML5 elements (`header`, `nav`, `main`, `search`, `section`, `article`, `aside`, `menu`,
@@ -205,19 +248,25 @@ cd frontend && npm install && npm run dev
 ### Tests
 
 ```
-cd backend  && pytest                      # API, parsers, database, CV files – offline, isolated temp data
-cd frontend && npm test                    # Vitest + Testing Library + MSW (mock backend at the network level)
+cd backend  && pytest                      # API, docs ↔ code, parsers, database, CV files – offline, isolated temp data
+cd frontend && npm test                    # Vitest + Testing Library + MSW: API hooks (TanStack Query), views with the router
 cd frontend && npm run test:coverage       # coverage report in frontend/coverage/
 cd frontend && npm run build               # also type-checks everything, including the tests
 ```
 
-Backend tests never touch your real `data/` or `config.json` (`tests/conftest.py` redirects them to a temporary folder),
+Frontend tests never inspect raw HTTP requests. `src/test/server.ts` is a **fake backend** (MSW) that behaves like the
+real API – it filters, pages and remembers changes – and tests check what TanStack Query exposes: `data` / `error` /
+`variables`, the query cache (`getQueryData`, `getQueryCache()`), invalidation, `dataUpdateCount` while polling, and that
+mounted queries refresh themselves after a mutation. View tests check the screen, the URL and the cache.
+
+Backend tests never touch your real `data/` (`tests/conftest.py` redirects it to a temporary folder),
 and resource leaks (unclosed files / database connections) fail the test run.
 
 ### CI/CD (GitHub Actions)
 
 - **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.10 and 3.13, frontend tests +
-  type check + build, then building both Docker images and a smoke test (`docker compose up`, the panel and API must respond).
+  type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
+  the API and /api/docs must respond, and the database must be created in the mounted `data/` folder).
 - **`release.yml`** – on a version tag (`git tag v1.0.0 && git push origin v1.0.0`): runs the full CI and then publishes
   the images to GitHub Container Registry as `ghcr.io/<owner>/<repo>-backend` and `-frontend`.
 

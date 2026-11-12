@@ -5,3 +5,4 @@ export type * from "@/features/offers/types/fit";
 export type * from "@/features/offers/types/offer";
 export type * from "@/features/offers/types/requests";
 export type * from "@/features/offers/types/status";
+export type * from "@/features/offers/types/ui";

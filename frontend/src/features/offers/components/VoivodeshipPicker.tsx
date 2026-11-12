@@ -4,12 +4,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/
 import { CheckField } from "@/shared/components/CheckField";
 import { useMeta } from "@/features/meta";
 import { cn } from "@/shared/lib/utils";
-import type { Filters } from "@/features/offers/types";
+import type { Filters, FiltersUpdate } from "@/features/offers/types";
 import { toggle } from "@/features/offers/lib/toggle";
 
 interface Props {
   filters: Filters;
-  update: (p: Partial<Filters>) => void;
+  update: FiltersUpdate;
 }
 
 /** Filtr województw: popover z listą, skrót „moje regiony”. */

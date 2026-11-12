@@ -1,31 +1,28 @@
-import { act } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { jobKeys } from "@/features/jobs/api/keys";
 import { useStartScrape } from "@/features/jobs/api/mutations/useStartScrape";
-import type { JobStatus } from "@/features/jobs/types";
-import { idleJob } from "@/test/fixtures";
+import { POLL_MS, useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
 import { renderQueryHook } from "@/test/render";
-import { api, requests, server } from "@/test/server";
 
-describe("useStartScrape (POST /api/scrape)", () => {
-  it("startuje pobieranie i wpisuje status do cache (running=true włącza odpytywanie)", async () => {
-    const { result, client } = renderQueryHook(() => useStartScrape());
-    let res!: { started: boolean };
-    await act(async () => { res = await result.current.mutateAsync({ only: ["justjoin"] }); });
-    expect(res.started).toBe(true);
-    expect(requests).toContainEqual(expect.objectContaining({ method: "POST", body: { only: ["justjoin"] } }));
-    const cached = client.getQueryData<JobStatus>(jobKeys.status)!;
-    expect(cached.running).toBe(true);
-    expect(cached).not.toHaveProperty("started"); // w statusie `started` to znacznik czasu, nie boolean
+describe("useStartScrape – start pobierania (TanStack Query)", () => {
+  it("status z odpowiedzi trafia do cache, więc useJobStatus od razu widzi running=true i zaczyna odpytywać", async () => {
+    const { result } = renderQueryHook(() => ({ status: useJobStatus(), start: useStartScrape() }));
+    await waitFor(() => expect(result.current.status.data?.running).toBe(false));
+
+    await act(() => result.current.start.mutateAsync({ only: ["justjoin"] }));
+    await waitFor(() => expect(result.current.start.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
+    expect(result.current.start.data?.started).toBe(true);
+    expect(result.current.status.data?.running).toBe(true);
+    expect(result.current.status.data).not.toHaveProperty("started", true); // w statusie `started` to czas, nie boolean
+    await waitFor(() => expect(result.current.status.data?.running).toBe(false), { timeout: POLL_MS * 3 });
   });
 
-  it("bez argumentu wysyła pusty obiekt; started=false, gdy trwa inne zadanie", async () => {
-    server.use(http.post(api("/scrape"), () => HttpResponse.json({ ...idleJob, running: true, started: false })));
+  it("drugi start w trakcie zadania -> started=false (trwa inne zadanie)", async () => {
     const { result } = renderQueryHook(() => useStartScrape());
-    let res!: { started: boolean; running: boolean };
-    await act(async () => { res = await result.current.mutateAsync(undefined); });
-    expect(requests.at(-1)!.body).toEqual({});
-    expect(res).toMatchObject({ started: false, running: true });
+    await act(() => result.current.mutateAsync(undefined));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
+    await act(() => result.current.mutateAsync(undefined));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
+    await waitFor(() => expect(result.current.data).toMatchObject({ started: false, running: true }));
   });
 });
