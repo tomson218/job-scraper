@@ -21,7 +21,7 @@ export default [
 		files: ['src/**/*.{ts,tsx}'],
 		plugins: { 'barrel-files': barrelFiles },
 		rules: {
-			// project convention (.claude/agents/claudiola.md): no barrel files – import straight from the source file
+			// project convention (CLAUDE.md): no barrel files – import straight from the source file
 			'barrel-files/avoid-barrel-files': ['warn', { amountOfExportsToConsiderModuleAsBarrel: 2 }],
 			'barrel-files/avoid-re-export-all': 'warn',
 		},
