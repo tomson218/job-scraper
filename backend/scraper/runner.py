@@ -1,4 +1,4 @@
-"""Uruchamianie scrapowania: wszystkie (albo wybrane) portale po kolei, zapis do bazy, log postępu."""
+"""Running the scrape: all (or selected) job boards one after another, saving to the database, progress log."""
 from __future__ import annotations
 
 import threading
@@ -14,7 +14,7 @@ from .sources.base import Context
 
 
 class Runner:
-    """Jedno scrapowanie naraz. Panel odpytuje status() co sekundę."""
+    """One scrape at a time. The panel polls status() every second."""
 
     def __init__(self):
         self._thread: threading.Thread | None = None
@@ -23,12 +23,12 @@ class Runner:
         self.state = {"running": False, "current": "", "done": 0, "total": 0, "phase": "",
                       "started": "", "finished": "", "stats": {}, "alive": {}}
 
-    # ----------------------------------------------------------- API dla panelu
+    # ----------------------------------------------------------- API for the panel
     def start(self, only: list[str] | None = None) -> bool:
         return self._start(self.run, only)
 
     def start_alive(self, uids: list[str] | None = None) -> bool:
-        """Samo sprawdzanie aktualności (przycisk w panelu)."""
+        """Liveness check only (button in the panel)."""
         return self._start(self.run_alive, uids)
 
     def _start(self, target, arg) -> bool:
@@ -54,7 +54,7 @@ class Runner:
         self.log_lines.append(line)
         print(line, flush=True)
 
-    # ----------------------------------------------------------- właściwa praca
+    # ----------------------------------------------------------- the actual work
     def run(self, only: list[str] | None = None, check_alive: bool | None = None) -> dict:
         cfg = config.load()
         models.EXTRA_CITIES = cfg.get("extra_cities") or {}
@@ -85,9 +85,37 @@ class Runner:
             check_alive = (cfg.get("alive_check") or {}).get("after_scrape", True)
         if check_alive and not self._stop.is_set():
             self._alive(cfg, None)
+        if (cfg.get("travel") or {}).get("after_scrape", True) and not self._stop.is_set():
+            self._travel(cfg, None)
+        if cfg.get("rules_auto", True) and not self._stop.is_set():
+            self._rules(config.load())
         self.state.update(current="", finished=db.now(), phase="")
         self.log("Koniec.")
         return stats
+
+    def start_travel(self, uids: list[str] | None = None) -> bool:
+        """Commute computation only (button in the panel)."""
+        return self._start(self.run_travel, uids)
+
+    def run_travel(self, uids: list[str] | None = None) -> dict:
+        cfg = config.load()
+        db.init()
+        self.state.update(running=True, done=0, total=0, started=db.now(), finished="", stats={}, alive={})
+        try:
+            return self._travel(cfg, uids)
+        finally:
+            self.state.update(current="", finished=db.now(), phase="")
+
+    def _travel(self, cfg: dict, uids: list[str] | None) -> dict:
+        from . import travel
+        self.state.update(phase="travel", current="liczę odległość i czas dojazdu", done=0, total=0)
+        try:
+            res = travel.run(cfg, self.log, self._stop.is_set, uids)
+        except Exception as e:
+            self.log(f"Dojazd: błąd – {e}")
+            res = {"error": str(e)}
+        self.state["travel"] = res
+        return res
 
     def run_alive(self, uids: list[str] | None = None) -> dict:
         cfg = config.load()
@@ -113,6 +141,23 @@ class Runner:
         self.state["alive"] = res
         return res
 
+    def _rules(self, cfg: dict) -> dict:
+        """Automatic rules + blacklists (after fetching and the liveness check – years of experience are known by then)."""
+        from . import rules
+        try:
+            res = rules.apply(cfg)
+        except Exception as e:
+            self.log(f"Reguły: błąd – {e}")
+            return {"error": str(e)}
+        names = rules.rule_names(cfg)
+        if res["total"]:
+            parts = ", ".join(f"{names.get(k, k)}: {n}" for k, n in res["by_rule"].items())
+            self.log(f"Reguły: zmieniono {res['total']} ofert ({parts})")
+        else:
+            self.log("Reguły: nic do zmiany")
+        self.state["rules"] = res
+        return res
+
     def _run_source(self, cls, ctx: Context, cfg: dict) -> dict:
         t0 = time.time()
         src = cls(ctx)
@@ -135,7 +180,7 @@ class Runner:
                 continue
             extra = match_keywords(f"{o.title} {' '.join(o.tags)}", kws)
             if strict and not extra:
-                continue  # np. OLX: wyszukiwarka zwraca dużo nietrafionych ogłoszeń
+                continue  # e.g. OLX: the search returns many irrelevant ads
             o.keywords = sorted({*o.keywords, *extra})
             prev = unique.get(o.uid)
             if prev:

@@ -1,4 +1,4 @@
-"""CV: umiejętności z wklejonego tekstu oraz pliki CV profili (wgranie / pobranie / usunięcie)."""
+"""CV: skills from pasted text and CV profile files (upload / download / delete)."""
 from flask import Blueprint, jsonify, request, send_file
 
 from scraper import cv_files, fit
@@ -13,10 +13,10 @@ def extract_skills():
 
 @bp.post("/cv/<profile_id>/file")
 def upload_file(profile_id):
-    """Wgranie pliku CV (multipart, pole "file") do profilu – zastępuje poprzedni plik.
+    """Uploads a CV file (multipart, field "file") to a profile – replaces the previous file.
 
-    Zwraca info o pliku i umiejętności rozpoznane w treści (frontend dopisuje je do profilu).
-    Profil nie musi być jeszcze zapisany w ustawieniach (np. „Dodaj CV z pliku”).
+    Returns file info and the skills recognised in the content (the frontend adds them to the profile).
+    The profile does not have to be saved in the settings yet (e.g. "Dodaj CV z pliku").
     """
     f = request.files.get("file")
     if f is None:

@@ -1,4 +1,4 @@
-"""GET /api/health – lekki test dla healthchecka Dockera."""
+"""GET /api/health – lightweight check for the Docker healthcheck."""
 from flask import Blueprint, jsonify
 
 bp = Blueprint("health", __name__)

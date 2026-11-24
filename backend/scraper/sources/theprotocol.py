@@ -1,8 +1,8 @@
-"""theprotocol.it (Grupa Pracuj) – strona Next.js; dane z __NEXT_DATA__ lub z linków."""
+"""theprotocol.it (Grupa Pracuj) – a Next.js page; data from __NEXT_DATA__ or from links."""
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, soup_links, walk
-from ..models import Offer, iso, normalize_level, to_float
+from ..models import Offer, iso, normalize_level, to_float, work_mode_from
 from ..net import Blocked, next_data
 from .base import Source
 
@@ -76,6 +76,7 @@ class TheProtocol(Source):
             o.location = ", ".join(dict.fromkeys(l for l in locs if l))[:120] or o.location
             modes = " ".join(str(m) for m in (d.get("workModes") or []))
             o.remote = "remote" in modes.lower() or "zdal" in modes.lower()
+            o.work_mode = work_mode_from(modes.lower(), o.remote)
             sal = d.get("salary") or {}
             if isinstance(sal, dict):
                 o.salary_min, o.salary_max = to_float(sal.get("from")), to_float(sal.get("to"))

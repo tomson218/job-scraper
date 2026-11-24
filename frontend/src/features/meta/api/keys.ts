@@ -1,3 +1,3 @@
 export const metaKeys = {
-  all: ["meta"] as const,
+	all: ['meta'] as const,
 };

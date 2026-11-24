@@ -1,22 +1,22 @@
-// Dopasowanie oferty do profili CV (liczone przez backend).
-import type { CvProfile } from "@/features/cv/types/cvProfile";
+// Offer fit to the CV profiles (computed by the backend).
+import type { CvProfile } from '@/features/cv/types/cvProfile';
 
-/** Wynik dopasowania oferty do jednego profilu CV (gdy podano parametr cv). */
+/** Fit score of the offer for one CV profile (when the cv parameter is given). */
 export interface Fit {
-  /** 0–100 */
-  score: number;
-  profile: CvProfile["id"];
-  profile_name: CvProfile["name"];
-  /** technologie z oferty, które są w profilu */
-  matched: CvProfile["skills"];
-  /** technologie z oferty, których w profilu brakuje */
-  missing: CvProfile["skills"];
-  level?: string | null;
-  req_years?: number | null;
+	/** 0–100 */
+	score: number;
+	profile: CvProfile['id'];
+	profile_name: CvProfile['name'];
+	/** technologies from the offer that are in the profile */
+	matched: CvProfile['skills'];
+	/** technologies from the offer missing from the profile */
+	missing: CvProfile['skills'];
+	level?: string | null;
+	req_years?: number | null;
 }
 
-/** Jak bardzo dany profil CV pasuje do oferty (lista od najlepszego – do wyboru CV przy aplikowaniu). */
-export interface CvMatch extends Pick<Fit, "profile" | "profile_name" | "score"> {
-  /** czy do profilu jest wgrany plik CV (można go pobrać i wysłać) */
-  has_file: boolean;
+/** How well a CV profile fits the offer (list from the best – for choosing the CV when applying). */
+export interface CvMatch extends Pick<Fit, 'profile' | 'profile_name' | 'score'> {
+	/** whether the profile has an uploaded CV file (it can be downloaded and sent) */
+	has_file: boolean;
 }

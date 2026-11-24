@@ -1,5 +1,5 @@
-"""Uniwersalne wyciąganie ofert: z linków na stronie oraz z dowolnego JSON-a.
-Używane jako zapas, gdy portal zmieni wygląd albo nie ma API."""
+"""Generic offer extraction: from links on a page and from any JSON.
+Used as a fallback when a board changes its layout or has no API."""
 from __future__ import annotations
 
 import re
@@ -17,7 +17,7 @@ _NOISE = re.compile(r"^(nowa|nowość|new|super ?oferta|zdalnie|hybrydowo|stacjo
 
 
 def soup_links(html: str, base: str) -> list[dict]:
-    """Odpowiednik JS-owego zbierania linków, ale dla statycznego HTML-a."""
+    """Equivalent of the JS link collection, but for static HTML."""
     soup = BeautifulSoup(html, "html.parser")
     out, seen = [], set()
     for a in soup.find_all("a", href=True):
@@ -66,11 +66,11 @@ def offers_from_links(links: list[dict], source: str, pattern: str) -> list[Offe
 
 
 def classify_lines(lines: list[str]) -> tuple[str, str, list[str]]:
-    """Linijki z kafelka oferty -> (firma, lokalizacja, technologie).
+    """Lines of an offer tile -> (company, location, technologies).
 
-    Wcześniej brane było "pierwsza linijka = firma, druga = lokalizacja", przez co na solid.jobs
-    w polu lokalizacji lądowały technologie (".NET", "Python"). Teraz lokalizacja to linijka,
-    którą rozpoznajemy jako miasto/województwo/zdalnie, a technologie trafiają do tagów."""
+    Previously it was "first line = company, second = location", so on solid.jobs
+    technologies (".NET", "Python") ended up in the location field. Now the location is the line
+    recognised as a city/voivodeship/remote, and technologies go to tags."""
     from . import geo, models, skills
     company, locations, tags = "", [], []
     for x in lines:
@@ -93,7 +93,7 @@ def _first_line(text: Optional[str]) -> str:
 
 # ---------------------------------------------------------------- JSON
 def walk(obj) -> Iterator[dict]:
-    """Przechodzi rekurencyjnie po JSON-ie i zwraca wszystkie słowniki."""
+    """Walks the JSON recursively and returns all dictionaries."""
     stack = [obj]
     while stack:
         cur = stack.pop()
@@ -119,7 +119,7 @@ def _pick(d: dict, keys) -> object:
 
 def offers_from_json(data, source: str, url_builder: Callable[[dict, str], Optional[str]],
                      require_company: bool = True) -> list[Offer]:
-    """Heurystyka: słownik z tytułem + firmą + linkiem/slugiem = oferta."""
+    """Heuristic: a dictionary with title + company + link/slug = offer."""
     out: dict[str, Offer] = {}
     for d in walk(data):
         title = _pick(d, _TITLE_KEYS)

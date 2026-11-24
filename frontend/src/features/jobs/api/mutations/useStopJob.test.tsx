@@ -1,20 +1,29 @@
-import { act, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { useStartScrape } from "@/features/jobs/api/mutations/useStartScrape";
-import { useStopJob } from "@/features/jobs/api/mutations/useStopJob";
-import { useJobStatus } from "@/features/jobs/api/queries/useJobStatus";
-import { renderQueryHook } from "@/test/render";
+import { act, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { useStartScrape } from '@/features/jobs/api/mutations/useStartScrape';
+import { useStopJob } from '@/features/jobs/api/mutations/useStopJob';
+import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
+import { renderQueryHook } from '@/test/render';
 
-describe("useStopJob – zatrzymanie zadania (TanStack Query)", () => {
-  it("po zatrzymaniu odpytywany status pokazuje, że zadanie już nie trwa", async () => {
-    const { result } = renderQueryHook(() => ({ status: useJobStatus(), start: useStartScrape(), stop: useStopJob() }));
-    await act(() => result.current.start.mutateAsync({ only: ["a", "b", "c", "d", "e"] }));
-    await waitFor(() => expect(result.current.start.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
-    expect(result.current.status.data?.running).toBe(true);
+describe('useStopJob – stopping a job (TanStack Query)', () => {
+	it('after stopping, the polled status shows the job is no longer running', async () => {
+		const { result: hook } = renderQueryHook(() => ({
+			status: useJobStatus(),
+			start: useStartScrape(),
+			stop: useStopJob(),
+		}));
+		await act(() => hook.current.start.mutateAsync({ only: ['a', 'b', 'c', 'd', 'e'] }));
+		await waitFor(() => expect(hook.current.start.isSuccess).toBe(true)); // mutation state reaches the hook asynchronously
+		const runningBeforeStop = hook.current.status.data?.running;
 
-    await act(() => result.current.stop.mutateAsync());
-    await waitFor(() => expect(result.current.stop.isSuccess).toBe(true)); // stan mutacji dociera do hooka asynchronicznie
-    expect(result.current.stop.data).toEqual({ stopping: true });
-    await waitFor(() => expect(result.current.status.data?.running).toBe(false), { timeout: 3000 });
-  });
+		await act(() => hook.current.stop.mutateAsync());
+		await waitFor(() => expect(hook.current.stop.isSuccess).toBe(true)); // mutation state reaches the hook asynchronously
+		const stopResponse = hook.current.stop.data;
+		await waitFor(() => expect(hook.current.status.data?.running).toBe(false), { timeout: 3000 });
+
+		const result = { runningBeforeStop, stopResponse, runningAfterStop: hook.current.status.data?.running };
+		const expected = { runningBeforeStop: true, stopResponse: { stopping: true }, runningAfterStop: false };
+
+		expect(result).toEqual(expected);
+	});
 });

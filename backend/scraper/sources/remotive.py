@@ -1,6 +1,6 @@
-"""Remotive – oficjalne publiczne API (oferty zdalne z całego świata).
-Regulamin API: najwyżej kilka zapytań dziennie, więc pobieramy całą listę JEDNYM
-zapytaniem i filtrujemy lokalnie; kolejne pobranie dopiero po min_hours_between_runs."""
+"""Remotive – official public API (remote offers from all over the world).
+API terms: at most a few requests per day, so we fetch the whole list in ONE
+request and filter locally; the next fetch only after min_hours_between_runs."""
 from datetime import datetime, timezone
 
 from .. import db
@@ -44,7 +44,7 @@ class Remotive(Source):
                 o.salary_text = str(j["salary"])
                 o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(o.salary_text)
                 if o.salary_min and o.salary_min > 20000 and o.salary_period == "month":
-                    o.salary_period = "year"   # Remotive podaje zwykle kwoty roczne w USD
+                    o.salary_period = "year"   # Remotive usually gives yearly amounts in USD
             if o.url and o.title:
                 out.append(o.finalize())
         self.log(f"{len(out)} pasujących ofert z {len(data.get('jobs') or [])}")

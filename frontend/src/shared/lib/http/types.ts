@@ -1,16 +1,16 @@
-import type { AxiosResponse, CreateAxiosDefaults } from "axios";
+import type { AxiosResponse, CreateAxiosDefaults } from 'axios';
 
-/** Opcje tworzenia klienta HTTP (createHttpClient) – typy pól wprost z konfiguracji axiosa. */
+/** Options for creating the HTTP client (createHttpClient) – field types taken straight from the axios config. */
 export interface HttpClientOptions {
-  baseURL: NonNullable<CreateAxiosDefaults["baseURL"]>;
-  /** ms; domyślnie 60 s – eksport / filtr po dopasowaniu CV potrafią chwilę policzyć */
-  timeout?: CreateAxiosDefaults["timeout"];
+	baseURL: NonNullable<CreateAxiosDefaults['baseURL']>;
+	/** ms; 60 s by default – export / CV-fit filter can take a while to compute */
+	timeout?: CreateAxiosDefaults['timeout'];
 }
 
-/** Treść odpowiedzi błędu z backendu: {"error": "<komunikat>"} (patrz api/openapi.yaml, schemat Error). */
+/** Backend error response body: {"error": "<message>"} (see api/openapi.yaml, Error schema). */
 export interface ApiErrorBody {
-  error?: string;
+	error?: string;
 }
 
-/** Kod HTTP odpowiedzi (brak, gdy serwer w ogóle nie odpowiedział). */
-export type HttpStatus = AxiosResponse["status"];
+/** HTTP status code (absent when the server did not respond at all). */
+export type HttpStatus = AxiosResponse['status'];

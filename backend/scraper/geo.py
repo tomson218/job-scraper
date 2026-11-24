@@ -1,11 +1,11 @@
-"""Województwa: rozpoznawanie z tekstu lokalizacji (miasto, powiat, nazwa województwa – PL/EN).
+"""Voivodeships: recognised from location text (city, county, voivodeship name – PL/EN).
 
     voivodeships("Kraków, Kielce")            -> ["malopolskie", "swietokrzyskie"]
     voivodeships("powiat jędrzejowski")       -> ["swietokrzyskie"]
     voivodeships("Warsaw, Mazowieckie, Poland") -> ["mazowieckie"]
 
-Słownik miast to ~600 największych miast i siedzib powiatów. Jeśli jakiegoś brakuje,
-dopisz je w config.json:  "extra_cities": {"Nagłowice": "swietokrzyskie"}
+The city dictionary holds ~600 of the largest cities and county seats. If one is missing,
+add it in config.json:  "extra_cities": {"Nagłowice": "swietokrzyskie"}
 """
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ _CITIES = {
         Drawsko Pomorskie, Świdwin, Sławno, Kamień Pomorski, Darłowo, Barlinek, Złocieniec, Międzyzdroje, Dębno""",
 }
 
-# nazwy województw / regionów (po normalizacji, bez polskich znaków). Dłuższe sprawdzane najpierw.
+# voivodeship / region names (normalised, no Polish characters). Longer ones are checked first.
 _REGION_NAMES = {
     "dolnoslaskie": ["dolnoslaskie", "dolnoslaski", "dolny slask", "lower silesian", "lower silesia"],
     "kujawsko-pomorskie": ["kujawsko pomorskie", "kujawsko pomorski", "kuyavian pomeranian", "kuyavia"],
@@ -117,7 +117,7 @@ _REGION_NAMES = {
     "zachodniopomorskie": ["zachodniopomorskie", "west pomeranian", "pomorze zachodnie"],
 }
 
-# powiaty, których nazwy nie da się prosto odgadnąć z nazwy miasta
+# counties whose names cannot easily be derived from the city name
 _POWIAT_OVERRIDES = {
     "buski": "swietokrzyskie", "konecki": "swietokrzyskie", "lodzki": "lodzkie", "zgierski": "lodzkie",
     "tatrzanski": "malopolskie", "zachodni": "", "wschodni": "", "grodzki": "",
@@ -145,7 +145,7 @@ def _city_index() -> tuple[dict, list]:
             c = c.strip()
             if c:
                 idx[norm(c)] = voi
-    # angielskie / niemieckie warianty
+    # English / German variants
     idx.update({"cracow": "malopolskie", "krakau": "malopolskie", "breslau": "dolnoslaskie",
                 "danzig": "pomorskie", "posen": "wielkopolskie", "kattowitz": "slaskie"})
     names = sorted(idx, key=len, reverse=True)
@@ -157,7 +157,7 @@ def _extra(cfg_extra: dict | None) -> dict:
 
 
 def voivodeships(text: str, extra_cities: dict | None = None) -> list[str]:
-    """Zwraca listę slugów województw w kolejności wystąpienia (bez powtórzeń)."""
+    """Returns the list of voivodeship slugs in order of appearance (no repeats)."""
     if not text:
         return []
     idx, names = _city_index()
@@ -168,7 +168,7 @@ def voivodeships(text: str, extra_cities: dict | None = None) -> list[str]:
     t = " " + norm(text) + " "
     found: list[tuple[int, str]] = []
 
-    # 1) miasta (najdłuższe najpierw; dopasowane wycinamy, żeby "Tomaszów Mazowiecki" nie dał mazowieckiego)
+    # 1) cities (longest first; matches are cut out so "Tomaszów Mazowiecki" does not yield mazowieckie)
     for name in names:
         needle = f" {name} "
         while needle in t:
@@ -176,14 +176,14 @@ def voivodeships(text: str, extra_cities: dict | None = None) -> list[str]:
             found.append((pos, idx[name]))
             t = t[:pos] + " " + "_" * (len(name)) + " " + t[pos + len(needle):]
 
-    # 2) powiaty: "powiat jędrzejowski", "pow. kielecki"
+    # 2) counties: "powiat jędrzejowski", "pow. kielecki"
     for m in re.finditer(r"\bpow(?:iat)?\s+([a-z]+)", t):
         voi = _powiat(m.group(1), idx)
         if voi:
             found.append((m.start(), voi))
         t = t[:m.start()] + "_" * (m.end() - m.start()) + t[m.end():]
 
-    # 3) nazwy województw / regionów
+    # 3) voivodeship / region names
     pairs = sorted(((n, v) for v, ns in _REGION_NAMES.items() for n in ns), key=lambda p: -len(p[0]))
     for n, voi in pairs:
         needle = f" {n} "
@@ -203,7 +203,7 @@ def _powiat(adj: str, idx: dict) -> str:
     if adj in _POWIAT_OVERRIDES:
         return _POWIAT_OVERRIDES[adj]
     stem = re.sub(r"(owski|ewski|inski|ynski|cki|dzki|ski|ny)$", "", adj)
-    # "kielecki" -> "kiele" -> "kiel" (Kielce); skracamy, aż trafimy jednoznacznie
+    # "kielecki" -> "kiele" -> "kiel" (Kielce); shorten until there is a unique match
     while len(stem) >= 4:
         hits = {v for name, v in idx.items() if name.replace(" ", "").startswith(stem)}
         if len(hits) == 1:
@@ -218,7 +218,7 @@ _REMOTE = re.compile(r"\b(zdaln\w*|remote|home office|praca z domu|cała polska|
 
 
 def looks_like_location(s: str, extra_cities: dict | None = None) -> bool:
-    """Czy tekst wygląda na lokalizację (a nie np. technologię, jak bywa na solid.jobs)."""
+    """Whether the text looks like a location (and not e.g. a technology, as happens on solid.jobs)."""
     if not s:
         return False
     if _REMOTE.search(s) or re.search(r"\b(hybryd\w*|hybrid|stacjonarn\w*|on-?site)\b", s, re.I):
@@ -230,3 +230,23 @@ def looks_like_location(s: str, extra_cities: dict | None = None) -> bool:
 
 def label(slug: str) -> str:
     return VOIVODESHIPS.get(slug, slug)
+
+
+_NOT_A_PLACE = re.compile(
+    r"\b(zdaln\w*|remote|home office|praca z domu|hybryd\w*|hybrid|stacjonarn\w*|on ?site|"
+    r"cala polska|polska|poland|pl|kilka lokalizacji|wiele lokalizacji|anywhere|europe|europa|emea|"
+    r"praca|work|from|home|z|w|i|or|lub)\b")
+
+
+def is_abroad(text: str, extra_cities: dict | None = None) -> bool:
+    """Whether the location is (only) abroad, e.g. 'Zdalnie, Lisbon' or 'Stockholm Metropolitan Area'.
+
+    Careful: if a voivodeship is recognised or only words like "zdalnie / Polska" remain – it is NOT abroad.
+    Unknown Polish places (with Polish characters) are not treated as abroad either.
+    """
+    if not text or voivodeships(text, extra_cities):
+        return False
+    if re.search(r"[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", text):
+        return False
+    rest = _NOT_A_PLACE.sub(" ", norm(text))
+    return bool(re.sub(r"[^a-z]+", "", rest))

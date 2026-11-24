@@ -1,5 +1,5 @@
-"""justjoin.it – publiczny endpoint JSON, z którego korzysta sama strona.
-(api.justjoin.it nie działa; działa proxy na tej samej domenie: /api/candidate-api/)"""
+"""justjoin.it – the public JSON endpoint used by the site itself.
+(api.justjoin.it does not work; a proxy on the same domain does: /api/candidate-api/)"""
 from urllib.parse import quote
 
 from ..generic import offers_from_links, walk
@@ -53,13 +53,15 @@ class JustJoin(Source):
         locs = x.get("multilocation") or x.get("locations") or []
         cities = [l.get("city") for l in locs if isinstance(l, dict) and l.get("city")]
         o.location = ", ".join(dict.fromkeys(cities or [x.get("city") or ""]))[:120]
-        o.remote = (x.get("workplaceType") or "").lower() == "remote"
+        wt = (x.get("workplaceType") or "").lower()
+        o.remote = wt == "remote"
+        o.work_mode = {"remote": "remote", "hybrid": "hybrid", "office": "office"}.get(wt, "")
         if o.remote:
             o.location = f"Zdalnie, {o.location}".strip(", ")
         o.level = normalize_level(x.get("experienceLevel") or "")
         o.published_at = iso(x.get("lastPublishedAt") or x.get("publishedAt"))
         o.tags = [s.get("name") if isinstance(s, dict) else str(s) for s in (x.get("requiredSkills") or [])]
-        # Wynagrodzenie: bierzemy kwotę w ORYGINALNEJ walucie pracodawcy, nie przeliczoną
+        # Salary: take the amount in the employer's ORIGINAL currency, not the converted one
         ets = [e for e in (x.get("employmentTypes") or []) if isinstance(e, dict)]
         et = next((e for e in ets if e.get("currencySource") == "original"), ets[0] if ets else None)
         if et:
@@ -70,7 +72,7 @@ class JustJoin(Source):
                 o.salary_currency = (et.get("currency") or "PLN").upper()
                 unit = (et.get("unit") or "month").lower() if et.get("fromPerUnit") else "month"
                 o.salary_period = {"hour": "hour", "day": "day", "year": "year"}.get(unit, "month")
-        # wszystkie formy zatrudnienia z ogłoszenia (UoP + B2B + zlecenie...), nie tylko pierwsza
+        # all employment types from the ad (UoP + B2B + zlecenie...), not just the first one
         o.contracts = detect_contracts(" | ".join(str(e.get("type") or "") for e in ets))
         o.tags[:0] = [CONTRACT_LABELS[c] for c in o.contracts]
         return o.finalize()

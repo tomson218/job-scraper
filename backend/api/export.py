@@ -1,4 +1,4 @@
-"""GET /api/export.xlsx – przefiltrowana lista ofert jako arkusz Excela (te same filtry co /api/offers)."""
+"""GET /api/export.xlsx – filtered offer list as an Excel sheet (same filters as /api/offers)."""
 import io
 
 from flask import Blueprint, send_file
@@ -17,7 +17,8 @@ COLUMNS = [("Stanowisko", "title", 45), ("Firma", "company", 28), ("Lokalizacja"
            ("Portal", "source", 12), ("Frazy", "keywords", 22), ("Technologie", "tags", 30),
            ("Status", "status", 11), ("Notatka", "note", 30), ("Opublikowano", "published_at", 19),
            ("Znaleziono", "first_seen", 19), ("Link", "url", 50)]
-STATUS_PL = {"new": "nowa", "interesting": "ciekawa", "applied": "aplikowałem", "rejected": "odrzucona", "hidden": "ukryta"}
+STATUS_PL = {"new": "nowa", "interesting": "ciekawa", "applied": "aplikowałem", "interview": "rozmowa",
+             "rejected": "odrzucona", "hidden": "ukryta"}
 ALIVE_PL = {"ok": "aktualna", "dead": "nieaktualna?", "unknown": "nie sprawdzono"}
 
 

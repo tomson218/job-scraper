@@ -1,4 +1,4 @@
-"""Wspólny model oferty i funkcje pomocnicze (poziom, praca zdalna, wynagrodzenie, dopasowanie fraz)."""
+"""Shared offer model and helpers (level, remote work, salary, phrase matching)."""
 from __future__ import annotations
 
 import hashlib
@@ -11,10 +11,10 @@ from typing import Optional
 from .config import keyword_variants, keyword_label
 from . import geo
 
-#: dodatkowe miasta z config.json ("extra_cities") – ustawiane przez runner/db
+#: extra cities from config.json ("extra_cities") – set by runner/db
 EXTRA_CITIES: dict = {}
 
-# Ile godzin w miesiącu przyjmujemy przy przeliczaniu stawek godzinowych / dziennych
+# How many hours per month we assume when converting hourly / daily rates
 HOURS_PER_MONTH = 168
 DAYS_PER_MONTH = 21
 
@@ -34,18 +34,20 @@ class Offer:
     salary_text: str = ""
     level: str = ""                  # junior / mid / senior / ""
     published_at: str = ""           # ISO 8601
-    tags: list[str] = field(default_factory=list)   # technologie / umiejętności
-    keywords: list[str] = field(default_factory=list)  # nasze frazy, które pasują
+    tags: list[str] = field(default_factory=list)   # technologies / skills
+    keywords: list[str] = field(default_factory=list)  # our phrases that match
     contracts: list[str] = field(default_factory=list)  # uop / b2b / zlecenie / dzielo / staz
+    work_mode: str = ""              # remote / hybrid / office / "" (unknown); remote=True = remote work is possible
+    company_url: str = ""            # link to the offer / application on the employer's site (if the board provides it)
 
-    # --- pola wyliczane ---
+    # --- computed fields ---
     @property
     def uid(self) -> str:
         return hashlib.sha1(f"{self.source}|{canonical_url(self.url)}".encode()).hexdigest()[:16]
 
     @property
     def dup_key(self) -> str:
-        """Klucz do wykrywania tej samej oferty na kilku portalach."""
+        """Key for detecting the same offer on several boards."""
         return f"{norm(self.title)}|{norm(company_core(self.company))}" if self.company else ""
 
     def finalize(self) -> "Offer":
@@ -57,6 +59,8 @@ class Offer:
             self.level = detect_level(self.title)
         if not self.remote:
             self.remote = detect_remote(f"{self.title} {self.location}")
+        if not self.work_mode:
+            self.work_mode = detect_work_mode(bool(self.remote), f"{self.title} {self.location}")
         if not self.salary_text and self.salary_min:
             self.salary_text = format_salary(self)
         self.tags = list(dict.fromkeys(t.strip() for t in self.tags if t and t.strip()))[:15]
@@ -80,11 +84,12 @@ class Offer:
         d["remote"] = int(bool(self.remote))
         d["contract"] = pack(self.contracts)
         d["voivodeship"] = pack(geo.voivodeships(self.location, EXTRA_CITIES))
+        d["abroad"] = int(geo.is_abroad(self.location, EXTRA_CITIES))
         d.pop("contracts", None)
         return d
 
 
-# ----------------------------------------------------------------- tekst
+# ----------------------------------------------------------------- text
 def clean(s) -> str:
     if s is None:
         return ""
@@ -105,19 +110,19 @@ def company_core(s: str) -> str:
 
 def canonical_url(url: str) -> str:
     url = (url or "").strip()
-    # wywalamy parametry śledzące (searchId, s=, trk, refId...) – zostawiamy ścieżkę
+    # strip tracking parameters (searchId, s=, trk, refId...) – keep the path
     if "remotive.com" in url:
         return url.split("#")[0]
     url = url.split("?")[0].split("#")[0].rstrip("/")
     if "olx.pl" in url:
-        # OLX podaje ten sam anons raz jako /d/oferta/..., raz jako /oferta/..., czasem z m.olx.pl
-        # i z dopiskiem ";promoted" – bez ujednolicenia każde odświeżenie tworzyło "nową" ofertę
+        # OLX serves the same ad as /d/oferta/..., or as /oferta/..., sometimes from m.olx.pl
+        # and with a ";promoted" suffix – without normalisation every refresh created a "new" offer
         url = re.sub(r"^https?://(www\.|m\.)?olx\.pl", "https://www.olx.pl", url)
         url = url.replace("/d/oferta/", "/oferta/").split(";")[0]
     return url
 
 
-# ----------------------------------------------------------------- heurystyki
+# ----------------------------------------------------------------- heuristics
 _JUNIOR = re.compile(r"\b(junior|jr\.?|młodsz\w*|mlodsz\w*|staż\w*|staz\w*|stażyst\w*|praktyk\w*|intern\w*|trainee|entry[- ]level|absolwent\w*|graduate)\b", re.I)
 _SENIOR = re.compile(r"\b(senior|sr\.?|starsz\w*|lead|principal|staff|head of|ekspert\w*|expert)\b", re.I)
 _MID = re.compile(r"\b(mid|regular|średni\w*)\b", re.I)
@@ -141,6 +146,17 @@ def normalize_level(raw: str) -> str:
         return "mid"
     if any(x in r for x in ("senior", "lead", "expert", "manager", "head", "c_level")):
         return "senior"
+    return ""
+
+
+def detect_work_mode(remote: bool, text: str) -> str:
+    """remote (fully remote possible) / hybrid / office / "" – from the board flag or the location text."""
+    if remote:
+        return "remote"
+    if re.search(r"hybryd\w*|hybrid", text or "", re.I):
+        return "hybrid"
+    if re.search(r"stacjonarn\w*|on-?site|full-office", text or "", re.I):
+        return "office"
     return ""
 
 
@@ -196,13 +212,13 @@ def format_salary(o: Offer) -> str:
 
 
 def match_keywords(text: str, keyword_entries: list[str]) -> list[str]:
-    """Zwraca etykiety fraz z configu, które pasują do tekstu (tytuł + tagi)."""
+    """Returns labels of config phrases that match the text (title + tags)."""
     t = " " + (text or "").lower() + " "
     found = []
     for entry in keyword_entries:
         for v in keyword_variants(entry):
             vl = v.lower()
-            # krótkie / jednowyrazowe frazy dopasowujemy jako całe "słowo"
+            # short / single-word phrases are matched as a whole "word"
             if len(vl) <= 4 or re.fullmatch(r"[\w#+.]+", vl):
                 pat = r"(?<![a-z0-9])" + re.escape(vl) + r"(?![a-z0-9#+])"
                 if re.search(pat, t):
@@ -226,7 +242,7 @@ _CONTRACT_RX = [
 
 
 def detect_contracts(text: str) -> list[str]:
-    """Typy umów z tagów / tytułu / opisu widełek. Pusta lista = brak informacji."""
+    """Contract types from tags / title / salary description. Empty list = no information."""
     out = []
     for key, rx in _CONTRACT_RX:
         if rx.search(text or ""):
@@ -235,7 +251,7 @@ def detect_contracts(text: str) -> list[str]:
 
 
 def pack(values) -> str:
-    """['uop','b2b'] -> ',uop,b2b,' (łatwe filtrowanie w SQL przez LIKE '%,uop,%')."""
+    """['uop','b2b'] -> ',uop,b2b,' (easy SQL filtering with LIKE '%,uop,%')."""
     vals = [v for v in values if v]
     return f",{','.join(vals)}," if vals else ""
 
@@ -250,7 +266,7 @@ def is_excluded(title: str, exclude: list[str]) -> bool:
 
 
 def iso(v) -> str:
-    """Konwertuje różne formaty dat (ms epoch, s epoch, ISO) na ISO 8601 UTC."""
+    """Converts various date formats (ms epoch, s epoch, ISO) to ISO 8601 UTC."""
     if v in (None, ""):
         return ""
     try:
@@ -266,3 +282,14 @@ def iso(v) -> str:
         return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
     except Exception:
         return ""
+
+
+def work_mode_from(modes: str, remote: bool) -> str:
+    """Work mode from the board's list of modes (lower case, joined with spaces)."""
+    if remote:
+        return "remote"
+    if "hybr" in modes:
+        return "hybrid"
+    if "stacjonar" in modes or "office" in modes:
+        return "office"
+    return ""

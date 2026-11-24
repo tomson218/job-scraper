@@ -1,10 +1,10 @@
 /// <reference types="vite/client" />
 
-// Typy zmiennych z frontend/.env (tylko z prefiksem VITE_ trafiają do przeglądarki).
+// Types of the frontend/.env variables (only VITE_-prefixed ones reach the browser).
 interface ImportMetaEnv {
-  readonly VITE_API_BASE_URL: string;
+	readonly VITE_API_BASE_URL: string;
 }
 
 interface ImportMeta {
-  readonly env: ImportMetaEnv;
+	readonly env: ImportMetaEnv;
 }

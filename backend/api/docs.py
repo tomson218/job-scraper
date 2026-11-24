@@ -1,4 +1,4 @@
-"""Dokumentacja API: specyfikacja OpenAPI (api/openapi.yaml) + Swagger UI z lokalnych plików (bez CDN)."""
+"""API documentation: OpenAPI spec (api/openapi.yaml) + Swagger UI from local files (no CDN)."""
 from pathlib import Path
 
 from flask import Blueprint, Response, send_from_directory
@@ -29,7 +29,7 @@ PAGE = """<!doctype html>
 def _swagger_dir() -> Path | None:
     try:
         from swagger_ui_bundle import swagger_ui_path
-    except ImportError:  # pakiet opcjonalny – sama specyfikacja działa bez niego
+    except ImportError:  # optional package – the spec itself works without it
         return None
     return Path(swagger_ui_path)
 

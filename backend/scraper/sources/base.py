@@ -1,4 +1,4 @@
-"""Wspólna baza dla adapterów portali."""
+"""Shared base for job board adapters."""
 from __future__ import annotations
 
 from typing import Callable, Optional
@@ -9,7 +9,7 @@ from ..net import Http
 
 
 class Context:
-    """To, co dostaje każdy adapter: HTTP, przeglądarka (leniwie), konfiguracja, log."""
+    """What every adapter gets: HTTP, browser (lazy), configuration, log."""
 
     def __init__(self, cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool]):
         self.cfg = cfg
@@ -35,7 +35,7 @@ class Context:
 class Source:
     key = ""
     name = ""
-    #: True = portal nie ma wyszukiwarki, którą umiemy wołać – pobieramy listę i filtrujemy lokalnie
+    #: True = the board has no search we can call – we fetch the list and filter locally
     local_filter = False
 
     def __init__(self, ctx: Context):
@@ -43,7 +43,7 @@ class Source:
         self.cfg = ctx.cfg["sources"].get(self.key, {})
         self.max_pages = max(1, int(ctx.cfg.get("max_pages", 2)))
 
-    # -- pomocnicze
+    # -- helpers
     def log(self, msg: str):
         self.ctx.log(f"[{self.name}] {msg}")
 
@@ -66,7 +66,7 @@ class Source:
                 o.keywords.append(lab)
         return offers
 
-    # -- do nadpisania
+    # -- to override
     def fetch(self) -> list[Offer]:
         out: list[Offer] = []
         errors_in_row = 0
@@ -79,7 +79,7 @@ class Source:
                 self.log(f"„{self.search_term(entry)}”: {len(got)} ofert")
                 out.extend(got)
                 errors_in_row = 0
-            except Exception as e:  # jeden zły wynik nie psuje całego portalu
+            except Exception as e:  # one bad result does not spoil the whole board
                 msg = short_error(e)
                 self.log(f"„{self.search_term(entry)}”: błąd – {msg}")
                 errors_in_row += 1
@@ -92,12 +92,12 @@ class Source:
 
 
 class FatalSourceError(Exception):
-    """Błąd, po którym nie ma sensu pytać o kolejne frazy (np. stała blokada)."""
+    """Error after which there is no point in querying further phrases (e.g. a permanent block)."""
     fatal = True
 
 
 def short_error(e: Exception) -> str:
-    """Czytelny, krótki opis błędu zamiast stosu wyjątków z requests."""
+    """Readable, short error description instead of a requests exception stack."""
     import requests
     if isinstance(e, requests.exceptions.ConnectionError):
         host = getattr(getattr(e, "request", None), "url", "") or ""

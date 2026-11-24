@@ -1,23 +1,23 @@
-// Typy stanu widoku listy ofert (zaznaczenie, słowniki nazw, aktualizacje filtrów / strony).
-import type { CvProfile } from "@/features/cv/types/cvProfile";
-import type { LabeledKey, SourceInfo } from "@/features/meta/types/meta";
-import type { Filters, Paging } from "@/features/offers/types/filters";
-import type { Offer } from "@/features/offers/types/offer";
+// Offer list view state types (selection, name dictionaries, filter / page updates).
+import type { CvProfile } from '@/features/cv/types/cvProfile';
+import type { LabeledKey, SourceInfo } from '@/features/meta/types/meta';
+import type { Filters, Paging } from '@/features/offers/types/filters';
+import type { Offer } from '@/features/offers/types/offer';
 
-/** Zaznaczone oferty – także z innych stron („zaznacz wszystkie pasujące”). */
-export type OfferSelection = Set<Offer["uid"]>;
+/** Selected offers – also from other pages ("select all matching"). */
+export type OfferSelection = Set<Offer['uid']>;
 
-/** Kliknięcie checkboxa oferty; `shift` = zaznacz zakres od ostatnio klikniętej. */
-export type OfferPickHandler = (uid: Offer["uid"], checked: boolean, shift: boolean) => void;
+/** A click on an offer's checkbox; `shift` = select the range from the last clicked one. */
+export type OfferPickHandler = (uid: Offer['uid'], checked: boolean, shift: boolean) => void;
 
-/** Klucz portalu -> nazwa wyświetlana. */
-export type SourceNames = Record<SourceInfo["key"], SourceInfo["name"]>;
-/** Klucz (województwa, typu umowy) -> etykieta. */
+/** Job board key -> display name. */
+export type SourceNames = Record<SourceInfo['key'], SourceInfo['name']>;
+/** Key (voivodeship, contract type) -> label. */
 export type LabelNames = Record<LabeledKey[0], LabeledKey[1]>;
-/** Id profilu CV -> nazwa profilu. */
-export type CvNames = Record<CvProfile["id"], CvProfile["name"]>;
+/** CV profile id -> profile name. */
+export type CvNames = Record<CvProfile['id'], CvProfile['name']>;
 
-/** Zmiana filtrów (zakładka jest w ścieżce URL, więc bez `status`). */
-export type FiltersUpdate = (patch: Partial<Omit<Filters, "status">>) => void;
-/** Zmiana strony / rozmiaru strony. */
+/** A filter change (the tab is in the URL path, so no `status`). */
+export type FiltersUpdate = (patch: Partial<Omit<Filters, 'status'>>) => void;
+/** A page / page size change. */
 export type PagingUpdate = (patch: Partial<Paging>) => void;

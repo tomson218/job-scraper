@@ -1,6 +1,6 @@
 """Fetch offers without the panel – for Windows Task Scheduler (refresh.bat) and the Docker scheduler.
 
-    python -m scraper.run                 # wszystkie włączone portale
+    python -m scraper.run                 # all enabled job boards
     python -m scraper.run --only justjoin,pracuj
 """
 import argparse

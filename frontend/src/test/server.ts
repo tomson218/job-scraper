@@ -1,167 +1,282 @@
-// Atrapa backendu (MSW) – zachowuje się jak prawdziwe API (filtruje, stronicuje, zapamiętuje zmiany),
-// więc testy sprawdzają WYNIK (dane z TanStack Query, cache, to, co widać na ekranie), a nie surowe zapytania HTTP.
-// Pojedynczy test może nadpisać zachowanie (np. błąd serwera) przez server.use(...).
-import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import type { CvFileInfo, CvProfile } from "@/features/cv/types";
-import type { JobStatus } from "@/features/jobs/types";
-import type { BulkUpdate, Offer, OfferPatch } from "@/features/offers/types";
-import type { Config, ConfigUpdate } from "@/features/settings/types";
-import { idleJob, makeConfig, makeMeta, makeOffer } from "@/test/fixtures";
+// Backend mock (MSW) – behaves like the real API (filters, paginates, remembers changes),
+// so tests check the RESULT (TanStack Query data, cache, what is on screen), not raw HTTP requests.
+// A single test can override the behaviour (e.g. a server error) with server.use(...).
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import type { CvFileInfo, CvProfile } from '@/features/cv/types/cvProfile';
+import type { JobStatus } from '@/features/jobs/types/jobStatus';
+import type { BulkUpdate, FollowupAction, OfferPatch } from '@/features/offers/types/requests';
+import type { Offer } from '@/features/offers/types/offer';
+import type { Config, ConfigUpdate } from '@/features/settings/types/config';
+import { idleJob, makeConfig, makeMeta, makeOffer } from '@/test/fixtures';
 
 /** Ścieżka API zgodna z VITE_API_BASE_URL z .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
 
-/** Stan atrapy backendu – testy mogą go przygotować przed renderem (np. 320 ofert). */
+/** Backend mock state – tests can prepare it before rendering (e.g. 320 offers). */
 export const db = {
-  offers: [] as Offer[],
-  config: makeConfig(),
-  cvFiles: {} as Record<CvProfile["id"], CvFileInfo>,
-  lastSeenAt: "",
-  job: idleJob as JobStatus,
+	offers: [] as Offer[],
+	config: makeConfig(),
+	cvFiles: {} as Record<CvProfile['id'], CvFileInfo>,
+	lastSeenAt: '',
+	job: idleJob as JobStatus,
 };
 
 export function resetDb() {
-  db.offers = [
-    makeOffer({ uid: "a", title: "Junior SQL Developer", company: "Alfa", status: "new" }),
-    makeOffer({ uid: "b", title: "Python Developer", company: "Beta", status: "new", starred: 1, source: "pracuj", remote: 1 }),
-    makeOffer({ uid: "c", title: "Data Analyst", company: "Gamma", status: "interesting",
-      salary_month_min: 10000, salary_month_max: 14000, salary_currency: "PLN", salary_period: "month",
-      cv_ranking: [
-        { profile: "cv1", profile_name: "Data", score: 82, has_file: true },
-        { profile: "cv2", profile_name: "Web", score: 31, has_file: false },
-      ] }),
-  ];
-  db.config = makeConfig();
-  db.cvFiles = {};
-  db.lastSeenAt = "";
-  db.job = { ...idleJob };
+	db.offers = [
+		makeOffer({ uid: 'a', title: 'Junior SQL Developer', company: 'Alfa', status: 'new' }),
+		makeOffer({
+			uid: 'b',
+			title: 'Python Developer',
+			company: 'Beta',
+			status: 'new',
+			starred: 1,
+			source: 'pracuj',
+			remote: 1,
+		}),
+		makeOffer({
+			uid: 'c',
+			title: 'Data Analyst',
+			company: 'Gamma',
+			status: 'interesting',
+			salary_month_min: 10000,
+			salary_month_max: 14000,
+			salary_currency: 'PLN',
+			salary_period: 'month',
+			cv_ranking: [
+				{ profile: 'cv1', profile_name: 'Data', score: 82, has_file: true },
+				{ profile: 'cv2', profile_name: 'Web', score: 31, has_file: false },
+			],
+		}),
+	];
+	db.config = makeConfig();
+	db.cvFiles = {};
+	db.lastSeenAt = '';
+	db.job = { ...idleJob };
 }
 
-// ------------------------------------------------------------------ logika jak w backendzie (uproszczona)
+// ------------------------------------------------------------------ logic as in the backend (simplified)
 
-const SKILLS = ["Python", "SQL", "Power BI", "Docker", "React", "TypeScript"];
-/** Rozpoznawanie umiejętności w tekście (jak scraper/skills.py, tylko mały słownik). */
-export const extractSkills = (text: string) => SKILLS.filter((s) => text.toLowerCase().includes(s.toLowerCase()));
+const SKILLS = ['Python', 'SQL', 'Power BI', 'Docker', 'React', 'TypeScript'];
+/** Skill recognition in text (like scraper/skills.py, only a small dictionary). */
+export const extractSkills = (text: string) => SKILLS.filter(s => text.toLowerCase().includes(s.toLowerCase()));
 
 function matching(sp: URLSearchParams): Offer[] {
-  const status = sp.get("status") ?? "active";
-  const q = (sp.get("q") ?? "").toLowerCase();
-  const sources = (sp.get("sources") ?? "").split(",").filter(Boolean);
-  return db.offers.filter((o) =>
-    (status === "all" ? true
-      : status === "active" ? !["rejected", "hidden"].includes(o.status)
-      : status === "fresh" ? o.status === "new" && (!db.lastSeenAt || o.first_seen > db.lastSeenAt)
-      : status === "starred" ? !!o.starred
-      : o.status === status)
-    && (!q || `${o.title} ${o.company}`.toLowerCase().includes(q))
-    && (!sources.length || sources.includes(o.source))
-    && (sp.get("remote") !== "1" || !!o.remote)
-    && (sp.get("salary") !== "1" || !!o.salary_month_min));
+	const status = sp.get('status') ?? 'active';
+	const q = (sp.get('q') ?? '').toLowerCase();
+	const sources = (sp.get('sources') ?? '').split(',').filter(Boolean);
+	return db.offers.filter(
+		o =>
+			(status === 'all'
+				? true
+				: status === 'active'
+					? !['rejected', 'hidden'].includes(o.status)
+					: status === 'fresh'
+						? o.status === 'new' && (!db.lastSeenAt || o.first_seen > db.lastSeenAt)
+						: status === 'starred'
+							? !!o.starred
+							: status === 'remote'
+								? isRemoteFromPoland(o) && !isClosed(o)
+								: o.status === status) &&
+			(!q || `${o.title} ${o.company}`.toLowerCase().includes(q)) &&
+			(!sources.length || sources.includes(o.source)) &&
+			(sp.get('remote') !== '1' || !!o.remote) &&
+			(sp.get('salary') !== '1' || !!o.salary_month_min) &&
+			matchesGroup(o, sp.get('group')) &&
+			isWithinKm(o, Number(sp.get('max_km') ?? 0)) &&
+			(sp.get('followup') !== '1' || o.followup_due != null),
+	);
 }
 
+/** Like the backend: max_km=0 means any distance; offers without a route never pass a distance filter. */
+const isWithinKm = (o: Offer, maxKm: number) => !maxKm || (o.travel_km != null && o.travel_km <= maxKm);
+const byDistance = (a: Offer, b: Offer) => (a.travel_km ?? Infinity) - (b.travel_km ?? Infinity);
+const sorted = (rows: Offer[], sort: string | null) => (sort === 'distance' ? rows.toSorted(byDistance) : rows);
+
+const isClosed = (o: Offer) => ['rejected', 'hidden'].includes(o.status);
+const isRemoteFromPoland = (o: Offer) => !!o.remote && !o.abroad;
+/** Position group from the config: the title contains any of the patterns (like pnorm in the backend, without Polish diacritics). */
+function matchesGroup(o: Offer, group: string | null): boolean {
+	if (!group) return true;
+	const patterns = db.config.title_groups.find(g => g.name.toLowerCase() === group.toLowerCase())?.patterns ?? [];
+	return patterns.some(p => o.title.toLowerCase().includes(p.toLowerCase()));
+}
+
+/** Last rules "batch" in the mock: what was changed, so it can be undone. */
+const rulesLog: { uid: string; status: Offer['status'] }[] = [];
+
 const configWithFiles = (): Config => ({
-  ...db.config,
-  cv_profiles: db.config.cv_profiles.map((p) => ({ ...p, file: db.cvFiles[p.id] ?? null })),
+	...db.config,
+	cv_profiles: db.config.cv_profiles.map(p => ({ ...p, file: db.cvFiles[p.id] ?? null })),
 });
 
 /**
- * Plik z multipart/form-data czytamy z surowego tekstu: request.formData() w Node (undici)
- * nie rozpoznaje obiektów File z jsdom – to problem tylko środowiska testów.
+ * The multipart/form-data file is read from the raw text: request.formData() in Node (undici)
+ * does not recognise jsdom File objects – a problem of the test environment only.
  */
 async function multipartFile(request: Request): Promise<{ name: string; size: number; text: string } | null> {
-  const raw = await request.text();
-  // nagłówki części kończą się pustą linią; treść trwa do następnego separatora "--granica"
-  const m = raw.match(/name="file"; filename="([^"]*)"\r?\n(?:[^\r\n]+\r?\n)*\r?\n([\s\S]*?)\r?\n--/);
-  return m ? { name: m[1], size: new TextEncoder().encode(m[2]).length, text: m[2] } : null;
+	const raw = await request.text();
+	// part headers end with an empty line; the content lasts until the next "--granica" separator
+	const m = raw.match(/name="file"; filename="([^"]*)"\r?\n(?:[^\r\n]+\r?\n)*\r?\n([\s\S]*?)\r?\n--/);
+	return m ? { name: m[1], size: new TextEncoder().encode(m[2]).length, text: m[2] } : null;
 }
 
 function startJob(job: JobStatus) {
-  if (db.job.running) return HttpResponse.json({ ...db.job, started: false });
-  db.job = job;
-  return HttpResponse.json({ ...db.job, started: true });
+	if (db.job.running) return HttpResponse.json({ ...db.job, started: false });
+	db.job = job;
+	return HttpResponse.json({ ...db.job, started: true });
 }
 
-// ------------------------------------------------------------------ endpointy
+// ------------------------------------------------------------------ endpoints
 
 export const handlers = [
-  http.get(api("/meta"), () => HttpResponse.json(makeMeta({ last_seen_at: db.lastSeenAt }))),
+	http.get(api('/meta'), () => HttpResponse.json(makeMeta({ last_seen_at: db.lastSeenAt }))),
 
-  http.get(api("/offers"), ({ request }) => {
-    const sp = new URL(request.url).searchParams;
-    const rows = matching(sp);
-    const offset = Number(sp.get("offset") ?? 0), limit = Number(sp.get("limit") ?? 200);
-    return HttpResponse.json({ offers: rows.slice(offset, offset + limit), total: rows.length });
-  }),
-  http.get(api("/offers/uids"), ({ request }) => {
-    const rows = matching(new URL(request.url).searchParams);
-    return HttpResponse.json({ uids: rows.map((o) => o.uid), total: rows.length });
-  }),
-  http.patch(api("/offers/:uid"), async ({ params, request }) => {
-    const o = db.offers.find((x) => x.uid === params.uid);
-    if (!o) return HttpResponse.json({ ok: false });
-    Object.assign(o, (await request.json()) as OfferPatch);
-    return HttpResponse.json({ ok: true });
-  }),
-  http.post(api("/offers/bulk"), async ({ request }) => {
-    const body = (await request.json()) as BulkUpdate;
-    if (body.status === undefined && body.starred === undefined) return HttpResponse.json({ error: "podaj status albo starred" }, { status: 400 });
-    const hit = db.offers.filter((o) => body.uids.includes(o.uid));
-    hit.forEach((o) => Object.assign(o, body.status ? { status: body.status } : {}, body.starred != null ? { starred: body.starred } : {}));
-    return HttpResponse.json({ updated: hit.length });
-  }),
-  http.post(api("/seen"), () => {
-    db.lastSeenAt = new Date().toISOString();
-    return HttpResponse.json({ last_seen_at: db.lastSeenAt });
-  }),
+	http.get(api('/offers'), ({ request }) => {
+		const sp = new URL(request.url).searchParams;
+		const rows = sorted(matching(sp), sp.get('sort'));
+		const offset = Number(sp.get('offset') ?? 0),
+			limit = Number(sp.get('limit') ?? 200);
+		return HttpResponse.json({ offers: rows.slice(offset, offset + limit), total: rows.length });
+	}),
+	http.get(api('/offers/uids'), ({ request }) => {
+		const rows = matching(new URL(request.url).searchParams);
+		return HttpResponse.json({ uids: rows.map(o => o.uid), total: rows.length });
+	}),
+	http.patch(api('/offers/:uid'), async ({ params, request }) => {
+		const o = db.offers.find(x => x.uid === params.uid);
+		if (!o) return HttpResponse.json({ ok: false });
+		Object.assign(o, (await request.json()) as OfferPatch);
+		return HttpResponse.json({ ok: true });
+	}),
+	http.post(api('/offers/bulk'), async ({ request }) => {
+		const body = (await request.json()) as BulkUpdate;
+		if (body.status === undefined && body.starred === undefined)
+			return HttpResponse.json({ error: 'podaj status albo starred' }, { status: 400 });
+		const hit = db.offers.filter(o => body.uids.includes(o.uid));
+		hit.forEach(o =>
+			Object.assign(
+				o,
+				body.status ? { status: body.status } : {},
+				body.starred != null ? { starred: body.starred } : {},
+			),
+		);
+		return HttpResponse.json({ updated: hit.length });
+	}),
+	http.post(api('/offers/:uid/followup'), async ({ params, request }) => {
+		const o = db.offers.find(x => x.uid === params.uid);
+		if (!o) return HttpResponse.json({ error: 'nie ma takiej oferty' }, { status: 404 });
+		const { action } = (await request.json()) as { action: FollowupAction };
+		const next: Record<FollowupAction, Partial<Offer>> = {
+			reminded: { followup_due: null, note: `${o.note ?? ''}\nwysłano przypomnienie`.trim() },
+			declined: { status: 'rejected', followup_due: null, note: `${o.note ?? ''}\nodmowa`.trim() },
+			interview: { status: 'interview', followup_due: null },
+		};
+		Object.assign(o, next[action]);
+		return HttpResponse.json({ ok: true });
+	}),
+	http.post(api('/rules/preview'), () =>
+		HttpResponse.json({
+			candidates: db.offers.length,
+			total: 1,
+			unchecked_uids: [db.offers[0]?.uid].filter(Boolean),
+			rules: [
+				{
+					id: 'b2b',
+					name: 'Tylko B2B',
+					count: 1,
+					samples: [{ uid: 'a', title: 'Junior SQL Developer', company: 'Alfa' }],
+				},
+			],
+		}),
+	),
+	http.post(api('/rules/apply'), () => {
+		const hit = db.offers.filter(o => o.status === 'new' && o.contracts.join() === 'b2b');
+		rulesLog.splice(0, rulesLog.length, ...hit.map(o => ({ uid: o.uid, status: o.status })));
+		hit.forEach(o => Object.assign(o, { status: 'rejected', rule_applied: 'b2b', rule_name: 'Tylko B2B' }));
+		return HttpResponse.json({ batch: hit.length ? 1 : null, total: hit.length, by_rule: { b2b: hit.length } });
+	}),
+	http.post(api('/rules/undo'), () => {
+		rulesLog.forEach(({ uid, status }) =>
+			Object.assign(db.offers.find(o => o.uid === uid) ?? {}, { status, rule_applied: null, rule_name: null }),
+		);
+		const reverted = rulesLog.length;
+		rulesLog.splice(0, rulesLog.length);
+		return HttpResponse.json({ reverted, skipped: 0 });
+	}),
+	http.post(api('/seen'), () => {
+		db.lastSeenAt = new Date().toISOString();
+		return HttpResponse.json({ last_seen_at: db.lastSeenAt });
+	}),
 
-  http.get(api("/config"), () => HttpResponse.json(configWithFiles())),
-  http.put(api("/config"), async ({ request }) => {
-    const update = (await request.json()) as ConfigUpdate;
-    db.config = { ...db.config, ...update, sources: { ...db.config.sources, ...(update.sources as Config["sources"]) } };
-    return HttpResponse.json(configWithFiles());
-  }),
+	http.get(api('/config'), () => HttpResponse.json(configWithFiles())),
+	http.put(api('/config'), async ({ request }) => {
+		const update = (await request.json()) as ConfigUpdate;
+		db.config = {
+			...db.config,
+			...update,
+			sources: { ...db.config.sources, ...(update.sources as Config['sources']) },
+		};
+		return HttpResponse.json(configWithFiles());
+	}),
 
-  http.post(api("/cv/extract"), async ({ request }) => {
-    const { text } = (await request.json()) as { text: string };
-    return HttpResponse.json({ skills: extractSkills(text) });
-  }),
-  http.post(api("/cv/:id/file"), async ({ params, request }) => {
-    const file = await multipartFile(request);
-    if (!file) return HttpResponse.json({ error: "brak pliku (pole 'file')" }, { status: 400 });
-    if (!/\.(pdf|docx|txt|md)$/i.test(file.name)) return HttpResponse.json({ error: "nieobsługiwany typ pliku" }, { status: 400 });
-    const info: CvFileInfo = { name: file.name, size: file.size, uploaded: "2026-11-11T12:00:00+00:00" };
-    db.cvFiles[String(params.id)] = info;
-    return HttpResponse.json({ file: info, skills: extractSkills(file.text), text_chars: file.text.length });
-  }),
-  http.delete(api("/cv/:id/file"), ({ params }) => {
-    const existed = String(params.id) in db.cvFiles;
-    delete db.cvFiles[String(params.id)];
-    return HttpResponse.json({ deleted: existed });
-  }),
+	http.post(api('/cv/extract'), async ({ request }) => {
+		const { text } = (await request.json()) as { text: string };
+		return HttpResponse.json({ skills: extractSkills(text) });
+	}),
+	http.post(api('/cv/:id/file'), async ({ params, request }) => {
+		const file = await multipartFile(request);
+		if (!file) return HttpResponse.json({ error: "brak pliku (pole 'file')" }, { status: 400 });
+		if (!/\.(pdf|docx|txt|md)$/i.test(file.name))
+			return HttpResponse.json({ error: 'nieobsługiwany typ pliku' }, { status: 400 });
+		const info: CvFileInfo = { name: file.name, size: file.size, uploaded: '2026-11-11T12:00:00+00:00' };
+		db.cvFiles[String(params.id)] = info;
+		return HttpResponse.json({ file: info, skills: extractSkills(file.text), text_chars: file.text.length });
+	}),
+	http.delete(api('/cv/:id/file'), ({ params }) => {
+		const existed = String(params.id) in db.cvFiles;
+		delete db.cvFiles[String(params.id)];
+		return HttpResponse.json({ deleted: existed });
+	}),
 
-  // zadanie w tle: każdy odczyt statusu w trakcie pracy przesuwa postęp; po ostatnim kroku – koniec
-  http.get(api("/scrape/status"), () => {
-    if (db.job.running) {
-      const done = (db.job.done ?? 0) + 1;
-      db.job = done >= (db.job.total ?? 0) ? { ...db.job, done, running: false } : { ...db.job, done };
-    }
-    return HttpResponse.json(db.job);
-  }),
-  http.post(api("/scrape"), async ({ request }) => {
-    const { only } = (await request.json()) as { only?: string[] };
-    const total = only?.length ?? 2;
-    return startJob({ ...idleJob, running: true, phase: "scrape", done: 0, total, current: "justjoin.it",
-      stats: { justjoin: { found: 10, new: 2 } } });
-  }),
-  http.post(api("/alive"), async ({ request }) => {
-    const { uids } = (await request.json()) as { uids?: string[] };
-    return startJob({ ...idleJob, running: true, phase: "alive", done: 0, total: uids?.length ?? db.offers.length });
-  }),
-  http.post(api("/scrape/stop"), () => {
-    db.job = { ...db.job, running: false };
-    return HttpResponse.json({ stopping: true });
-  }),
+	// background job: every status read while running advances the progress; after the last step – done
+	http.get(api('/scrape/status'), () => {
+		if (db.job.running) {
+			const done = (db.job.done ?? 0) + 1;
+			db.job = done >= (db.job.total ?? 0) ? { ...db.job, done, running: false } : { ...db.job, done };
+		}
+		return HttpResponse.json(db.job);
+	}),
+	http.post(api('/scrape'), async ({ request }) => {
+		const { only } = (await request.json()) as { only?: string[] };
+		const total = only?.length ?? 2;
+		return startJob({
+			...idleJob,
+			running: true,
+			phase: 'scrape',
+			done: 0,
+			total,
+			current: 'justjoin.it',
+			stats: { justjoin: { found: 10, new: 2 } },
+		});
+	}),
+	http.post(api('/alive'), async ({ request }) => {
+		const { uids } = (await request.json()) as { uids?: string[] };
+		return startJob({
+			...idleJob,
+			running: true,
+			phase: 'alive',
+			done: 0,
+			total: uids?.length ?? db.offers.length,
+		});
+	}),
+	http.post(api('/travel'), () =>
+		startJob({ ...idleJob, running: true, phase: 'travel', done: 0, total: db.offers.length }),
+	),
+	http.post(api('/scrape/stop'), () => {
+		db.job = { ...db.job, running: false };
+		return HttpResponse.json({ stopping: true });
+	}),
 ];
 
 export const server = setupServer(...handlers);

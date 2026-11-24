@@ -1,9 +1,9 @@
-"""pracuj.pl – lista wyników to strona Next.js z danymi w __NEXT_DATA__.
-Pracuj często stawia ochronę antybotową – wtedy przechodzimy na przeglądarkę."""
+"""pracuj.pl – the results list is a Next.js page with data in __NEXT_DATA__.
+Pracuj often puts up bot protection – then we switch to the browser."""
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, walk
-from ..models import Offer, iso, parse_salary_text, normalize_level
+from ..models import Offer, iso, parse_salary_text, normalize_level, work_mode_from
 from ..net import Blocked, next_data
 from .base import Source
 
@@ -75,10 +75,10 @@ class Pracuj(Source):
                   company=g.get("companyName") or "")
         places = [x.get("displayWorkplace") for x in g["offers"] if isinstance(x, dict) and x.get("displayWorkplace")]
         o.location = ", ".join(dict.fromkeys(places))[:120]
-        modes = " ".join(str(m) for m in (g.get("workModes") or []))
-        o.remote = bool(g.get("isRemoteWorkAllowed")) or "home-office" in modes or "remote" in modes.lower()
-        if "full-office" not in modes and ("home-office" in modes) and not o.location.startswith("Zdalnie"):
-            o.location = f"Zdalnie/hybrydowo, {o.location}".strip(", ")
+        modes = " ".join(str(m) for m in (g.get("workModes") or [])).lower()
+        # workModes is e.g. ["Praca zdalna", "Praca hybrydowa (2 dni w tyg. stacjonarnie)", "Praca stacjonarna"]
+        o.remote = bool(g.get("isRemoteWorkAllowed")) or "home-office" in modes or "zdaln" in modes or "remote" in modes
+        o.work_mode = work_mode_from(modes, o.remote)
         sal = g.get("salaryDisplayText") or ""
         if sal:
             o.salary_text = sal

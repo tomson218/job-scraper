@@ -1,9 +1,9 @@
-"""Panel ofert pracy – punkt startowy. Właściwe API jest w pakiecie `api/` (moduł na encję).
+"""Job offers panel – entry point. The actual API lives in the `api/` package (one module per entity).
 
-    python backend/app.py [--no-browser]     (albo start.bat)
+    python backend/app.py [--no-browser]     (or start.bat)
     gunicorn app:app                         (Docker)
 
-Dokumentacja endpointów: http://127.0.0.1:5055/api/docs (źródło: api/openapi.yaml).
+Endpoint documentation: http://127.0.0.1:5055/api/docs (source: api/openapi.yaml).
 """
 from __future__ import annotations
 

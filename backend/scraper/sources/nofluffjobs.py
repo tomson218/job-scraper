@@ -1,5 +1,5 @@
-"""nofluffjobs – publiczne API wyszukiwarki (/api/search/posting).
-Strona główna bywa za Cloudflare, API zwykle nie."""
+"""nofluffjobs – public search API (/api/search/posting).
+The home page is sometimes behind Cloudflare, the API usually is not."""
 from urllib.parse import quote
 
 from ..generic import offers_from_links, walk
@@ -17,7 +17,7 @@ class NoFluffJobs(Source):
 
     def __init__(self, ctx):
         super().__init__(ctx)
-        self._body_variant = None  # który format zapytania działa – ustalany przy pierwszej frazie
+        self._body_variant = None  # which query format works – determined on the first phrase
 
     @staticmethod
     def _bodies(term: str, page: int):
@@ -40,7 +40,7 @@ class NoFluffJobs(Source):
 
     def _api(self, term: str) -> list[Offer]:
         rows: list[dict] = []
-        # 1) ustal, który format zapytania faktycznie filtruje wyniki
+        # 1) determine which query format actually filters the results
         if self._body_variant is None:
             for name, body in self._bodies(term, 1):
                 try:
@@ -59,7 +59,7 @@ class NoFluffJobs(Source):
             start = 2
         else:
             start = 1
-        # 2) kolejne strony
+        # 2) further pages
         for page in range(start, self.max_pages + 1):
             body = dict(self._bodies(term, page))[self._body_variant]
             got = self._post(body, page)
@@ -71,7 +71,7 @@ class NoFluffJobs(Source):
     @staticmethod
     def _filtered_ratio(postings: list[dict], term: str) -> float:
         if not postings:
-            return 1.0  # 0 wyników też oznacza, że filtr zadziałał
+            return 1.0  # 0 results also means the filter worked
         hits = sum(1 for p in postings if match_keywords(
             f"{p.get('title','')} {p.get('technology','')} {p.get('category','')}", [term]))
         return hits / len(postings)

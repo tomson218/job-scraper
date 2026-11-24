@@ -1,5 +1,6 @@
-/** Status oferty zapisany w bazie. */
-export type OfferStatus = "new" | "interesting" | "applied" | "rejected" | "hidden";
+/** Offer status stored in the database (interview = invited to an interview). */
+export type OfferStatus = 'new' | 'interesting' | 'applied' | 'interview' | 'rejected' | 'hidden';
 
-/** Zakładki listy: statusy + widoki złożone (nowe od ostatniego przejrzenia, aktywne, ulubione, wszystkie). */
-export type Tab = "fresh" | "active" | "starred" | "interesting" | "applied" | "rejected" | "hidden" | "all";
+/** List tabs: statuses + composite views (new since the last review, active, remote, starred, all). */
+export type Tab =
+	'fresh' | 'active' | 'remote' | 'starred' | 'interesting' | 'applied' | 'interview' | 'rejected' | 'hidden' | 'all';

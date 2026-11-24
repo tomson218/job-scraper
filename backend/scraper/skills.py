@@ -1,7 +1,7 @@
-"""Słownik technologii / umiejętności: rozpoznawanie w tagach, tytułach i treści ofert.
+"""Technology / skill dictionary: recognition in tags, titles and offer content.
 
-Każdy wpis: nazwa kanoniczna -> warianty. Warianty oznaczone "=" (np. "=R") są dopasowywane
-TYLKO jako cały tag (bo w zwykłym tekście dają fałszywe trafienia: "R&D", "Go", "JS").
+Each entry: canonical name -> variants. Variants marked "=" (e.g. "=R") are matched
+ONLY as a whole tag (in plain text they give false hits: "R&D", "Go", "JS").
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 
 SKILLS: dict[str, list[str]] = {
-    # --- dane
+    # --- data
     "SQL": ["sql"],
     "PostgreSQL": ["postgresql", "postgres", "psql"],
     "MySQL": ["mysql", "mariadb"],
@@ -54,7 +54,7 @@ SKILLS: dict[str, list[str]] = {
     "NLP": ["nlp"],
     "LLM": ["llm", "llms", "genai", "generative ai"],
     "R": ["=r", "r language", "język r"],
-    # --- języki / backend
+    # --- languages / backend
     "Python": ["python"],
     "Java": ["java"],
     "Scala": ["scala"],
@@ -95,7 +95,7 @@ SKILLS: dict[str, list[str]] = {
     "Tailwind": ["tailwind", "tailwindcss"],
     "Vite": ["vite"],
     "Webpack": ["webpack"],
-    # --- infra / narzędzia
+    # --- infra / tools
     "Docker": ["docker", "docker compose", "docker-compose"],
     "Kubernetes": ["kubernetes", "k8s", "openshift"],
     "Terraform": ["terraform"],
@@ -109,7 +109,7 @@ SKILLS: dict[str, list[str]] = {
     "Agile": ["agile", "scrum", "kanban"],
     "Testy automatyczne": ["selenium", "playwright", "cypress", "jest", "pytest", "unit tests", "testy jednostkowe"],
     "SAP": ["sap"],
-    # --- budownictwo / inne
+    # --- construction / other
     "AutoCAD": ["autocad"],
     "Revit": ["revit"],
     "ArchiCAD": ["archicad"],
@@ -135,7 +135,7 @@ def _compiled():
 
 
 def canonical(tag: str) -> str | None:
-    """'reactjs' -> 'React'; nieznany tag -> None."""
+    """'reactjs' -> 'React'; unknown tag -> None."""
     _, exact = _compiled()
     t = (tag or "").strip().lower()
     if t in exact:
@@ -145,7 +145,7 @@ def canonical(tag: str) -> str | None:
 
 
 def extract(text: str) -> list[str]:
-    """Wszystkie umiejętności ze słownika znalezione w tekście (w kolejności słownika)."""
+    """All dictionary skills found in the text (in dictionary order)."""
     if not text:
         return []
     rx, _ = _compiled()
@@ -169,7 +169,7 @@ def looks_like_tech(line: str) -> bool:
     return bool(line) and len(line) <= 30 and canonical(line) is not None
 
 
-# ---------------------------------------------------------------- wymagane lata doświadczenia
+# ---------------------------------------------------------------- required years of experience
 _YEARS_RX = [
     # "min. 3 lata doświadczenia", "3+ lat doświadczenia", "co najmniej 2 lat", "2-3 lata"
     re.compile(r"(?:min(?:imum|\.)?|co najmniej|przynajmniej|od)?\s*(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\s*\+?\s*"
@@ -181,7 +181,7 @@ _YEARS_RX = [
 
 
 def required_years(text: str) -> float | None:
-    """Najmniejsza wartość "X lat doświadczenia" z tekstu oferty (None = nie podano)."""
+    """The smallest "X lat doświadczenia" value in the offer text (None = not stated)."""
     vals = []
     for rx in _YEARS_RX:
         for m in rx.finditer(text or ""):

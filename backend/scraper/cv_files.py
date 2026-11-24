@@ -1,7 +1,7 @@
-"""Pliki CV (PDF / DOCX / TXT) przypięte do profili CV – trzymane lokalnie w data/cv/<id profilu>/.
+"""CV files (PDF / DOCX / TXT) attached to CV profiles – stored locally in data/cv/<profile id>/.
 
-Jeden plik na profil (wgranie nowego zastępuje poprzedni). Z treści wyciągamy tekst,
-żeby uzupełnić umiejętności profilu i liczyć dopasowanie do ofert.
+One file per profile (uploading a new one replaces the previous one). We extract text from the content
+to fill in the profile's skills and compute the match with offers.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class CvFileError(ValueError):
-    """Błąd z komunikatem dla użytkownika (zły typ, za duży plik, nieczytelny PDF...)."""
+    """Error with a message for the user (wrong type, file too large, unreadable PDF...)."""
 
 
 def cv_dir() -> Path:
@@ -35,7 +35,7 @@ def _profile_dir(profile_id: str) -> Path:
 
 
 def safe_name(filename: str) -> str:
-    """Nazwa pliku bez ścieżek i dziwnych znaków (polskie litery zostają)."""
+    """File name without paths and odd characters (Polish letters stay)."""
     name = Path(filename or "cv").name
     name = re.sub(r"[^\w.\- ()]+", "_", name, flags=re.UNICODE).strip(" .") or "cv"
     return name[-120:]
@@ -60,7 +60,7 @@ def info(profile_id: str) -> dict | None:
 
 
 def save(profile_id: str, filename: str, data: bytes) -> tuple[dict, str]:
-    """Zapisuje plik CV profilu (zastępuje poprzedni). Zwraca (info, wyciągnięty tekst)."""
+    """Saves the profile's CV file (replaces the previous one). Returns (info, extracted text)."""
     name = safe_name(filename)
     ext = Path(name).suffix.lower()
     if ext not in ALLOWED:
@@ -87,7 +87,7 @@ def delete(profile_id: str) -> bool:
 
 
 def cleanup(keep_ids: set[str]) -> list[str]:
-    """Usuwa pliki profili, których już nie ma w ustawieniach (np. usunięty profil)."""
+    """Removes files of profiles that are no longer in the settings (e.g. a deleted profile)."""
     removed = []
     if cv_dir().is_dir():
         for d in cv_dir().iterdir():
@@ -97,7 +97,7 @@ def cleanup(keep_ids: set[str]) -> list[str]:
     return removed
 
 
-# ----------------------------------------------------------------- tekst z pliku
+# ----------------------------------------------------------------- text from file
 def extract_text(ext: str, data: bytes) -> str:
     try:
         if ext == ".pdf":
@@ -107,7 +107,7 @@ def extract_text(ext: str, data: bytes) -> str:
         return _plain_text(data)
     except CvFileError:
         raise
-    except Exception as e:  # uszkodzony plik itp.
+    except Exception as e:  # corrupted file etc.
         raise CvFileError(f"nie udało się odczytać pliku ({type(e).__name__})") from e
 
 

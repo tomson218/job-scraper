@@ -1,11 +1,11 @@
-"""Dopasowanie oferty do profilu CV (0–100) z wyjaśnieniem.
+"""Matching an offer to a CV profile (0–100) with an explanation.
 
-Składniki (liczone tylko te, dla których są dane – reszta nie zaniża wyniku):
-  technologie   50%  – ile technologii z oferty masz w CV (tagi portalu + tytuł + treść oferty
-                       pobrana przy sprawdzaniu aktualności)
-  stanowisko    25%  – czy tytuł pasuje do stanowisk z profilu (np. "Data Engineer")
-  poziom        15%  – junior/mid/senior oferty vs Twój poziom
-  lata          10%  – wymagane lata doświadczenia (z treści oferty) vs Twoje
+Components (only those with data are counted – the rest does not lower the score):
+  technologies  50%  – how many of the offer's technologies are in your CV (board tags + title + offer content
+                       fetched during the liveness check)
+  position      25%  – whether the title matches the positions in the profile (e.g. "Data Engineer")
+  level         15%  – the offer's junior/mid/senior vs your level
+  years         10%  – required years of experience (from the offer content) vs yours
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def normalize_profiles(raw) -> list[dict]:
         level = p.get("level") if p.get("level") in LEVEL_RANK else "junior"
         pid = str(p.get("id") or "").strip() or f"cv{i + 1}"
         out.append({"id": pid, "name": name, "skills": prof_skills, "roles": roles, "years": years, "level": level})
-    # unikalne id
+    # unique id
     seen = set()
     for i, p in enumerate(out):
         while p["id"] in seen:
@@ -74,7 +74,7 @@ def score(o: dict, p: dict) -> dict:
         if match_keywords(title, p["roles"]):
             parts["role"] = 1.0
         elif any(s.lower() in mine for s in skills.extract(title)):
-            parts["role"] = 0.6          # np. "Python Developer" przy profilu z Pythonem
+            parts["role"] = 0.6          # e.g. "Python Developer" for a profile with Python
         else:
             parts["role"] = 0.0
 
@@ -94,7 +94,7 @@ def score(o: dict, p: dict) -> dict:
     wsum = sum(WEIGHTS[k] for k in parts)
     value = round(100 * sum(WEIGHTS[k] * v for k, v in parts.items()) / wsum) if wsum else 0
     if not have and parts.get("role", 0) == 0:
-        value = min(value, 35)           # nic o technologiach i tytuł nie pasuje -> nie udawaj dopasowania
+        value = min(value, 35)           # nothing about technologies and the title does not match -> do not pretend there is a match
     return {
         "score": value, "profile": p["id"], "profile_name": p["name"],
         "matched": matched[:10], "missing": missing[:8],
@@ -103,7 +103,7 @@ def score(o: dict, p: dict) -> dict:
 
 
 def ranked(o: dict, profiles: list[dict]) -> list[dict]:
-    """Wszystkie profile CV od najlepiej pasującego do oferty (do wyboru CV przy aplikowaniu)."""
+    """All CV profiles from the best match for the offer (for choosing the CV when applying)."""
     return sorted((score(o, p) for p in profiles), key=lambda r: -r["score"])
 
 
@@ -117,5 +117,5 @@ def best(o: dict, profiles: list[dict], which: str = "best") -> dict | None:
 
 
 def extract_from_cv_text(text: str) -> dict:
-    """Wklejona treść CV -> umiejętności ze słownika (do szybkiego wypełnienia profilu)."""
+    """Pasted CV content -> skills from the dictionary (to quickly fill in a profile)."""
     return {"skills": skills.extract(text or "")}

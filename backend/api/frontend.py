@@ -1,5 +1,5 @@
-"""Zbudowany frontend React (frontend/dist). Ścieżki widoków (np. /offers/active, /cv) -> index.html,
-bo routingiem zajmuje się React Router w przeglądarce."""
+"""Built React frontend (frontend/dist). View paths (e.g. /offers/active, /cv) -> index.html,
+because routing is handled by React Router in the browser."""
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, send_from_directory
@@ -11,7 +11,7 @@ bp = Blueprint("frontend", __name__)
 @bp.get("/<path:path>")
 def spa(path: str):
     if path == "api" or path.startswith("api/"):
-        abort(404)  # nieznany endpoint API – nie podsuwamy index.html
+        abort(404)  # unknown API endpoint – do not serve index.html
     dist: Path = current_app.config["FRONTEND_DIST"]
     if not (dist / "index.html").exists():
         return ("<h2>Brak zbudowanego frontendu</h2><p>Uruchom <code>npm install</code> i <code>npm run build</code> "

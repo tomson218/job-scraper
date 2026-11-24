@@ -1,6 +1,6 @@
-"""LinkedIn – publiczna lista ofert dla niezalogowanych (jobs-guest).
-Bez logowania i bez Twojego konta. LinkedIn szybko ogranicza liczbę zapytań (HTTP 429),
-więc przy blokadzie przerywamy i próbujemy przy następnym odświeżeniu."""
+"""LinkedIn – public offer list for logged-out users (jobs-guest).
+No login and no account of yours. LinkedIn quickly limits the number of requests (HTTP 429),
+so on a block we stop and try again on the next refresh."""
 from bs4 import BeautifulSoup
 
 from ..models import Offer, iso, parse_salary_text
@@ -20,8 +20,8 @@ class LinkedIn(Source):
         loc = LOCATIONS.get(loc.lower(), loc)
         out: dict[str, Offer] = {}
         start = 0
-        for _ in range(self.max_pages * 2):   # LinkedIn zwraca ~10 ofert na zapytanie
-            params = {"keywords": term, "location": loc, "start": start, "f_TPR": "r1209600"}  # ostatnie 14 dni
+        for _ in range(self.max_pages * 2):   # LinkedIn returns ~10 offers per request
+            params = {"keywords": term, "location": loc, "start": start, "f_TPR": "r1209600"}  # last 14 days
             try:
                 html = self.ctx.http.get(API, params=params).text
             except Blocked as e:

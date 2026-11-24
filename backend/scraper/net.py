@@ -1,4 +1,4 @@
-"""HTTP: jedna sesja z nagłówkami przeglądarki, ponawianiem i grzecznymi przerwami."""
+"""HTTP: one session with browser headers, retries and polite pauses."""
 from __future__ import annotations
 
 import json
@@ -22,7 +22,7 @@ BASE_HEADERS = {
 
 
 class Blocked(Exception):
-    """Strona odpowiedziała blokadą (403/429/challenge) – warto spróbować przeglądarką."""
+    """The page responded with a block (403/429/challenge) – worth trying with the browser."""
 
 
 class Http:
@@ -71,7 +71,7 @@ def looks_like_challenge(html: str) -> bool:
 
 
 def next_data(html: str) -> Optional[dict]:
-    """Wyciąga JSON z <script id="__NEXT_DATA__"> (strony Next.js)."""
+    """Extracts JSON from <script id="__NEXT_DATA__"> (Next.js pages)."""
     m = re.search(r'<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not m:
         return None

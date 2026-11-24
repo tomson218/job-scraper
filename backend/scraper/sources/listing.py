@@ -1,9 +1,9 @@
-"""Portale bez wygodnego API (solid.jobs, inhire.io): otwieramy listę ofert w przeglądarce,
-przewijamy, zbieramy linki pasujące do wzorca i filtrujemy lokalnie po Twoich frazach.
+"""Boards without a convenient API (solid.jobs, inhire.io): we open the offer list in the browser,
+scroll, collect links matching a pattern and filter locally by your phrases.
 
-Adresy i wzorzec linków są w config.json (sources.<portal>.list_urls / link_pattern),
-więc jeśli portal zmieni adresy, poprawisz to w ustawieniach bez grzebania w kodzie.
-Adres może zawierać {kw} – wtedy otwieramy go osobno dla każdej frazy."""
+URLs and the link pattern are in config.json (sources.<board>.list_urls / link_pattern),
+so if a board changes its URLs you can fix it in the settings without touching the code.
+A URL may contain {kw} – then it is opened separately for every phrase."""
 from urllib.parse import quote
 
 from ..generic import offers_from_links

@@ -1,3 +1,3 @@
 export const configKeys = {
-  all: ["config"] as const,
+	all: ['config'] as const,
 };

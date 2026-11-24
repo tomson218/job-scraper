@@ -1,29 +1,29 @@
-// Profile CV i wgrane pliki CV (PDF / DOCX / TXT) – pliki trzymane lokalnie w data/cv/<id profilu>/.
-import type { Offer } from "@/features/offers/types/offer";
+// CV profiles and uploaded CV files (PDF / DOCX / TXT) – files are kept locally in data/cv/<profile id>/.
+import type { Offer } from '@/features/offers/types/offer';
 
 export interface CvFileInfo {
-  name: string;
-  size: number;
-  /** ISO 8601 */
-  uploaded: string;
+	name: string;
+	size: number;
+	/** ISO 8601 */
+	uploaded: string;
 }
 
 export interface CvProfile {
-  id: string;
-  name: string;
-  /** stanowiska – dopasowanie po tytule oferty */
-  roles: string[];
-  skills: string[];
-  years: number;
-  /** poziom kandydata – ta sama skala co poziom oferty */
-  level: NonNullable<Offer["level"]>;
-  /** tylko do odczytu – backend dopisuje informację o wgranym pliku */
-  file?: CvFileInfo | null;
+	id: string;
+	name: string;
+	/** positions – matched against the offer title */
+	roles: string[];
+	skills: string[];
+	years: number;
+	/** candidate level – same scale as the offer level */
+	level: NonNullable<Offer['level']>;
+	/** read-only – the backend adds info about the uploaded file */
+	file?: CvFileInfo | null;
 }
 
-/** Odpowiedź po wgraniu pliku: info + umiejętności rozpoznane w treści. */
+/** Response after a file upload: info + skills recognised in its content. */
 export interface CvUploadResult {
-  file: CvFileInfo;
-  skills: CvProfile["skills"];
-  text_chars: number;
+	file: CvFileInfo;
+	skills: CvProfile['skills'];
+	text_chars: number;
 }

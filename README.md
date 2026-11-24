@@ -54,9 +54,26 @@ The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Mo
 - **Pages** – offers are split into numbered pages (1, 2, 3 …) with **50 / 100 / 150 / 300** offers per page
   (default 150); the page and its size are in the URL too.
 - **Sections (tabs)** – *Nowe* (new since you last clicked "mark as reviewed"), *Do przejrzenia* (everything except
-  rejected and hidden), *Ulubione* (starred), *Ciekawe* (interesting), *Aplikowałem* (applied), *Odrzucone* (rejected),
+  rejected and hidden), *Zdalne* (remote work possible from Poland – offers located only abroad are left out),
+  *Ulubione* (starred), *Ciekawe* (interesting), *Aplikowałem* (applied), *Rozmowa* (interview), *Odrzucone* (rejected),
   *Ukryte* (hidden), *Wszystkie* (all).
+- **Job title groups** (*Stanowiska* chips above the list, e.g. *Magazyn*, *Data / BI*) – click to see only that group,
+  **Odrzuć wszystkie z grupy** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
 - **Per offer**: ☆ favourite, 👍 interesting, **✓ applied**, ✕ reject, hide, ✎ note (e.g. when you sent your CV, a contact).
+- **Apply on the employer's site** – when the offer page links to the employer's own application form (found while
+  checking whether the offer is online), the offer gets an **Aplikuj u pracodawcy** button. Otherwise there is a
+  *szukaj u pracodawcy* search link and *dodaj link* to paste the employer's URL yourself (a pasted link is never overwritten).
+- **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N dni bez odpowiedzi** badge
+  and a counter on the *Aplikowałem* tab; buttons *Wysłałem przypomnienie* (restarts the counter, dates the note),
+  *Rozmowa* (moves to *Rozmowa*) and *Odrzucili* (moves to rejected with "odmowa" in the note).
+- **Driving distance from home** (default *Jędrzejów*, Settings → *Dojazd*) – every offer gets a 🚗 badge with
+  the road distance and driving time to its nearest workplace (district or street when the offer gives one, e.g.
+  *Grzegórzki, Kraków*), a **Dojazd: do N km** filter, **Najbliżej** sorting and a *dojazd do N km* rule condition.
+  Places are geocoded with Nominatim and routes computed with OSRM (both OpenStreetMap, public services – offer
+  locations and the home coordinates are sent there); results are cached in the database, so each place is asked once.
+  Computed automatically after every fetch or with **Policz dojazd teraz** in Settings.
+- **Keyboard shortcuts** in the list: `j` / `k` next / previous, `s` favourite, `i` interesting, `r` reject, `h` hide,
+  `a` applied, `o` open, `x` select.
 - **Apply with the best-matching CV** – every offer has an **Aplikuj** button showing which of your CVs fits it best
   (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
@@ -71,7 +88,9 @@ The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Mo
 - **Filters**: job board, phrase, level (junior/mid/senior – from the title or board data), remote, with salary,
   period, contract type (UoP / B2B / mandate / specific-task / internship) with **hide B2B-only**, voivodeship
   (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut and
-  **+ remote from all of Poland**, maximum level.
+  **+ zdalne z Polski** (off by default – a voivodeship shows only its own offers), maximum level, required experience
+  (*do N lat* / *brak informacji*), remote, hybrid, **bez zagranicznych** (hide offers located only abroad).
+  Offers in favourites whose required experience is unknown get a **? doświadczenie** badge.
   Hourly / daily / yearly salaries are converted to monthly (168 h / 21 days) – hover to see the original.
   Missing city? Add it to `data/config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
 - **Still online?** – the **Sprawdź aktualność** button (and automatically after every fetch) requests each offer's URL;
@@ -92,7 +111,19 @@ The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Mo
 - **Skip titles containing** – e.g. `senior`, `lead`, `principal`.
 - **Pages per phrase** – how many result pages to fetch (default 2). More = slower.
 - **Show the browser window** – turn on if pracuj.pl or another board shows a verification screen. A visible browser is blocked less often.
-- Also: my regions, "still online" checks, job boards, recent fetches.
+- **Automatic rules** – sort new offers for you, e.g. *B2B-only → rejected*, *remote / świętokrzyskie / małopolskie and
+  at most 2 years of experience → favourites*, *my regions → interesting*. The first matching rule wins. Conditions:
+  location (remote from Poland / voivodeships / my regions – any of them), max years of experience (when an offer does
+  not state it, it matches unless it is senior), contract type, level, words in the title / company, job title group,
+  minimum salary. **Podgląd** shows what the rules would do before saving (and can first check the pages of offers with
+  unknown experience). Rules run automatically after every fetch (after the "still online" check) and with the
+  **Zastosuj reguły** button above the list; **Cofnij reguły** undoes the last run. Rules only touch offers you have not
+  touched yourself (status *new*, not starred, not changed by a rule before).
+- **Blacklists** – job titles (e.g. `magazynier`), companies and phrases in the offer text (e.g. `prawo jazdy kat. C`,
+  checked when the offer page is read) → hidden. They run before the rules.
+- **Job title groups** – one per line, `Name: pattern | pattern`; a pattern matches the beginning of a word in the
+  title, ignoring case and Polish characters (`magazyn` matches "Magazynier").
+- Also: my regions, follow-up days, "still online" checks, job boards, recent fetches.
 
 **Moje CV** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
 

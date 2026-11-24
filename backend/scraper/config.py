@@ -1,4 +1,4 @@
-"""Wczytywanie i zapisywanie konfiguracji (data/config.json – razem z bazą i plikami CV)."""
+"""Loading and saving the configuration (data/config.json – together with the database and CV files)."""
 import copy
 import json
 import os
@@ -6,16 +6,16 @@ import threading
 from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent      # backend/
-ROOT = BACKEND_DIR.parent                                   # główny folder projektu
+ROOT = BACKEND_DIR.parent                                   # project root folder
 DEFAULT_PATH = BACKEND_DIR / "config.default.json"
-# Wszystkie dane użytkownika są w jednym folderze (domyślnie data/): baza, config.json, pliki CV.
-# Zmienne środowiskowe pozwalają wskazać inny folder (np. /data w Dockerze).
+# All user data lives in one folder (data/ by default): database, config.json, CV files.
+# Environment variables can point to another folder (e.g. /data in Docker).
 DATA_DIR = Path(os.environ.get("JOBS_DATA_DIR") or ROOT / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 USER_PATH = Path(os.environ.get("JOBS_CONFIG_PATH") or DATA_DIR / "config.json")
-#: config.json sprzed v3 leżał w głównym folderze projektu – przenoszony automatycznie przy odczycie
+#: config.json before v3 lived in the project root – moved automatically on read
 LEGACY_USER_PATH = ROOT / "config.json"
-#: kontener nie ma ekranu – przeglądarka zawsze bez okna, niezależnie od ustawienia „headless”
+#: a container has no screen – the browser is always windowless, regardless of the "headless" setting
 FORCE_HEADLESS = os.environ.get("JOBS_FORCE_HEADLESS", "").lower() in ("1", "true", "yes")
 
 _lock = threading.Lock()
@@ -32,7 +32,7 @@ def _merge(base: dict, override: dict) -> dict:
 
 
 def _move_legacy_config() -> None:
-    """config.json z głównego folderu -> data/config.json (tylko gdy nowego jeszcze nie ma)."""
+    """config.json from the root folder -> data/config.json (only when the new one does not exist yet)."""
     if USER_PATH.exists() or not LEGACY_USER_PATH.exists() or LEGACY_USER_PATH.resolve() == USER_PATH.resolve():
         return
     try:
@@ -54,14 +54,14 @@ def load() -> dict:
             if _migrate_user(user, default):
                 USER_PATH.write_text(json.dumps(user, ensure_ascii=False, indent=2), encoding="utf-8")
             return _merge(default, user)
-        # świeża instalacja: domyślny config jest już aktualny, więc migracje oznaczamy jako wykonane –
-        # inaczej po pierwszym zapisie migracja dopisałaby z powrotem frazy usunięte przez użytkownika
+        # fresh install: the default config is already current, so migrations are marked as done –
+        # otherwise, after the first save, a migration would add back phrases the user removed
         default["_migrations"] = sorted(MIGRATIONS)
         return default
 
 
-# Jednorazowe poprawki zapisanego config.json (lista fraz w config.json zastępuje domyślną,
-# więc nowe frazy trzeba do niej dopisać – Twoje własne frazy zostają nietknięte).
+# One-off fixes of the saved config.json (the phrase list in config.json replaces the default one,
+# so new phrases have to be appended to it – your own phrases stay untouched).
 DATA_KEYWORDS = [
     "Data Engineer|Data Engineering|Inżynier danych|Big Data Engineer",
     "Data Analyst|Analityk danych|Data Analytics",
@@ -75,7 +75,7 @@ DATA_KEYWORDS = [
 ]
 
 
-#: wszystkie znane migracje config.json (nazwy z _migrate_user)
+#: all known config.json migrations (names from _migrate_user)
 MIGRATIONS = {"2026-11-data-keywords"}
 
 
@@ -93,7 +93,7 @@ def _migrate_user(user: dict, default: dict) -> bool:
 
 
 def merge_keywords(current: list[str], additions: list[str]) -> list[str]:
-    """Dopisuje nowe frazy; jeśli fraza o tej samej etykiecie już jest, łączy warianty."""
+    """Appends new phrases; if a phrase with the same label already exists, merges the variants."""
     out = list(current)
     labels = {keyword_label(e).lower(): i for i, e in enumerate(out)}
     for entry in additions:
@@ -105,7 +105,7 @@ def merge_keywords(current: list[str], additions: list[str]) -> list[str]:
             if extra:
                 out[i] = "|".join(have + extra)
         else:
-            # nie dubluj, jeśli któryś wariant już występuje jako osobna fraza
+            # do not duplicate if any variant already exists as a separate phrase
             all_variants = {v.lower() for e in out for v in keyword_variants(e)}
             if keyword_label(entry).lower() in all_variants:
                 continue

@@ -1,48 +1,61 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ago, lines, splitList } from "@/shared/lib/format";
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ago, lines, splitList } from '@/shared/lib/format';
 
-describe("ago", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-11-11T12:00:00Z"));
-  });
-  afterEach(() => vi.useRealTimers());
+describe('ago', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-11-11T12:00:00Z'));
+	});
+	afterEach(() => vi.useRealTimers());
 
-  it.each([
-    ["2026-11-11T11:59:50Z", "1 min temu"],
-    ["2026-11-11T11:30:00Z", "30 min temu"],
-    ["2026-11-11T09:00:00Z", "3 godz. temu"],
-    ["2026-11-10T12:00:00Z", "wczoraj"],
-    ["2026-11-06T12:00:00Z", "5 dni temu"],
-  ])("%s -> %s", (iso, expected) => {
-    expect(ago(iso)).toBe(expected);
-  });
+	it.each([
+		['2026-11-11T11:59:50Z', '1 min temu'],
+		['2026-11-11T11:30:00Z', '30 min temu'],
+		['2026-11-11T09:00:00Z', '3 godz. temu'],
+		['2026-11-10T12:00:00Z', 'wczoraj'],
+		['2026-11-06T12:00:00Z', '5 dni temu'],
+	])('%s -> %s', (iso, expected) => {
+		const result = ago(iso);
 
-  it("starsze niż miesiąc -> data", () => {
-    expect(ago("2026-09-01T12:00:00Z")).toBe(new Date("2026-09-01T12:00:00Z").toLocaleDateString("pl-PL"));
-  });
+		expect(result).toBe(expected);
+	});
 
-  it("puste / niepoprawne -> pusty tekst", () => {
-    expect(ago("")).toBe("");
-    expect(ago(null)).toBe("");
-    expect(ago("nie-data")).toBe("");
-  });
+	it('older than a month -> a date', () => {
+		const result = ago('2026-09-01T12:00:00Z');
+		const expected = new Date('2026-09-01T12:00:00Z').toLocaleDateString('pl-PL');
+
+		expect(result).toBe(expected);
+	});
+
+	it('empty / invalid -> empty text', () => {
+		const result = [ago(''), ago(null), ago('nie-data')];
+		const expected = ['', '', ''];
+
+		expect(result).toEqual(expected);
+	});
 });
 
-describe("lines", () => {
-  it("dzieli po liniach, przycina, pomija puste", () => {
-    expect(lines(" SQL \n\n Python|Py \n")).toEqual(["SQL", "Python|Py"]);
-  });
-  it("opcjonalnie także po przecinkach", () => {
-    expect(lines("SQL, Python\nExcel", true)).toEqual(["SQL", "Python", "Excel"]);
-    expect(lines("SQL, Python", false)).toEqual(["SQL, Python"]);
-  });
+describe('lines', () => {
+	it('splits by lines, trims, skips empty ones', () => {
+		const result = lines(' SQL \n\n Python|Py \n');
+		const expected = ['SQL', 'Python|Py'];
+
+		expect(result).toEqual(expected);
+	});
+
+	it('optionally also by commas', () => {
+		const result = { withCommas: lines('SQL, Python\nExcel', true), withoutCommas: lines('SQL, Python', false) };
+		const expected = { withCommas: ['SQL', 'Python', 'Excel'], withoutCommas: ['SQL, Python'] };
+
+		expect(result).toEqual(expected);
+	});
 });
 
-describe("splitList", () => {
-  it("lista z backendu 'a, b' -> tablica", () => {
-    expect(splitList("SQL, Python")).toEqual(["SQL", "Python"]);
-    expect(splitList("")).toEqual([]);
-    expect(splitList(null)).toEqual([]);
-  });
+describe('splitList', () => {
+	it("backend list 'a, b' -> array", () => {
+		const result = [splitList('SQL, Python'), splitList(''), splitList(null)];
+		const expected = [['SQL', 'Python'], [], []];
+
+		expect(result).toEqual(expected);
+	});
 });

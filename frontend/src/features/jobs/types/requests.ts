@@ -1,21 +1,21 @@
-// Zapytania i odpowiedzi API zadań w tle + obsługa ich końca w UI.
-import type { JobStatus } from "@/features/jobs/types/jobStatus";
-import type { SourceInfo } from "@/features/meta/types/meta";
+// Requests and responses of the background job API + handling their end in the UI.
+import type { JobStatus } from '@/features/jobs/types/jobStatus';
+import type { SourceInfo } from '@/features/meta/types/meta';
 
-/** Body POST /api/scrape – opcjonalnie tylko wybrane portale. */
+/** Body POST /api/scrape – optionally only the selected job boards. */
 export interface StartScrapeBody {
-  only?: SourceInfo["key"][];
+	only?: SourceInfo['key'][];
 }
 
-/** Odpowiedź POST /api/scrape/stop. */
+/** Response of POST /api/scrape/stop. */
 export interface StopJobResult {
-  stopping: boolean;
+	stopping: boolean;
 }
 
-/** Reakcje na zadanie w tle (useJobFinished). */
+/** Reactions to a background job (useJobFinished). */
 export interface JobFinishedHandlers {
-  /** przy każdym odczycie trwającego zadania */
-  onStart?: () => void;
-  /** raz – gdy zadanie się zakończy; `job` to końcowy status (statystyki, liczba nowych ofert) */
-  onFinish: (job: JobStatus) => void;
+	/** on every read of a running job */
+	onStart?: () => void;
+	/** once – when the job finishes; `job` is the final status (stats, number of new offers) */
+	onFinish: (job: JobStatus) => void;
 }

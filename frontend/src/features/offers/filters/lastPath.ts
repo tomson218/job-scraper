@@ -1,29 +1,29 @@
-// Ostatnio oglądany widok listy (z filtrami) – link „Oferty” w menu i powrót po pobraniu wracają tutaj.
-import type { Tab } from "@/features/offers/types";
+// The last viewed list view (with filters) – the "Oferty" menu link and the return after scraping come back here.
+import type { Tab } from '@/features/offers/types/status';
 
-const KEY = "jobs.lastOffersPath";
-const DEFAULT = "/offers/active";
+const KEY = 'jobs.lastOffersPath';
+const DEFAULT = '/offers/active';
 
 export function rememberOffersPath(path: string) {
-  try {
-    sessionStorage.setItem(KEY, path);
-  } catch {
-    /* tryb prywatny itp. */
-  }
+	try {
+		sessionStorage.setItem(KEY, path);
+	} catch {
+		/* private mode etc. */
+	}
 }
 
 export function lastOffersPath(): string {
-  try {
-    return sessionStorage.getItem(KEY) ?? DEFAULT;
-  } catch {
-    return DEFAULT;
-  }
+	try {
+		return sessionStorage.getItem(KEY) ?? DEFAULT;
+	} catch {
+		return DEFAULT;
+	}
 }
 
-/** Ten sam widok (filtry), ale inna zakładka i pierwsza strona – np. „Nowe” po pobraniu ofert. */
+/** The same view (filters) but another tab and the first page – e.g. "Nowe" after scraping offers. */
 export function lastOffersPathFor(tab: Tab): string {
-  const url = new URL(lastOffersPath(), "http://x");
-  url.searchParams.delete("page");
-  const qs = url.searchParams.toString();
-  return `/offers/${tab}${qs ? `?${qs}` : ""}`;
+	const url = new URL(lastOffersPath(), 'http://x');
+	url.searchParams.delete('page');
+	const qs = url.searchParams.toString();
+	return `/offers/${tab}${qs ? `?${qs}` : ''}`;
 }

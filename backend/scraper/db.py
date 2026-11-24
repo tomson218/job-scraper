@@ -1,4 +1,4 @@
-"""Baza SQLite: oferty, statusy, notatki, historia uruchomień, aktualność ofert."""
+"""SQLite database: offers, statuses, notes, run history, offer liveness."""
 from __future__ import annotations
 
 import hashlib
@@ -15,13 +15,13 @@ from .models import Offer, canonical_url, detect_contracts, pack, unpack, CONTRA
 from . import geo, models
 
 DB_PATH = DATA_DIR / "offers.db"
-#: WAL (domyślnie) jest najszybszy, ale wymaga pamięci współdzielonej (plik -shm). W Dockerze baza leży
-#: w folderze podmontowanym z Windows – tam bezpieczniejszy jest DELETE (ustawiany w docker-compose.yml).
+#: WAL (default) is the fastest but needs shared memory (the -shm file). In Docker the database lives
+#: in a folder mounted from Windows – DELETE is safer there (set in docker-compose.yml).
 JOURNAL_MODE = {"wal": "WAL", "delete": "DELETE", "truncate": "TRUNCATE"}.get(
     os.environ.get("JOBS_SQLITE_JOURNAL", "wal").lower(), "WAL")
-LEGACY_DB_NAME = "oferty.db"  # nazwa bazy przed v3 – przenoszona automatycznie przy starcie
+LEGACY_DB_NAME = "oferty.db"  # database name before v3 – moved automatically on start
 _lock = threading.Lock()
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS offers (
     dup_key TEXT,
     first_seen TEXT NOT NULL,
     last_seen TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'new',      -- new / interesting / applied / rejected / hidden
+    status TEXT NOT NULL DEFAULT 'new',      -- new / interesting / applied / interview / rejected / hidden
     starred INTEGER NOT NULL DEFAULT 0,
     note TEXT DEFAULT '',
     status_changed TEXT
@@ -58,26 +58,54 @@ CREATE TABLE IF NOT EXISTS runs (
 );
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+
+-- co zmieniły reguły automatyczne (do „Cofnij ostatnie zastosowanie reguł”)
+CREATE TABLE IF NOT EXISTS rule_log (
+    batch INTEGER NOT NULL,
+    uid TEXT NOT NULL,
+    rule TEXT,
+    prev_status TEXT, prev_starred INTEGER, prev_rule TEXT,
+    new_status TEXT, new_starred INTEGER,
+    ts TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_rule_log_batch ON rule_log(batch);
+
+-- dojazd: współrzędne miejsc (Nominatim) i trasy z domu (OSRM) – żeby nie pytać dwa razy o to samo
+CREATE TABLE IF NOT EXISTS geocache (query TEXT PRIMARY KEY, lat REAL, lon REAL, found INTEGER, ts TEXT);
+CREATE TABLE IF NOT EXISTS routecache (key TEXT PRIMARY KEY, km REAL, minutes REAL, ts TEXT);
 """
 
-# kolumny dodane w wersji 2 (ALTER TABLE dla istniejących baz)
+# columns added in version 2 (ALTER TABLE for existing databases)
 NEW_COLUMNS = {
     "contract": "TEXT DEFAULT ''",        # ',uop,b2b,'
     "voivodeship": "TEXT DEFAULT ''",     # ',malopolskie,slaskie,'
-    "dup_of": "TEXT",                     # uid oferty-"matki", jeśli to wariant tej samej oferty (inna kolejność miast)
-    "alive": "TEXT",                      # ok / dead / unknown / NULL = nie sprawdzano
+    "dup_of": "TEXT",                     # uid of the "parent" offer if this is a variant of the same offer (different city order)
+    "alive": "TEXT",                      # ok / dead / unknown / NULL = not checked
     "alive_checked": "TEXT",
     "alive_note": "TEXT",
-    "req_years": "REAL",                  # wymagane lata doświadczenia (ze strony oferty)
-    "page_skills": "TEXT",                # technologie znalezione w treści oferty
-    "applied_cv": "TEXT",                 # id profilu CV, z którym aplikowano (przycisk „Aplikuj z CV”)
+    "req_years": "REAL",                  # required years of experience (from the offer page)
+    "page_skills": "TEXT",                # technologies found in the offer content
+    "applied_cv": "TEXT",                 # id of the CV profile used to apply (the "Aplikuj z CV" button)
+    # version 3
+    "work_mode": "TEXT DEFAULT ''",       # remote / hybrid / office / ''
+    "abroad": "INTEGER DEFAULT 0",        # 1 = location abroad only (e.g. 'Zdalnie, Lisbon')
+    "company_url": "TEXT DEFAULT ''",     # offer / application on the employer's site
+    "content_flags": "TEXT DEFAULT ''",   # excluding phrases found in the offer content (during the liveness check)
+    "rule_applied": "TEXT",               # id of the rule that changed the offer (NULL = untouched by rules)
+    "followup_at": "TEXT",                # when a reminder (follow-up) was sent after applying
+    "travel_km": "REAL",                  # car commute from home to the nearest workplace from the offer
+    "travel_min": "REAL",
+    "travel_place": "TEXT",               # destination of the computation (e.g. 'Wola, Warszawa')
+    "travel_origin": "TEXT",              # home coordinates used for the computation (home changed = compute again)
+    "travel_checked": "TEXT",
 }
 
 UPDATABLE = ("title", "company", "location", "remote", "salary_min", "salary_max", "salary_currency",
              "salary_period", "salary_text", "salary_month_min", "salary_month_max", "level",
-             "published_at", "tags", "url", "dup_key", "contract", "voivodeship")
+             "published_at", "tags", "url", "dup_key", "contract", "voivodeship", "work_mode", "abroad",
+             "company_url")
 
-#: ile dni po ostatnim pojawieniu się oferta "matka" jeszcze łapie nowe warianty
+#: how many days after its last sighting a "parent" offer still picks up new variants
 VARIANT_WINDOW_DAYS = 14
 
 
@@ -89,15 +117,27 @@ def _ago(days: float) -> str:
     return (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
 
 
+def _pnorm(s) -> str:
+    """Lower case without Polish characters, padded with spaces – for "contains word" comparisons in SQL and Python."""
+    return f" {geo.norm(s or '')} "
+
+
+def text_has(text: str, needle: str) -> bool:
+    """Whether `text` contains the phrase `needle` (case- and diacritics-insensitive; matched from the start of a word)."""
+    n = geo.norm(needle)
+    return bool(n) and f" {n}" in _pnorm(text)
+
+
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    """`with connect() as con:` – commit (albo rollback przy wyjątku) i zawsze zamknięcie połączenia.
+    """`with connect() as con:` – commit (or rollback on exception) and always close the connection.
 
-    Samo `with sqlite3.connect(...)` tylko commituje – połączenie zostawało otwarte do czasu GC.
+    A bare `with sqlite3.connect(...)` only commits – the connection stayed open until GC.
     """
     con = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
     try:
         con.row_factory = sqlite3.Row
+        con.create_function("pnorm", 1, _pnorm, deterministic=True)
         con.execute(f"PRAGMA journal_mode={JOURNAL_MODE}")
         with con:
             yield con
@@ -106,7 +146,7 @@ def connect() -> Iterator[sqlite3.Connection]:
 
 
 def _rename_legacy_db() -> None:
-    """data/oferty.db (+ -wal, -shm) -> data/offers.db, jeśli nowej bazy jeszcze nie ma."""
+    """data/oferty.db (+ -wal, -shm) -> data/offers.db, if the new database does not exist yet."""
     global DB_PATH
     legacy = DB_PATH.with_name(LEGACY_DB_NAME)
     if DB_PATH.exists() or not legacy.exists():
@@ -118,7 +158,7 @@ def _rename_legacy_db() -> None:
             if src.exists():
                 src.rename(DB_PATH.with_name(DB_PATH.name + suffix))
                 moved.append(suffix)
-    except OSError as e:  # np. stara baza otwarta w innym programie – zostajemy przy starej nazwie
+    except OSError as e:  # e.g. old database open in another program – keep the old name
         for suffix in moved:
             DB_PATH.with_name(DB_PATH.name + suffix).rename(legacy.with_name(legacy.name + suffix))
         print(f"Could not rename {legacy.name} to {DB_PATH.name} ({e}); using the old file name.", flush=True)
@@ -137,25 +177,28 @@ def init() -> None:
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_srcdup ON offers(source, dup_key)")
         r = con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         version = json.loads(r["value"]) if r else 1
-        if version < SCHEMA_VERSION:
+        if version < 2:
             _migrate_v2(con)
+        if version < 3:
+            _migrate_v3(con)
+        if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
 
 
-# ----------------------------------------------------------------- migracja istniejących danych
+# ----------------------------------------------------------------- migrating existing data
 def _uid(source: str, url: str) -> str:
     return hashlib.sha1(f"{source}|{canonical_url(url)}".encode()).hexdigest()[:16]
 
 
 def _activity(r) -> tuple:
-    """Która kopia oferty jest "ważniejsza" (tę zostawiamy jako główną)."""
-    st = {"applied": 5, "interesting": 4, "rejected": 2, "hidden": 1}.get(r["status"], 0)
+    """Which copy of an offer is "more important" (that one stays as the main one)."""
+    st = {"interview": 6, "applied": 5, "interesting": 4, "rejected": 2, "hidden": 1}.get(r["status"], 0)
     return (-(st + 3 * (r["starred"] or 0) + 2 * bool(r["note"])), r["first_seen"] or "")
 
 
 def _migrate_v2(con: sqlite3.Connection) -> None:
-    # 1) OLX: ujednolicone adresy (wcześniej ten sam anons wracał jako "nowy")
+    # 1) OLX: normalised URLs (previously the same ad came back as "new")
     olx = con.execute("SELECT * FROM offers WHERE source='olx'").fetchall()
     for r in olx:
         new_url = canonical_url(r["url"])
@@ -165,14 +208,14 @@ def _migrate_v2(con: sqlite3.Connection) -> None:
         other = con.execute("SELECT * FROM offers WHERE uid=?", (new_uid,)).fetchone()
         if other is None:
             con.execute("UPDATE offers SET uid=?, url=? WHERE uid=?", (new_uid, new_url, r["uid"]))
-        else:  # dwie kopie tego samego anonsu – zostawiamy tę z Twoim statusem / notatką
+        else:  # two copies of the same ad – keep the one with your status / note
             keep, drop = sorted([r, other], key=_activity)
             con.execute("DELETE FROM offers WHERE uid=?", (drop["uid"],))
             if keep["uid"] != new_uid:
                 con.execute("UPDATE offers SET uid=?, url=?, first_seen=MIN(first_seen, ?) WHERE uid=?",
                             (new_uid, new_url, drop["first_seen"], keep["uid"]))
 
-    # 2) umowa, województwo, poprawka lokalizacji z solid.jobs / inhire
+    # 2) contract, voivodeship, location fix from solid.jobs / inhire
     for r in con.execute("SELECT uid, source, title, location, tags, salary_text FROM offers").fetchall():
         loc, tags = r["location"] or "", r["tags"] or ""
         if r["source"] in ("solidjobs", "inhire") and loc and not geo.looks_like_location(loc, models.EXTRA_CITIES):
@@ -182,7 +225,7 @@ def _migrate_v2(con: sqlite3.Connection) -> None:
         con.execute("UPDATE offers SET location=?, tags=?, contract=?, voivodeship=? WHERE uid=?",
                     (loc, tags, pack(contracts), pack(geo.voivodeships(loc, models.EXTRA_CITIES)), r["uid"]))
 
-    # 3) warianty tej samej oferty na jednym portalu (np. justjoin: osobny wpis dla każdego miasta)
+    # 3) variants of the same offer on one board (e.g. justjoin: a separate entry for every city)
     groups = con.execute("SELECT source, dup_key FROM offers WHERE COALESCE(dup_key,'')!='' AND dup_of IS NULL "
                          "GROUP BY source, dup_key HAVING COUNT(*) > 1").fetchall()
     for g in groups:
@@ -198,8 +241,17 @@ def _migrate_v2(con: sqlite3.Connection) -> None:
         con.executemany("UPDATE offers SET dup_of=? WHERE uid=?", [(main["uid"], r["uid"]) for r in rest])
 
 
+def _migrate_v3(con: sqlite3.Connection) -> None:
+    """Work mode (remote / hybrid / office) and "abroad only" for existing offers."""
+    for r in con.execute("SELECT uid, title, location, remote FROM offers").fetchall():
+        loc = r["location"] or ""
+        con.execute("UPDATE offers SET work_mode=?, abroad=? WHERE uid=?",
+                    (models.detect_work_mode(bool(r["remote"]), f"{r['title']} {loc}"),
+                     int(geo.is_abroad(loc, models.EXTRA_CITIES)), r["uid"]))
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
-    """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (bez powtórzeń)."""
+    """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []
     seen = set()
     for loc in locs:
@@ -212,11 +264,11 @@ def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     return ", ".join(parts)[:limit]
 
 
-# ----------------------------------------------------------------- zapis
+# ----------------------------------------------------------------- saving
 def upsert(offers: Iterable[Offer]) -> int:
-    """Zapisuje oferty. Zwraca liczbę NOWYCH ofert. Statusów i notatek nie nadpisuje.
-    Kolejne warianty tej samej oferty (ten sam portal, tytuł i firma – np. inne miasto)
-    zapisuje jako "dup_of" oferty głównej i dopisuje jej lokalizacje."""
+    """Saves offers. Returns the number of NEW offers. Does not overwrite statuses and notes.
+    Further variants of the same offer (same board, title and company – e.g. another city)
+    are saved as "dup_of" the main offer and their locations are appended to it."""
     new = 0
     ts = now()
     window = _ago(VARIANT_WINDOW_DAYS)
@@ -257,8 +309,9 @@ def _absorb(con, main_uid: str, row: dict, ts: str) -> None:
     loc = merge_locations([m["location"], row["location"]])
     kws = sorted({*filter(None, (m["keywords"] or "").split(", ")), *filter(None, row["keywords"].split(", "))})
     contracts = sorted({*unpack(m["contract"]), *unpack(row["contract"])}, key=CONTRACT_ORDER.index)
-    con.execute("UPDATE offers SET location=?, voivodeship=?, keywords=?, contract=?, last_seen=? WHERE uid=?",
-                (loc, pack(geo.voivodeships(loc, models.EXTRA_CITIES)), ", ".join(kws), pack(contracts), ts, main_uid))
+    con.execute("UPDATE offers SET location=?, voivodeship=?, abroad=?, keywords=?, contract=?, last_seen=? WHERE uid=?",
+                (loc, pack(geo.voivodeships(loc, models.EXTRA_CITIES)), int(geo.is_abroad(loc, models.EXTRA_CITIES)),
+                 ", ".join(kws), pack(contracts), ts, main_uid))
 
 
 def get_meta(key: str, default=None):
@@ -286,12 +339,20 @@ def last_runs(n: int = 10) -> list[dict]:
         return [{**dict(r), "stats": json.loads(r["stats"] or "{}")} for r in rows]
 
 
+def get_offer(uid: str) -> dict | None:
+    with connect() as con:
+        r = con.execute("SELECT * FROM offers WHERE uid=?", (uid,)).fetchone()
+        return dict(r) if r else None
+
+
 def update_offer(uid: str, **fields) -> bool:
-    allowed = {k: v for k, v in fields.items() if k in ("status", "starred", "note", "applied_cv")}
+    allowed = {k: v for k, v in fields.items()
+               if k in ("status", "starred", "note", "applied_cv", "company_url", "followup_at")}
     if not allowed:
         return False
     if "status" in allowed:
         allowed["status_changed"] = now()
+        allowed.setdefault("followup_at", None)   # new status = follow-up counter restarts
     sets = ", ".join(f"{k}=?" for k in allowed)
     with _lock, connect() as con:
         cur = con.execute(f"UPDATE offers SET {sets} WHERE uid=?", (*allowed.values(), uid))
@@ -315,7 +376,7 @@ def update_many(uids: list[str], **fields) -> int:
     return n
 
 
-# ----------------------------------------------------------------- aktualność
+# ----------------------------------------------------------------- liveness
 def offers_to_check(hours: float, limit: int, uids: list[str] | None = None) -> list[dict]:
     with connect() as con:
         if uids:
@@ -331,14 +392,41 @@ def offers_to_check(hours: float, limit: int, uids: list[str] | None = None) -> 
         return [dict(r) for r in rows]
 
 
-def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None) -> None:
+def offers_for_travel(origin: str, limit: int, uids: list[str] | None = None) -> list[dict]:
+    """Offers to compute the commute for: with a location, not abroad-only, not yet computed from this home."""
+    with connect() as con:
+        if uids:
+            ph = ",".join("?" * len(uids))
+            rows = con.execute(f"SELECT uid, location FROM offers WHERE uid IN ({ph})", uids).fetchall()
+        else:
+            rows = con.execute(
+                "SELECT uid, location FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
+                "AND COALESCE(location,'') != '' AND COALESCE(abroad,0)=0 AND COALESCE(travel_origin,'') != ? "
+                "ORDER BY starred DESC, first_seen DESC LIMIT ?", (origin, limit)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def save_travel(uid: str, origin: str, km: float | None, minutes: float | None, place: str) -> None:
+    with _lock, connect() as con:
+        con.execute("UPDATE offers SET travel_km=?, travel_min=?, travel_place=?, travel_origin=?, travel_checked=? "
+                    "WHERE uid=?", (km, minutes, place, origin, now(), uid))
+
+
+def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None,
+               content_flags: list[str] | None = None, company_url: str = "") -> None:
+    """Liveness check result. content_flags=None -> content not read (the previous value stays)."""
     with _lock, connect() as con:
         con.execute("UPDATE offers SET alive=?, alive_note=?, alive_checked=?, "
-                    "req_years=COALESCE(?, req_years), page_skills=COALESCE(NULLIF(?, ''), page_skills) WHERE uid=?",
-                    (state, note, now(), req_years, ", ".join(page_skills or []), uid))
+                    "req_years=COALESCE(?, req_years), page_skills=COALESCE(NULLIF(?, ''), page_skills), "
+                    "content_flags=COALESCE(?, content_flags), "
+                    "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END WHERE uid=?",
+                    (state, note, now(), req_years, ", ".join(page_skills or []),
+                     None if content_flags is None else ", ".join(content_flags), company_url or "", uid))
 
 
-# ----------------------------------------------------------------- odczyt
+# ----------------------------------------------------------------- reading
+#: "remote from Poland": remote work is possible and the location is not abroad-only
+REMOTE_PL = "(remote=1 AND COALESCE(abroad,0)=0)"
 LEVEL_RANK = {"junior": 1, "mid": 2, "senior": 3}
 
 
@@ -348,10 +436,14 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
                  contracts: list[str] | None = None, hide_b2b_only: bool = False,
                  voivodeships: list[str] | None = None, with_remote: bool = False,
                  max_level: int = 0, level_unknown: bool = True, hide_dead: bool = False,
+                 hybrid: bool = False, no_abroad: bool = False, exp: str = "", group: list[str] | None = None,
+                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0,
                  limit: int = 300, offset: int = 0) -> tuple[list[dict], int]:
     where, args = ["dup_of IS NULL"], []
     if status == "active":
         where.append("status NOT IN ('rejected','hidden')")
+    elif status == "remote":
+        where.append(f"status NOT IN ('rejected','hidden') AND {REMOTE_PL}")
     elif status == "starred":
         where.append("starred=1")
     elif status == "fresh":
@@ -377,8 +469,28 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
         args += ok
     elif not level_unknown:
         where.append("COALESCE(level,'') != ''")
-    if remote:
+    if remote and hybrid:
+        where.append("(remote=1 OR work_mode='hybrid')")
+    elif remote:
         where.append("remote=1")
+    elif hybrid:
+        where.append("work_mode='hybrid'")
+    if no_abroad:
+        where.append("COALESCE(abroad,0)=0")
+    if exp == "unknown":
+        where.append("req_years IS NULL")
+    elif exp.isdigit():
+        where.append("req_years <= ?")
+        args.append(int(exp))
+    if group is not None:   # job group: the title contains any of the patterns (empty list = nothing)
+        where.append("(" + (" OR ".join("pnorm(title) LIKE ?" for _ in group) or "0") + ")")
+        args += [f"% {geo.norm(g)}%" for g in group]
+    if max_km:
+        where.append("travel_km <= ?")
+        args.append(max_km)
+    if followup_only:
+        where.append("status='applied' AND COALESCE(followup_at, status_changed, first_seen) < ?")
+        args.append(_ago(followup_days))
     if salary_only:
         where.append("salary_min IS NOT NULL")
     if keyword:
@@ -404,7 +516,7 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
             parts.append("voivodeship LIKE ?")
             args.append(f"%,{v},%")
         if with_remote:
-            parts.append("remote=1")
+            parts.append(REMOTE_PL)
         where.append("(" + " OR ".join(parts) + ")")
     if hide_dead:
         where.append("COALESCE(alive,'') != 'dead'")
@@ -413,6 +525,7 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
         "seen": "first_seen DESC",
         "salary": "COALESCE(salary_month_max, salary_month_min, 0) DESC",
         "company": "company COLLATE NOCASE ASC",
+        "distance": "travel_km IS NULL, travel_km ASC",
     }.get(sort, "COALESCE(NULLIF(published_at,''), first_seen) DESC")
     sql_where = ("WHERE " + " AND ".join(where)) if where else ""
     with connect() as con:
@@ -425,7 +538,7 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
 
 
 def _attach_related(con, offers: list[dict]) -> None:
-    # gdzie jeszcze jest ta sama oferta (inne portale) + ile wariantów zwinięto
+    # where else the same offer is listed (other boards) + how many variants were collapsed
     keys = list({o["dup_key"] for o in offers if o["dup_key"]})
     dups: dict[str, list] = {}
     for i in range(0, len(keys), 500):
@@ -450,6 +563,13 @@ def _attach_related(con, offers: list[dict]) -> None:
         o["variants"] = variants.get(o["uid"], 0)
 
 
+def followup_count(days: int) -> int:
+    """How many "Aplikowałem" offers have waited longer than `days` days without a reply / reminder."""
+    with connect() as con:
+        return con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND status='applied' "
+                           "AND COALESCE(followup_at, status_changed, first_seen) < ?", (_ago(days),)).fetchone()[0]
+
+
 def stats() -> dict:
     with connect() as con:
         by_status = {r[0]: r[1] for r in con.execute("SELECT status, COUNT(*) FROM offers WHERE dup_of IS NULL GROUP BY status")}
@@ -460,9 +580,11 @@ def stats() -> dict:
         dead = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND alive='dead' "
                            "AND status NOT IN ('rejected','hidden')").fetchone()[0]
         variants = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NOT NULL").fetchone()[0]
+        remote = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
+                             f"AND {REMOTE_PL}").fetchone()[0]
         by_voi: dict[str, int] = {}
         for (v,) in con.execute("SELECT voivodeship FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden')"):
             for x in unpack(v):
                 by_voi[x] = by_voi.get(x, 0) + 1
     return {"by_status": by_status, "by_source": by_source, "starred": starred, "total": total,
-            "dead": dead, "variants": variants, "by_voivodeship": by_voi}
+            "dead": dead, "variants": variants, "by_voivodeship": by_voi, "remote": remote}

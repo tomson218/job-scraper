@@ -1,27 +1,46 @@
-// Metadane panelu (GET /api/meta): słowniki do filtrów, profile CV, statystyki, historia pobrań.
-import type { CvProfile } from "@/features/cv/types/cvProfile";
-import type { Run, Stats } from "@/features/meta/types/stats";
-import type { SourceConfig } from "@/features/settings/types/config";
+// Panel metadata (GET /api/meta): filter dictionaries, CV profiles, stats, scrape history.
+import type { CvProfile } from '@/features/cv/types/cvProfile';
+import type { Run, Stats } from '@/features/meta/types/stats';
+import type { SourceConfig } from '@/features/settings/types/config';
 
-export interface SourceInfo extends Pick<SourceConfig, "enabled"> {
-  key: string;
-  name: NonNullable<SourceConfig["name"]>;
+export interface SourceInfo extends Pick<SourceConfig, 'enabled'> {
+	key: string;
+	name: NonNullable<SourceConfig['name']>;
 }
 
-/** Pary [klucz, etykieta] – lista zachowuje kolejność z backendu. */
+/** [key, label] pairs – the list keeps the backend order. */
 export type LabeledKey = [key: string, label: string];
 
-/** Skrócony profil CV (do filtrów i plakietek) – `file` zawsze obecny (null = brak pliku). */
-export type CvProfileSummary = Required<Pick<CvProfile, "id" | "name" | "file">>;
+/** Short CV profile (for filters and badges) – `file` is always present (null = no file). */
+export type CvProfileSummary = Required<Pick<CvProfile, 'id' | 'name' | 'file'>>;
+
+/** Position group (tabs above the list) with the number of active offers. */
+export interface TitleGroupCount {
+	name: string;
+	patterns: string[];
+	count: number;
+}
+
+/** Last rules application (for "Cofnij"). */
+export interface RulesBatch {
+	batch: number;
+	ts: string;
+	count: number;
+}
 
 export interface Meta {
-  sources: SourceInfo[];
-  keywords: string[];
-  voivodeships: LabeledKey[];
-  my_voivodeships: string[];
-  contracts: LabeledKey[];
-  cv_profiles: CvProfileSummary[];
-  stats: Stats;
-  last_seen_at: string;
-  runs: Run[];
+	sources: SourceInfo[];
+	keywords: string[];
+	voivodeships: LabeledKey[];
+	my_voivodeships: string[];
+	contracts: LabeledKey[];
+	cv_profiles: CvProfileSummary[];
+	stats: Stats;
+	last_seen_at: string;
+	runs: Run[];
+	title_groups: TitleGroupCount[];
+	followup_days: number;
+	last_rules: RulesBatch | null;
+	/** where the driving distance is computed from (Ustawienia → Dojazd), e.g. "Jędrzejów" */
+	home: string;
 }

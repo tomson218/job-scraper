@@ -1,13 +1,14 @@
-// Akcje użytkownika na ofertach (przyciski przy ofercie i pasek akcji na zaznaczonych).
-import type { Offer } from "@/features/offers/types/offer";
+// User actions on offers (buttons on an offer and the action bar for the selected ones).
+import type { Offer } from '@/features/offers/types/offer';
+import type { FollowupAction } from '@/features/offers/types/requests';
 
-/** Przycisk przy pojedynczej ofercie. */
-export type OfferAction = Offer["status"] | "star" | "note";
+/** A button on a single offer. */
+export type OfferAction = Offer['status'] | 'star' | 'note' | 'company_link' | `followup:${FollowupAction}`;
 
-/** Akcja z paska na zaznaczonych ofertach. */
+/** An action from the selected offers bar. */
 export type BulkAction =
-  | { type: "move"; status: Offer["status"] }
-  | { type: "star" }
-  | { type: "unstar" }
-  | { type: "alive" }
-  | { type: "clear" };
+	| { type: 'move'; status: Offer['status'] }
+	| { type: 'star' }
+	| { type: 'unstar' }
+	| { type: 'alive' }
+	| { type: 'clear' };

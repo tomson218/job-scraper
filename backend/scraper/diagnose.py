@@ -31,7 +31,7 @@ def main(term: str = "Python"):
             t0 = time.time()
             try:
                 if cls.key == "remotive":
-                    db.set_meta("remotive_last_fetch", None)   # test ma pominąć limit czasowy
+                    db.set_meta("remotive_last_fetch", None)   # the test must skip the time limit
                 offers = cls(ctx).fetch()
                 ok = "OK " if offers else "EMPTY"
                 lines.append(f"{ok:6} {cls.name:15} {len(offers):4} offers  ({time.time() - t0:.0f} s)")

@@ -1,44 +1,47 @@
-// Kształty zapytań i odpowiedzi API ofert – pola biorą typy z `Offer` / `Meta`, żeby nie kopiować definicji.
-import type { Meta } from "@/features/meta/types/meta";
-import type { Paging } from "@/features/offers/types/filters";
-import type { Offer } from "@/features/offers/types/offer";
+// Offer API request and response shapes – fields take their types from `Offer` / `Meta` so definitions are not copied.
+import type { Meta } from '@/features/meta/types/meta';
+import type { Paging } from '@/features/offers/types/filters';
+import type { Offer } from '@/features/offers/types/offer';
 
 export interface OffersPage {
-  offers: Offer[];
-  /** liczba WSZYSTKICH ofert pasujących do filtrów (do liczenia stron) */
-  total: number;
+	offers: Offer[];
+	/** the number of ALL offers matching the filters (for counting pages) */
+	total: number;
 }
 
-/** Okno wyników dla API (?limit=&offset=) – wyliczane z numeru i rozmiaru strony. */
+/** Result window for the API (?limit=&offset=) – computed from the page number and size. */
 export interface PageWindow {
-  limit: Paging["size"];
-  /** ile pasujących ofert pominąć: (strona − 1) × rozmiar */
-  offset: OffersPage["total"];
+	limit: Paging['size'];
+	/** how many matching offers to skip: (page − 1) × size */
+	offset: OffersPage['total'];
 }
 
-/** Pola, które można zmienić na pojedynczej ofercie (PATCH /api/offers/<uid>). */
-export type OfferPatch = Partial<Pick<Offer, "status" | "starred" | "note" | "applied_cv">>;
+/** Fields that can be changed on a single offer (PATCH /api/offers/<uid>). */
+export type OfferPatch = Partial<Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url'>>;
 
-/** Odpowiedź PATCH /api/offers/<uid> – `ok` = false, gdy nie ma oferty o tym uid. */
+/** POST /api/offers/<uid>/followup */
+export type FollowupAction = 'reminded' | 'declined' | 'interview';
+
+/** Response of PATCH /api/offers/<uid> – `ok` = false when there is no offer with that uid. */
 export interface PatchOfferResult {
-  ok: boolean;
+	ok: boolean;
 }
 
-/** Wynik GET /api/offers/uids – wszystkie oferty pasujące do filtrów (nie tylko bieżąca strona). */
+/** Result of GET /api/offers/uids – all offers matching the filters (not just the current page). */
 export interface MatchingUids {
-  uids: Offer["uid"][];
-  total: OffersPage["total"];
+	uids: Offer['uid'][];
+	total: OffersPage['total'];
 }
 
-/** Zmiana wielu ofert naraz (POST /api/offers/bulk): status albo gwiazdka. */
-export type BulkUpdate = { uids: MatchingUids["uids"] } & Partial<Pick<Offer, "status" | "starred">>;
+/** Changing many offers at once (POST /api/offers/bulk): status or star. */
+export type BulkUpdate = { uids: MatchingUids['uids'] } & Partial<Pick<Offer, 'status' | 'starred'>>;
 
-/** Odpowiedź POST /api/offers/bulk – ile ofert zmieniono. */
+/** Response of POST /api/offers/bulk – how many offers were changed. */
 export interface BulkUpdateResult {
-  updated: OffersPage["total"];
+	updated: OffersPage['total'];
 }
 
-/** Odpowiedź POST /api/seen. */
+/** Response of POST /api/seen. */
 export interface MarkSeenResult {
-  last_seen_at: Meta["last_seen_at"];
+	last_seen_at: Meta['last_seen_at'];
 }

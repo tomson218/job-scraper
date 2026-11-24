@@ -1,23 +1,24 @@
-// Zadania w tle: pobieranie ofert i sprawdzanie aktualności.
-import type { SourceStat } from "@/features/meta/types/stats";
+// Background jobs: scraping offers and checking liveness.
+import type { SourceStat } from '@/features/meta/types/stats';
 
-export type JobPhase = "scrape" | "alive";
+export type JobPhase = 'scrape' | 'alive' | 'travel';
 
 /** GET /api/scrape/status */
 export interface JobStatus {
-  running: boolean;
-  phase?: JobPhase | "";
-  /** portal pobierany w tej chwili */
-  current?: string;
-  done?: number;
-  total?: number;
-  stats?: Record<string, SourceStat>;
-  alive?: { checked?: number; dead?: number };
-  /** ostatnie linie logu */
-  log?: string[];
-  /** początek bieżącego / ostatniego zadania (ISO 8601) */
-  started?: string;
+	running: boolean;
+	phase?: JobPhase | '';
+	/** job board being scraped right now */
+	current?: string;
+	done?: number;
+	total?: number;
+	stats?: Record<string, SourceStat>;
+	alive?: { checked?: number; dead?: number };
+	travel?: { checked?: number; with_route?: number };
+	/** last log lines */
+	log?: string[];
+	/** start of the current / last job (ISO 8601) */
+	started?: string;
 }
 
-/** Odpowiedź na POST /api/scrape i /api/alive: status + czy zadanie wystartowało (false = trwa inne). */
-export type JobStartResult = Omit<JobStatus, "started"> & { started: boolean };
+/** Response of POST /api/scrape and /api/alive: status + whether the job started (false = another one is running). */
+export type JobStartResult = Omit<JobStatus, 'started'> & { started: boolean };

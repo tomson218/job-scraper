@@ -1,7 +1,8 @@
-"""Testy API (Flask test client) – bez internetu i bez prawdziwego pobierania."""
+"""API tests (Flask test client) – no internet and no real scraping."""
 from __future__ import annotations
 
 import io
+import json
 
 import pytest
 from openpyxl import load_workbook
@@ -9,33 +10,52 @@ from openpyxl import load_workbook
 from scraper import config
 
 
-# ------------------------------------------------------------------ podstawy
+# ------------------------------------------------------------------ basics
 
 def test_health(client):
     r = client.get("/api/health")
-    assert r.status_code == 200 and r.get_json() == {"ok": True}
+
+    result = (r.status_code, r.get_json())
+    expected = (200, {"ok": True})
+    assert result == expected
 
 
 def test_unknown_api_route_is_404_not_spa(client):
-    assert client.get("/api/does-not-exist").status_code == 404
+    result = client.get("/api/does-not-exist").status_code
+    expected = 404
+    assert result == expected
 
 
 def test_meta_on_empty_db(client):
     m = client.get("/api/meta").get_json()
-    assert m["stats"]["total"] == 0
-    assert {s["key"] for s in m["sources"]} >= {"justjoin", "pracuj", "nofluffjobs"}
-    assert ["swietokrzyskie", "świętokrzyskie"] in m["voivodeships"]
-    assert m["keywords"] and all("|" not in k for k in m["keywords"]), "w meta tylko etykiety fraz"
+
+    result = {
+        "total": m["stats"]["total"],
+        "has_main_sources": {s["key"] for s in m["sources"]} >= {"justjoin", "pracuj", "nofluffjobs"},
+        "has_swietokrzyskie": ["swietokrzyskie", "świętokrzyskie"] in m["voivodeships"],
+        "has_keywords": bool(m["keywords"]),
+        # meta holds only phrase labels, not their variants
+        "keywords_with_variants": [k for k in m["keywords"] if "|" in k],
+    }
+    expected = {
+        "total": 0,
+        "has_main_sources": True,
+        "has_swietokrzyskie": True,
+        "has_keywords": True,
+        "keywords_with_variants": [],
+    }
+    assert result == expected
 
 
 def test_meta_counts(client, sample_offers):
     st = client.get("/api/meta").get_json()["stats"]
-    assert st["total"] == 3
-    assert st["by_source"] == {"pracuj": 1, "justjoin": 1, "nofluffjobs": 1}
-    assert st["by_voivodeship"].get("swietokrzyskie") == 1
+
+    result = (st["total"], st["by_source"], st["by_voivodeship"].get("swietokrzyskie"))
+    expected = (3, {"pracuj": 1, "justjoin": 1, "nofluffjobs": 1}, 1)
+    assert result == expected
 
 
-# ------------------------------------------------------------------ lista ofert
+# ------------------------------------------------------------------ offer list
 
 def offers(client, **params):
     r = client.get("/api/offers", query_string={"status": "all", **params})
@@ -46,10 +66,23 @@ def offers(client, **params):
 
 def test_list_all(client, sample_offers):
     data, companies = offers(client)
-    assert data["total"] == 3 and companies == {"Alfa", "Beta", "Gamma"}
     o = data["offers"][0]
-    assert {"uid", "title", "url", "contracts", "voivodeships", "fit"} <= o.keys()
-    assert isinstance(o["contracts"], list) and o["fit"] is None
+
+    result = {
+        "total": data["total"],
+        "companies": companies,
+        "has_required_fields": {"uid", "title", "url", "contracts", "voivodeships", "fit"} <= o.keys(),
+        "contracts_is_list": isinstance(o["contracts"], list),
+        "fit": o["fit"],
+    }
+    expected = {
+        "total": 3,
+        "companies": {"Alfa", "Beta", "Gamma"},
+        "has_required_fields": True,
+        "contracts_is_list": True,
+        "fit": None,
+    }
+    assert result == expected
 
 
 @pytest.mark.parametrize("params, expected", [
@@ -64,69 +97,112 @@ def test_list_all(client, sample_offers):
     ({"max_level": "1", "level_unknown": "0"}, {"Alfa"}),
 ])
 def test_list_filters(client, sample_offers, params, expected):
-    assert offers(client, **params)[1] == expected
+    result = offers(client, **params)[1]
+
+    assert result == expected
 
 
 def test_list_pagination(client, sample_offers):
     first, _ = offers(client, limit=2, offset=0, sort="company")
     second, _ = offers(client, limit=2, offset=2, sort="company")
-    assert first["total"] == second["total"] == 3
-    assert [o["company"] for o in first["offers"] + second["offers"]] == ["Alfa", "Beta", "Gamma"]
+
+    result = (first["total"], second["total"], [o["company"] for o in first["offers"] + second["offers"]])
+    expected = (3, 3, ["Alfa", "Beta", "Gamma"])
+    assert result == expected
 
 
 def test_list_limit_is_capped(client, sample_offers):
+    """Does not blow up; the limit is capped at 1000."""
     data, _ = offers(client, limit=999999)
-    assert data["total"] == 3  # nie wybucha, limit przycięty do 1000
+
+    result = data["total"]
+    expected = 3
+    assert result == expected
 
 
 def test_fresh_tab_respects_seen(client, sample_offers):
-    assert offers(client, status="fresh")[0]["total"] == 3
-    assert client.post("/api/seen").status_code == 200
-    assert offers(client, status="fresh")[0]["total"] == 0
+    before = offers(client, status="fresh")[0]["total"]
+
+    seen_status = client.post("/api/seen").status_code
+
+    result = (before, seen_status, offers(client, status="fresh")[0]["total"])
+    expected = (3, 200, 0)
+    assert result == expected
 
 
-# ------------------------------------------------------------------ zmiany ofert
+# ------------------------------------------------------------------ changing offers
 
 def test_patch_status_star_note(client, sample_offers):
     uid = sample_offers[0]
+
     r = client.patch(f"/api/offers/{uid}", json={"status": "applied", "starred": 1, "note": "CV wysłane"})
-    assert r.status_code == 200 and r.get_json()["ok"] is True
+
     data, companies = offers(client, status="applied")
-    assert companies == {"Alfa"}
-    assert data["offers"][0]["starred"] == 1 and data["offers"][0]["note"] == "CV wysłane"
-    assert offers(client, status="starred")[1] == {"Alfa"}
+    result = {
+        "status_code": r.status_code,
+        "ok": r.get_json()["ok"],
+        "applied": companies,
+        "starred": data["offers"][0]["starred"],
+        "note": data["offers"][0]["note"],
+        "starred_tab": offers(client, status="starred")[1],
+    }
+    expected = {
+        "status_code": 200,
+        "ok": True,
+        "applied": {"Alfa"},
+        "starred": 1,
+        "note": "CV wysłane",
+        "starred_tab": {"Alfa"},
+    }
+    assert result == expected
 
 
 def test_patch_rejects_unknown_status(client, sample_offers):
     r = client.patch(f"/api/offers/{sample_offers[0]}", json={"status": "deleted"})
-    assert r.status_code == 400 and "status" in r.get_json()["error"]
+
+    result = (r.status_code, "status" in r.get_json()["error"])
+    expected = (400, True)
+    assert result == expected
 
 
 def test_rejected_offers_leave_active_tab(client, sample_offers):
     client.patch(f"/api/offers/{sample_offers[1]}", json={"status": "rejected"})
-    assert offers(client, status="active")[1] == {"Alfa", "Gamma"}
+
+    result = offers(client, status="active")[1]
+    expected = {"Alfa", "Gamma"}
+    assert result == expected
 
 
 def test_bulk_update(client, sample_offers):
-    r = client.post("/api/offers/bulk", json={"uids": sample_offers[:2], "status": "hidden"})
-    assert r.get_json() == {"updated": 2}
-    assert offers(client, status="hidden")[1] == {"Alfa", "Beta"}
-    r = client.post("/api/offers/bulk", json={"uids": sample_offers, "starred": True})
-    assert r.get_json() == {"updated": 3}
+    hidden = client.post("/api/offers/bulk", json={"uids": sample_offers[:2], "status": "hidden"}).get_json()
+    hidden_companies = offers(client, status="hidden")[1]
+    starred = client.post("/api/offers/bulk", json={"uids": sample_offers, "starred": True}).get_json()
+
+    result = (hidden, hidden_companies, starred)
+    expected = ({"updated": 2}, {"Alfa", "Beta"}, {"updated": 3})
+    assert result == expected
 
 
 @pytest.mark.parametrize("body", [{"uids": ["x"]}, {"uids": ["x"], "status": "nope"}])
 def test_bulk_validation(client, body):
     r = client.post("/api/offers/bulk", json=body)
-    assert r.status_code == 400 and r.get_json()["error"]
+
+    result = (r.status_code, bool(r.get_json()["error"]))
+    expected = (400, True)
+    assert result == expected
 
 
-# ------------------------------------------------------------------ ustawienia
+# ------------------------------------------------------------------ settings
+
+def test_config_defaults(client):
+    cfg = client.get("/api/config").get_json()
+
+    result = (cfg["max_pages"] >= 1, "justjoin" in cfg["sources"])
+    expected = (True, True)
+    assert result == expected
+
 
 def test_config_roundtrip(client):
-    cfg = client.get("/api/config").get_json()
-    assert cfg["max_pages"] >= 1 and "justjoin" in cfg["sources"]
-
     r = client.put("/api/config", json={
         "keywords": [" SQL ", "", "Python|Py"], "max_pages": "3", "headless": False,
         "my_voivodeships": ["lodzkie", "nie-ma-takiego"],
@@ -134,66 +210,127 @@ def test_config_roundtrip(client):
         "sources": {"olx": {"enabled": False, "name": "zmieniona nazwa"}, "nieznany": {"enabled": True}},
         "cv_profiles": [{"name": "Data", "skills": ["SQL"], "roles": ["Data Engineer"], "years": 1, "level": "junior"}],
     })
-    assert r.status_code == 200
+
     saved = client.get("/api/config").get_json()
-    assert saved["keywords"] == ["SQL", "Python|Py"]
-    assert saved["max_pages"] == 3 and saved["headless"] is False
-    assert saved["my_voivodeships"] == ["lodzkie"], "nieznane województwa odrzucone"
-    assert saved["alive_check"]["after_scrape"] is False
-    assert saved["alive_check"]["hours"] == 1, "godziny co najmniej 1"
-    assert saved["alive_check"]["max_per_run"] > 0, "pozostałe pola alive_check zostają"
-    assert saved["sources"]["olx"]["enabled"] is False
-    assert saved["sources"]["olx"]["name"] != "zmieniona nazwa", "nazwy portalu nie da się zmienić z API"
-    assert "nieznany" not in saved["sources"]
-    assert saved["cv_profiles"][0]["name"] == "Data" and saved["cv_profiles"][0]["id"]
-    assert config.USER_PATH.exists(), "zapis do pliku config.json (tymczasowego)"
+    result = {
+        "status_code": r.status_code,
+        "keywords": saved["keywords"],
+        "max_pages": saved["max_pages"],
+        "headless": saved["headless"],
+        "my_voivodeships": saved["my_voivodeships"],  # unknown voivodeships dropped
+        "after_scrape": saved["alive_check"]["after_scrape"],
+        "hours": saved["alive_check"]["hours"],  # at least 1 hour
+        "max_per_run_kept": saved["alive_check"]["max_per_run"] > 0,  # other alive_check fields stay
+        "olx_enabled": saved["sources"]["olx"]["enabled"],
+        "olx_renamed": saved["sources"]["olx"]["name"] == "zmieniona nazwa",  # board names cannot change via API
+        "unknown_source_saved": "nieznany" in saved["sources"],
+        "cv_name": saved["cv_profiles"][0]["name"],
+        "cv_has_id": bool(saved["cv_profiles"][0]["id"]),
+        "file_written": config.USER_PATH.exists(),  # saved to the (temporary) config.json
+    }
+    expected = {
+        "status_code": 200,
+        "keywords": ["SQL", "Python|Py"],
+        "max_pages": 3,
+        "headless": False,
+        "my_voivodeships": ["lodzkie"],
+        "after_scrape": False,
+        "hours": 1,
+        "max_per_run_kept": True,
+        "olx_enabled": False,
+        "olx_renamed": False,
+        "unknown_source_saved": False,
+        "cv_name": "Data",
+        "cv_has_id": True,
+        "file_written": True,
+    }
+    assert result == expected
 
 
 def test_cv_extract(client):
     r = client.post("/api/cv/extract", json={"text": "Pracowałem z Python, SQL i Power BI przez 3 lata."})
-    skills = {s.lower() for s in r.get_json()["skills"]}
-    assert {"python", "sql"} <= skills
+
+    result = {"python", "sql"} <= {s.lower() for s in r.get_json()["skills"]}
+    expected = True
+    assert result == expected
 
 
 def test_fit_scores_with_cv_profile(client, sample_offers):
     client.put("/api/config", json={"cv_profiles": [
         {"name": "Data", "skills": ["SQL"], "roles": ["Data Analyst"], "years": 1, "level": "junior"}]})
+
     data, _ = offers(client, cv="best", sort="fit")
+
     scores = [o["fit"]["score"] for o in data["offers"]]
-    assert scores == sorted(scores, reverse=True) and all(0 <= s <= 100 for s in scores)
-    assert data["offers"][0]["company"] == "Gamma", "Data Analyst z SQL powinien być najlepiej dopasowany"
+    result = {
+        "sorted_desc": scores == sorted(scores, reverse=True),
+        "in_range": all(0 <= s <= 100 for s in scores),
+        # Data Analyst with SQL should be the best match
+        "best": data["offers"][0]["company"],
+    }
+    expected = {"sorted_desc": True, "in_range": True, "best": "Gamma"}
+    assert result == expected
 
 
-# ------------------------------------------------------------------ eksport i zadania w tle
+# ------------------------------------------------------------------ export and background jobs
 
 def test_export_xlsx(client, sample_offers):
     r = client.get("/api/export.xlsx", query_string={"status": "all", "sort": "company"})
-    assert r.status_code == 200 and r.mimetype.endswith("spreadsheetml.sheet")
+
     ws = load_workbook(io.BytesIO(r.data)).active
-    assert ws.cell(1, 1).value == "Stanowisko"
-    assert [ws.cell(i, 2).value for i in range(2, 5)] == ["Alfa", "Beta", "Gamma"]
-    assert ws.cell(2, ws.max_column).hyperlink.target == "https://p/1"
+    result = {
+        "status_code": r.status_code,
+        "is_xlsx": r.mimetype.endswith("spreadsheetml.sheet"),
+        "header": ws.cell(1, 1).value,
+        "companies": [ws.cell(i, 2).value for i in range(2, 5)],
+        "link": ws.cell(2, ws.max_column).hyperlink.target,
+    }
+    expected = {
+        "status_code": 200,
+        "is_xlsx": True,
+        "header": "Stanowisko",
+        "companies": ["Alfa", "Beta", "Gamma"],
+        "link": "https://p/1",
+    }
+    assert result == expected
 
 
 def test_scrape_endpoints_do_not_scrape_in_tests(client, monkeypatch):
-    """Endpointy tylko delegują do RUNNER – podmieniamy go, żeby nic nie szło do internetu."""
+    """Endpoints only delegate to RUNNER – it is replaced so nothing goes online."""
     from scraper.runner import RUNNER
     calls = []
     monkeypatch.setattr(RUNNER, "start", lambda only=None: calls.append(("scrape", only)) or True)
     monkeypatch.setattr(RUNNER, "start_alive", lambda uids=None: calls.append(("alive", uids)) or True)
     monkeypatch.setattr(RUNNER, "stop", lambda: calls.append(("stop", None)))
 
-    assert client.post("/api/scrape", json={"only": ["justjoin"]}).get_json()["started"] is True
-    assert client.post("/api/alive", json={"uids": ["a", "b"]}).get_json()["started"] is True
-    assert client.post("/api/scrape/stop").get_json() == {"stopping": True}
-    assert calls == [("scrape", ["justjoin"]), ("alive", ["a", "b"]), ("stop", None)]
+    scrape = client.post("/api/scrape", json={"only": ["justjoin"]}).get_json()["started"]
+    alive = client.post("/api/alive", json={"uids": ["a", "b"]}).get_json()["started"]
+    stop = client.post("/api/scrape/stop").get_json()
     status = client.get("/api/scrape/status").get_json()
-    assert {"running", "log", "done", "total"} <= status.keys()
+
+    result = {
+        "scrape": scrape,
+        "alive": alive,
+        "stop": stop,
+        "calls": calls,
+        "status_has_fields": {"running", "log", "done", "total"} <= status.keys(),
+    }
+    expected = {
+        "scrape": True,
+        "alive": True,
+        "stop": {"stopping": True},
+        "calls": [("scrape", ["justjoin"]), ("alive", ["a", "b"]), ("stop", None)],
+        "status_has_fields": True,
+    }
+    assert result == expected
 
 
 def test_frontend_route_without_build(client):
-    r = client.get("/some/spa/route")  # fixture `app` wskazuje nieistniejący frontend/dist
-    assert r.status_code == 503 and "npm run build" in r.get_data(as_text=True)
+    r = client.get("/some/spa/route")  # the `app` fixture points to a non-existent frontend/dist
+
+    result = (r.status_code, "npm run build" in r.get_data(as_text=True))
+    expected = (503, True)
+    assert result == expected
 
 
 def test_frontend_spa_fallback(app, client, tmp_path):
@@ -202,24 +339,37 @@ def test_frontend_spa_fallback(app, client, tmp_path):
     (dist / "index.html").write_text("<div id=root></div>", encoding="utf-8")
     (dist / "assets" / "a.js").write_text("console.log(1)", encoding="utf-8")
     app.config["FRONTEND_DIST"] = dist
-    with client.get("/assets/a.js") as r:  # pliki są strumieniowane – zamykamy odpowiedź
-        assert r.get_data(as_text=True) == "console.log(1)"
+
+    with client.get("/assets/a.js") as r:  # files are streamed – close the response
+        asset = r.get_data(as_text=True)
     with client.get("/any/route") as r:
-        assert "id=root" in r.get_data(as_text=True)
+        page = r.get_data(as_text=True)
+
+    result = (asset, "id=root" in page)
+    expected = ("console.log(1)", True)
+    assert result == expected
 
 
 def test_fresh_install_keyword_edit_is_not_reverted(client):
-    """Regresja: bez config.json pierwsza edycja fraz nie może być cofnięta przez migrację."""
+    """Regression: without config.json the first phrase edit must not be reverted by a migration."""
     client.put("/api/config", json={"keywords": ["SQL"]})
-    assert client.get("/api/config").get_json()["keywords"] == ["SQL"]
-    assert client.get("/api/config").get_json()["keywords"] == ["SQL"], "także przy kolejnym odczycie"
+
+    first = client.get("/api/config").get_json()["keywords"]
+    second = client.get("/api/config").get_json()["keywords"]  # also on the next read
+
+    result = (first, second)
+    expected = (["SQL"], ["SQL"])
+    assert result == expected
 
 
 def test_old_config_still_migrated_once(client):
-    """Istniejący config.json bez znacznika migracji nadal dostaje nowe frazy (raz)."""
-    import json
+    """An existing config.json without the migration marker still gets the new phrases (once)."""
     config.USER_PATH.write_text(json.dumps({"keywords": ["SQL"]}), encoding="utf-8")
-    kws = client.get("/api/config").get_json()["keywords"]
-    assert kws[0] == "SQL" and any(k.startswith("Data Engineer") for k in kws)
+
+    migrated = client.get("/api/config").get_json()["keywords"]
     client.put("/api/config", json={"keywords": ["SQL"]})
-    assert client.get("/api/config").get_json()["keywords"] == ["SQL"]
+    after_edit = client.get("/api/config").get_json()["keywords"]
+
+    result = (migrated[0], any(k.startswith("Data Engineer") for k in migrated), after_edit)
+    expected = ("SQL", True, ["SQL"])
+    assert result == expected

@@ -1,17 +1,31 @@
-// Lokalna kopia ustawień edytowana na stronie Ustawienia (konwersje: settings/model/draft.ts).
-// Profile CV edytuje osobny widok (/cv), więc ich tu nie ma.
-import type { AliveCheckConfig, Config } from "@/features/settings/types/config";
+// Local copy of the settings edited on the Settings page (conversions: settings/model/draft.ts).
+// CV profiles are edited by a separate view (/cv), so they are not here.
+import type { AliveCheckConfig, Config, Rule } from '@/features/settings/types/config';
 
 export interface Draft {
-  /** frazy jako tekst z textarea (jedna w linii) */
-  keywords: string;
-  exclude: string;
-  pages: Config["max_pages"];
-  location: Config["location"];
-  /** „pokazuj okno przeglądarki” = odwrotność headless */
-  visible: Config["headless"];
-  myVoi: Config["my_voivodeships"];
-  aliveAfter: NonNullable<AliveCheckConfig["after_scrape"]>;
-  aliveHours: NonNullable<AliveCheckConfig["hours"]>;
-  sources: Config["sources"];
+	/** phrases as textarea text (one per line) */
+	keywords: string;
+	exclude: string;
+	pages: Config['max_pages'];
+	location: Config['location'];
+	/** "show the browser window" = the inverse of headless */
+	visible: Config['headless'];
+	myVoi: Config['my_voivodeships'];
+	aliveAfter: NonNullable<AliveCheckConfig['after_scrape']>;
+	aliveHours: NonNullable<AliveCheckConfig['hours']>;
+	sources: Config['sources'];
+	rules: Rule[];
+	rulesAuto: Config['rules_auto'];
+	/** blacklists as text (one entry per line) */
+	blTitles: string;
+	blCompanies: string;
+	blPhrases: string;
+	/** position groups as text: "Name: pattern | pattern" per line */
+	groups: string;
+	followupDays: Config['followup_days'];
+	homeName: Config['home']['name'];
+	/** home coordinates as form field text ('' = look up by name) */
+	homeLat: string;
+	homeLon: string;
+	travelAfter: boolean;
 }

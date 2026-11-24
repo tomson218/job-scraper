@@ -1,18 +1,19 @@
-// POST /api/scrape – start pobierania nowych ofert (opcjonalnie tylko z wybranych portali).
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { jobKeys } from "@/features/jobs/api/keys";
-import type { JobStartResult, StartScrapeBody } from "@/features/jobs/types";
-import { http } from "@/shared/lib/http";
+// POST /api/scrape – starts scraping new offers (optionally only from the selected job boards).
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { jobKeys } from '@/features/jobs/api/keys';
+import type { JobStartResult } from '@/features/jobs/types/jobStatus';
+import type { StartScrapeBody } from '@/features/jobs/types/requests';
+import { http } from '@/shared/lib/http/client';
 
 export function startScrape(body: StartScrapeBody = {}): Promise<JobStartResult> {
-  return http.post<JobStartResult>("/scrape", body).then((r) => r.data);
+	return http.post<JobStartResult>('/scrape', body).then(r => r.data);
 }
 
 export function useStartScrape() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body?: StartScrapeBody) => startScrape(body),
-    // status z odpowiedzi trafia do cache – running=true włącza odpytywanie useJobStatus
-    onSuccess: ({ started: _started, ...status }) => qc.setQueryData(jobKeys.status, status),
-  });
+	const qc = useQueryClient();
+	return useMutation({
+		mutationFn: (body?: StartScrapeBody) => startScrape(body),
+		// the status from the response goes to the cache – running=true turns on useJobStatus polling
+		onSuccess: ({ started: _started, ...status }) => qc.setQueryData(jobKeys.status, status),
+	});
 }

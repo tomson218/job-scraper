@@ -1,5 +1,5 @@
-"""Przeglądarka (Playwright/Chromium) dla stron, które bez JavaScriptu nic nie pokazują
-albo blokują zwykłe zapytania HTTP. Uruchamiana leniwie – tylko gdy jest potrzebna."""
+"""Browser (Playwright/Chromium) for pages that show nothing without JavaScript
+or block plain HTTP requests. Started lazily – only when needed."""
 from __future__ import annotations
 
 import json
@@ -8,7 +8,7 @@ from typing import Optional
 
 from .net import UA, looks_like_challenge
 
-# Zbiera z wyrenderowanej strony linki razem z nagłówkiem i tekstem "kafelka" oferty.
+# Collects links from the rendered page together with the heading and text of the offer "tile".
 _LINKS_JS = r"""
 () => {
   const out = [];
@@ -18,7 +18,7 @@ _LINKS_JS = r"""
     if (!href || seen.has(href)) continue;
     seen.add(href);
     const h = a.querySelector('h1,h2,h3,h4,[class*="title" i]');
-    // wspinamy się do "kafelka" oferty, ale nie dalej niż do kontenera z kilkoma ofertami
+    // climb up to the offer "tile", but not beyond a container holding several offers
     let card = a;
     for (let i = 0; i < 4 && card.parentElement; i++) {
       if ((card.innerText || '').length > 60) break;
@@ -86,7 +86,7 @@ class Browser:
 
     def render(self, url: str, *, scrolls: int = 3, wait_ms: int = 2500,
                capture_json: bool = True, click_more: Optional[list[str]] = None) -> dict:
-        """Otwiera stronę, przewija, zwraca {'html', 'links', 'json', 'blocked'}."""
+        """Opens the page, scrolls, returns {'html', 'links', 'json', 'blocked'}."""
         self._start()
         page = self._ctx.new_page()
         captured: list = []
@@ -124,7 +124,7 @@ class Browser:
 
     @staticmethod
     def _dismiss_popups(page):
-        # Najpierw próbujemy ODRZUCIĆ cookies (najbardziej prywatna opcja), potem zamknąć okienka.
+        # First we try to REJECT cookies (the most private option), then close pop-ups.
         for label in _REJECT_COOKIES + _CLOSE_ONLY:
             try:
                 btn = page.get_by_role("button", name=label, exact=True)
@@ -133,7 +133,7 @@ class Browser:
                     page.wait_for_timeout(400)
             except Exception:
                 pass
-        # Jeśli baner dalej zasłania stronę – po prostu go chowamy (nie akceptujemy).
+        # If the banner still covers the page – just hide it (we do not accept).
         try:
             page.add_style_tag(content="#onetrust-banner-sdk,#onetrust-consent-sdk,.cookie-consent,"
                                        "[id*='cookie' i][class*='banner' i],[class*='cookie' i][class*='modal' i]"

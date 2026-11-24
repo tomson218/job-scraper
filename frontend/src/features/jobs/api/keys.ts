@@ -1,3 +1,3 @@
 export const jobKeys = {
-  status: ["job-status"] as const,
+	status: ['job-status'] as const,
 };

@@ -1,8 +1,8 @@
-"""Wspólne fixture'y testów. Testy NIGDY nie dotykają prawdziwego data/offers.db ani config.json.
+"""Shared test fixtures. Tests NEVER touch the real data/offers.db or config.json.
 
-Zmienne środowiskowe są ustawiane tutaj, zanim jakikolwiek test zaimportuje `scraper` / `app`
-(pytest ładuje conftest.py jako pierwszy), więc nawet import `app` (który woła db.init())
-trafia do katalogu tymczasowego.
+Environment variables are set here, before any test imports `scraper` / `app`
+(pytest loads conftest.py first), so even importing `app` (which calls db.init())
+lands in a temporary directory.
 """
 from __future__ import annotations
 
@@ -15,22 +15,33 @@ _SESSION_DIR = Path(tempfile.mkdtemp(prefix="job-offers-tests-"))
 os.environ["JOBS_DATA_DIR"] = str(_SESSION_DIR / "data")
 os.environ["JOBS_CONFIG_PATH"] = str(_SESSION_DIR / "config.json")
 os.environ["JOBS_FORCE_HEADLESS"] = "1"
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # backend/ na ścieżce importów
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # backend/ on the import path
 
 import pytest  # noqa: E402
 
-from scraper import config, db, models  # noqa: E402
+import requests  # noqa: E402
+
+from scraper import config, db, models, travel  # noqa: E402
+
+
+class OfflineSession:
+    """HTTP session that always reports no network (instead of real requests to OpenStreetMap)."""
+
+    def get(self, *_args, **_kwargs):
+        raise requests.ConnectionError("tests run offline")
 
 
 @pytest.fixture(autouse=True)
 def isolated_storage(tmp_path, monkeypatch):
-    """Każdy test: własna pusta baza i własny config.json."""
+    """Every test gets its own empty database and its own config.json."""
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "offers.db")
     monkeypatch.setattr(config, "USER_PATH", tmp_path / "config.json")
-    # stary config.json w głównym folderze projektu – NIGDY nie ruszamy prawdziwego pliku
+    # old config.json in the project root – NEVER touch the real file
     monkeypatch.setattr(config, "LEGACY_USER_PATH", tmp_path / "legacy-root" / "config.json")
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)  # np. wgrane pliki CV (data/cv/...)
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)  # e.g. uploaded CV files (data/cv/...)
     monkeypatch.setattr(models, "EXTRA_CITIES", {})
+    # commute (OpenStreetMap): tests never go online – test_travel.py provides its own fake
+    monkeypatch.setattr(travel, "new_session", OfflineSession)
     db.init()
     yield tmp_path
 
@@ -50,7 +61,7 @@ def client(app):
 
 @pytest.fixture
 def seed():
-    """Wstawia oferty do bazy: seed(Offer(...), ...) -> lista uid w kolejności podania."""
+    """Inserts offers into the database: seed(Offer(...), ...) -> list of uids in the given order."""
     def _seed(*offers: models.Offer) -> list[str]:
         finalized = [o.finalize() for o in offers]
         db.upsert(finalized)
@@ -60,7 +71,7 @@ def seed():
 
 @pytest.fixture
 def sample_offers(seed):
-    """Trzy różne oferty: junior UoP w Kielcach, senior B2B w Gdańsku, zdalna B2B+UoP z widełkami."""
+    """Three different offers: junior UoP in Kielce, senior B2B in Gdańsk, remote B2B+UoP with a salary range."""
     return seed(
         models.Offer("pracuj", "Junior SQL Developer", "https://p/1", company="Alfa", location="Kielce",
                      tags=["umowa o pracę"], keywords=["SQL"]),

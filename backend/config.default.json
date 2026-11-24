@@ -163,5 +163,119 @@
       "years": 0,
       "level": "junior"
     }
-  ]
+  ],
+  "rules_auto": true,
+  "followup_days": 14,
+  "blacklist": {
+    "titles": [
+      "magazynier",
+      "praca na produkcji"
+    ],
+    "companies": [],
+    "phrases": [
+      "prawo jazdy kat. C"
+    ]
+  },
+  "rules": [
+    {
+      "id": "b2b_only",
+      "name": "Tylko B2B → odrzucone",
+      "enabled": true,
+      "when": {
+        "contract_only": [
+          "b2b"
+        ]
+      },
+      "action": {
+        "status": "rejected"
+      }
+    },
+    {
+      "id": "fav_near",
+      "name": "Zdalne / świętokrzyskie / małopolskie, do 2 lat doświadczenia → ulubione",
+      "enabled": true,
+      "when": {
+        "remote": true,
+        "voi": [
+          "swietokrzyskie",
+          "malopolskie"
+        ],
+        "max_years": 2
+      },
+      "action": {
+        "starred": 1
+      }
+    },
+    {
+      "id": "my_regions",
+      "name": "Moje regiony → ciekawe",
+      "enabled": true,
+      "when": {
+        "my_voi": true
+      },
+      "action": {
+        "status": "interesting"
+      }
+    }
+  ],
+  "title_groups": [
+    {
+      "name": "Magazyn",
+      "patterns": [
+        "magazyn",
+        "warehouse",
+        "logistyk"
+      ]
+    },
+    {
+      "name": "Produkcja",
+      "patterns": [
+        "produkcj",
+        "operator maszyn",
+        "pracownik produkcji"
+      ]
+    },
+    {
+      "name": "Data / BI",
+      "patterns": [
+        "data",
+        "dane",
+        "danych",
+        "bi",
+        "etl",
+        "analityk"
+      ]
+    },
+    {
+      "name": "Frontend / Fullstack",
+      "patterns": [
+        "frontend",
+        "front-end",
+        "fullstack",
+        "full-stack",
+        "react"
+      ]
+    },
+    {
+      "name": "Python",
+      "patterns": [
+        "python"
+      ]
+    },
+    {
+      "name": "Tester / QA",
+      "patterns": [
+        "tester",
+        "qa",
+        "test"
+      ]
+    }
+  ],
+  "home": {
+    "name": "Jędrzejów"
+  },
+  "travel": {
+    "after_scrape": true,
+    "max_per_run": 500
+  }
 }

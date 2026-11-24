@@ -25,6 +25,8 @@ tags:
     description: Settings stored in data/config.json
   - name: cv
     description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
+  - name: rules
+    description: Automatic rules and blacklists – preview, apply, undo
   - name: export
     description: Excel export
   - name: system
@@ -109,6 +111,12 @@ paths:
         - $ref: "#/components/parameters/cv"
         - $ref: "#/components/parameters/min_fit"
         - $ref: "#/components/parameters/sort"
+        - $ref: "#/components/parameters/hybrid"
+        - $ref: "#/components/parameters/no_abroad"
+        - $ref: "#/components/parameters/exp"
+        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/followup"
+        - $ref: "#/components/parameters/max_km"
         - name: limit
           in: query
           description: Page size (1–1000)
@@ -154,6 +162,12 @@ paths:
         - $ref: "#/components/parameters/cv"
         - $ref: "#/components/parameters/min_fit"
         - $ref: "#/components/parameters/sort"
+        - $ref: "#/components/parameters/hybrid"
+        - $ref: "#/components/parameters/no_abroad"
+        - $ref: "#/components/parameters/exp"
+        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/followup"
+        - $ref: "#/components/parameters/max_km"
       responses:
         "200":
           description: All matching IDs
@@ -229,6 +243,90 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: podaj status albo starred }
+
+  /offers/{uid}/followup:
+    post:
+      tags: [offers]
+      summary: Follow-up after applying
+      description: |
+        `reminded` – a reminder was sent (restarts the counter, adds the date to the note);
+        `declined` – moves the offer to rejected with "odmowa" in the note;
+        `interview` – moves the offer to the "interview" status.
+      operationId: offerFollowup
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { action: { type: string, enum: [reminded, declined, interview] } }
+              required: [action]
+      responses:
+        "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } } }
+        "400": { description: Unknown action, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "404": { description: No such offer, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /rules/preview:
+    post:
+      tags: [rules]
+      summary: What the rules would change (nothing is saved)
+      description: Optional body overrides the saved `rules`, `blacklist`, `title_groups`, `my_voivodeships` (preview before saving).
+      operationId: previewRules
+      requestBody:
+        content: { application/json: { schema: { type: object } } }
+      responses:
+        "200":
+          description: Counts and examples per rule
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidates: { type: integer, description: "Offers rules may touch (new, not starred, not changed by a rule)" }
+                  total: { type: integer }
+                  unchecked_uids: { type: array, items: { type: string }, description: Candidates whose page was never read (unknown experience) }
+                  rules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        name: { type: string }
+                        count: { type: integer }
+                        samples: { type: array, items: { type: object } }
+
+  /rules/apply:
+    post:
+      tags: [rules]
+      summary: Apply the saved rules and blacklists
+      operationId: applyRules
+      responses:
+        "200":
+          description: What was changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch: { type: integer, nullable: true }
+                  total: { type: integer }
+                  by_rule: { type: object, additionalProperties: { type: integer } }
+
+  /rules/undo:
+    post:
+      tags: [rules]
+      summary: Undo the last rule application
+      operationId: undoRules
+      responses:
+        "200":
+          description: How many offers were reverted (offers changed by hand since then are skipped)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { reverted: { type: integer }, skipped: { type: integer } }
 
   /seen:
     post:
@@ -312,6 +410,25 @@ paths:
                 log: ["08:20:00  Sprawdzam aktualność 2 ofert"]
                 finished: ""
                 started: true
+
+  /travel:
+    post:
+      tags: [jobs]
+      summary: Compute the driving distance and time from home
+      description: |
+        Places are geocoded with Nominatim (OpenStreetMap) and routes computed with OSRM; results are cached in the
+        database. Without `uids` – all active offers not computed yet (or computed from a different home).
+      operationId: startTravel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { uids: { type: array, items: { type: string }, maxItems: 2000 } }
+      responses:
+        "200":
+          description: Job status + whether the job started (false = another job is running)
+          content: { application/json: { schema: { $ref: "#/components/schemas/JobStartResult" } } }
 
   /scrape/stop:
     post:
@@ -517,6 +634,12 @@ paths:
         - $ref: "#/components/parameters/sources"
         - $ref: "#/components/parameters/cv"
         - $ref: "#/components/parameters/sort"
+        - $ref: "#/components/parameters/hybrid"
+        - $ref: "#/components/parameters/no_abroad"
+        - $ref: "#/components/parameters/exp"
+        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/followup"
+        - $ref: "#/components/parameters/max_km"
       responses:
         "200":
           description: "job_offers.xlsx – columns: title, company, location, salary, contract, voivodeship, CV match, best CV, CV sent, status, note, link, ..."
@@ -563,10 +686,16 @@ components:
     days: { name: days, in: query, description: Found in the last N days, schema: { type: integer, minimum: 0 }, example: 7 }
     cv: { name: cv, in: query, description: "Compute the CV match: 'best' (best of all profiles) or a profile id", schema: { type: string }, example: best }
     min_fit: { name: min_fit, in: query, description: "Minimum CV match in % (needs cv)", schema: { type: integer, minimum: 0, maximum: 100 }, example: 55 }
+    hybrid: { name: hybrid, in: query, description: "1 = hybrid work (with remote=1: remote OR hybrid)", schema: { type: string, enum: ["1"] } }
+    no_abroad: { name: no_abroad, in: query, description: "1 = hide offers located only abroad (e.g. 'Remote, Lisbon')", schema: { type: string, enum: ["1"] } }
+    exp: { name: exp, in: query, description: "Required experience: a number N = at most N years (known only), 'unknown' = not stated", schema: { type: string }, example: "2" }
+    group: { name: group, in: query, description: "Job title group name (from /meta title_groups)", schema: { type: string }, example: Magazyn }
+    followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
+    max_km: { name: max_km, in: query, description: "Driving distance from home (Settings → home) at most N km", schema: { type: integer, minimum: 1 }, example: 80 }
     sort:
       name: sort
       in: query
-      schema: { type: string, enum: [newest, seen, fit, salary, company], default: newest }
+      schema: { type: string, enum: [newest, seen, fit, salary, company, distance], default: newest }
 
   schemas:
     Error:
@@ -578,8 +707,8 @@ components:
       type: object
       properties: { ok: { type: boolean } }
       required: [ok]
-    OfferStatus: { type: string, enum: [new, interesting, applied, rejected, hidden] }
-    Tab: { type: string, enum: [fresh, active, starred, interesting, applied, rejected, hidden, all], default: active }
+    OfferStatus: { type: string, enum: [new, interesting, applied, interview, rejected, hidden] }
+    Tab: { type: string, enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, all], default: active }
     Level: { type: string, enum: [junior, mid, senior] }
     Fit:
       type: object
@@ -645,6 +774,17 @@ components:
         variants: { type: integer, description: How many copies of this ad were collapsed into it }
         fit: { allOf: [{ $ref: "#/components/schemas/Fit" }], nullable: true }
         cv_ranking: { type: array, items: { $ref: "#/components/schemas/CvMatch" }, description: All CV profiles from the best match }
+        work_mode: { type: string, nullable: true, enum: [remote, hybrid, office, "", null] }
+        abroad: { type: integer, nullable: true, enum: [0, 1, null], description: "1 = located only abroad" }
+        company_url: { type: string, nullable: true, description: Offer / application page on the employer's website }
+        content_flags: { type: array, items: { type: string }, description: Excluding phrases found in the offer text }
+        rule_applied: { type: string, nullable: true, description: Id of the rule that changed this offer }
+        rule_name: { type: string, nullable: true }
+        followup_at: { type: string, nullable: true, description: When a follow-up reminder was sent }
+        followup_due: { type: integer, nullable: true, description: "Days without a reply (only for applied offers past followup_days)" }
+        travel_km: { type: number, nullable: true, description: Driving distance from home to the nearest workplace of the offer }
+        travel_min: { type: number, nullable: true, description: Driving time in minutes }
+        travel_place: { type: string, nullable: true, description: "Where the route was computed to (e.g. 'Wola, Warszawa')" }
       required: [uid, source, url, title, status, starred, first_seen, contracts, voivodeships, fit]
     OffersPage:
       type: object
@@ -666,6 +806,7 @@ components:
         starred: { type: integer, enum: [0, 1] }
         note: { type: string }
         applied_cv: { type: string, nullable: true, maxLength: 64 }
+        company_url: { type: string, maxLength: 1000, description: "http(s) link on the employer's website, '' clears it" }
       additionalProperties: false
     BulkUpdate:
       type: object

@@ -1,85 +1,152 @@
-import { describe, expect, it } from "vitest";
-import { makeOffer } from "@/test/fixtures";
-import { DEFAULT_FILTERS, fitsTab, normalize, toParams } from "@/features/offers/filters/model";
-import type { Filters } from "@/features/offers/types";
+import { describe, expect, it } from 'vitest';
+import { makeOffer } from '@/test/fixtures';
+import { DEFAULT_FILTERS, fitsTab, normalize, toParams } from '@/features/offers/filters/model';
+import type { Filters } from '@/features/offers/types/filters';
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
 
-describe("toParams", () => {
-  it("domyślne filtry -> tylko status, ukrywanie nieaktualnych i sortowanie", () => {
-    expect(Object.fromEntries(toParams(f()))).toEqual({ status: "active", hide_dead: "1", sort: "newest" });
-  });
+describe('toParams', () => {
+	it('default filters -> only status, hiding dead offers and sorting', () => {
+		const result = Object.fromEntries(toParams(f()));
+		const expected = { status: 'active', hide_dead: '1', sort: 'newest' };
 
-  it("mapuje wszystkie filtry na parametry backendu", () => {
-    const p = toParams(f({
-      status: "applied", q: "python", sources: ["justjoin", "pracuj"], keyword: "SQL", contracts: ["uop"],
-      nob2b: true, voi: ["lodzkie", "slaskie"], voiRemote: true, maxLevel: 2, levelUnknown: false,
-      hideDead: false, cv: "best", minFit: 55, remote: true, salary: true, days: 7, sort: "fit",
-    }));
-    expect(Object.fromEntries(p)).toEqual({
-      status: "applied", q: "python", sources: "justjoin,pracuj", keyword: "SQL", contracts: "uop", nob2b: "1",
-      voi: "lodzkie,slaskie", voi_remote: "1", max_level: "2", level_unknown: "0", cv: "best", min_fit: "55",
-      remote: "1", salary: "1", days: "7", sort: "fit",
-    });
-  });
+		expect(result).toEqual(expected);
+	});
 
-  it("voi_remote tylko przy wybranym województwie, min_fit tylko z CV", () => {
-    const p = toParams(f({ voiRemote: true, minFit: 70 }));
-    expect(p.has("voi_remote")).toBe(false);
-    expect(p.has("min_fit")).toBe(false);
-  });
+	it('maps every filter to a backend parameter', () => {
+		const filters = f({
+			status: 'applied',
+			q: 'python',
+			sources: ['justjoin', 'pracuj'],
+			keyword: 'SQL',
+			contracts: ['uop'],
+			nob2b: true,
+			voi: ['lodzkie', 'slaskie'],
+			voiRemote: true,
+			maxLevel: 2,
+			levelUnknown: false,
+			hideDead: false,
+			cv: 'best',
+			minFit: 55,
+			remote: true,
+			salary: true,
+			days: 7,
+			sort: 'fit',
+		});
 
-  it("sortowanie po dopasowaniu bez CV zamienia na najnowsze", () => {
-    expect(toParams(f({ sort: "fit", cv: "" })).get("sort")).toBe("newest");
-  });
+		const result = Object.fromEntries(toParams(filters));
+		const expected = {
+			status: 'applied',
+			q: 'python',
+			sources: 'justjoin,pracuj',
+			keyword: 'SQL',
+			contracts: 'uop',
+			nob2b: '1',
+			voi: 'lodzkie,slaskie',
+			voi_remote: '1',
+			max_level: '2',
+			level_unknown: '0',
+			cv: 'best',
+			min_fit: '55',
+			remote: '1',
+			salary: '1',
+			days: '7',
+			sort: 'fit',
+		};
 
-  it("dokleja parametry dodatkowe (stronicowanie)", () => {
-    const p = toParams(f(), { limit: 150, offset: 300 });
-    expect(p.get("limit")).toBe("150");
-    expect(p.get("offset")).toBe("300");
-  });
+		expect(result).toEqual(expected);
+	});
+
+	it('sends voi_remote only with a voivodeship selected and min_fit only with a CV', () => {
+		const p = toParams(f({ voiRemote: true, minFit: 70 }));
+
+		const result = { voiRemote: p.has('voi_remote'), minFit: p.has('min_fit') };
+		const expected = { voiRemote: false, minFit: false };
+
+		expect(result).toEqual(expected);
+	});
+
+	it('replaces sorting by fit without a CV with newest', () => {
+		const result = toParams(f({ sort: 'fit', cv: '' })).get('sort');
+		const expected = 'newest';
+
+		expect(result).toBe(expected);
+	});
+
+	it('appends extra parameters (paging)', () => {
+		const p = toParams(f(), { limit: 150, offset: 300 });
+
+		const result = { limit: p.get('limit'), offset: p.get('offset') };
+		const expected = { limit: '150', offset: '300' };
+
+		expect(result).toEqual(expected);
+	});
 });
 
-describe("fitsTab", () => {
-  it.each([
-    ["all", { status: "rejected" as const }, true],
-    ["active", { status: "interesting" as const }, true],
-    ["active", { status: "hidden" as const }, false],
-    ["fresh", { status: "new" as const }, true],
-    ["fresh", { status: "applied" as const }, false],
-    ["starred", { starred: 1 }, true],
-    ["starred", { starred: 0 }, false],
-    ["applied", { status: "applied" as const }, true],
-    ["applied", { status: "new" as const }, false],
-  ] as const)("zakładka %s, oferta %o -> %s", (status, over, expected) => {
-    expect(fitsTab(makeOffer(over), f({ status, hideDead: false }))).toBe(expected);
-  });
+describe('fitsTab', () => {
+	it.each([
+		['all', { status: 'rejected' as const }, true],
+		['active', { status: 'interesting' as const }, true],
+		['active', { status: 'hidden' as const }, false],
+		['fresh', { status: 'new' as const }, true],
+		['fresh', { status: 'applied' as const }, false],
+		['starred', { starred: 1 }, true],
+		['starred', { starred: 0 }, false],
+		['applied', { status: 'applied' as const }, true],
+		['applied', { status: 'new' as const }, false],
+	] as const)('tab %s, offer %o -> %s', (status, over, expected) => {
+		const result = fitsTab(makeOffer(over), f({ status, hideDead: false }));
 
-  it("nieaktualne oferty znikają przy hideDead", () => {
-    const dead = makeOffer({ alive: "dead" });
-    expect(fitsTab(dead, f({ status: "all", hideDead: true }))).toBe(false);
-    expect(fitsTab(dead, f({ status: "all", hideDead: false }))).toBe(true);
-  });
+		expect(result).toBe(expected);
+	});
+
+	it('dead offers disappear with hideDead', () => {
+		const dead = makeOffer({ alive: 'dead' });
+
+		const result = {
+			hideDead: fitsTab(dead, f({ status: 'all', hideDead: true })),
+			showDead: fitsTab(dead, f({ status: 'all', hideDead: false })),
+		};
+		const expected = { hideDead: false, showDead: true };
+
+		expect(result).toEqual(expected);
+	});
 });
 
-describe("normalize (spójność CV i sortowania)", () => {
-  it("wybór CV przełącza sortowanie z najnowszych na dopasowanie", () => {
-    const prev = f();
-    expect(normalize({ ...prev, cv: "best" }, prev).sort).toBe("fit");
-  });
+describe('normalize (keeps CV and sorting consistent)', () => {
+	it('choosing a CV switches sorting from newest to fit', () => {
+		const prev = f();
 
-  it("wyłączenie CV wraca z sortowania po dopasowaniu", () => {
-    const prev = f({ cv: "best", sort: "fit" });
-    expect(normalize({ ...prev, cv: "" }, prev).sort).toBe("newest");
-  });
+		const result = normalize({ ...prev, cv: 'best' }, prev).sort;
+		const expected = 'fit';
 
-  it("sortowanie po dopasowaniu bez CV włącza najlepszy profil", () => {
-    const prev = f();
-    expect(normalize({ ...prev, sort: "fit" }, prev).cv).toBe("best");
-  });
+		expect(result).toBe(expected);
+	});
 
-  it("nie rusza innego sortowania przy wyborze CV", () => {
-    const prev = f({ sort: "salary" });
-    expect(normalize({ ...prev, cv: "cv1" }, prev).sort).toBe("salary");
-  });
+	it('turning the CV off switches back from sorting by fit', () => {
+		const prev = f({ cv: 'best', sort: 'fit' });
+
+		const result = normalize({ ...prev, cv: '' }, prev).sort;
+		const expected = 'newest';
+
+		expect(result).toBe(expected);
+	});
+
+	it('sorting by fit without a CV turns on the best profile', () => {
+		const prev = f();
+
+		const result = normalize({ ...prev, sort: 'fit' }, prev).cv;
+		const expected = 'best';
+
+		expect(result).toBe(expected);
+	});
+
+	it('leaves any other sorting alone when a CV is chosen', () => {
+		const prev = f({ sort: 'salary' });
+
+		const result = normalize({ ...prev, cv: 'cv1' }, prev).sort;
+		const expected = 'salary';
+
+		expect(result).toBe(expected);
+	});
 });

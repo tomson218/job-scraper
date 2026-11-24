@@ -1,15 +1,15 @@
-"""OLX praca – publiczne REST API olx.pl/api/v1/offers (kategoria 4 = Praca).
+"""OLX praca – public REST API olx.pl/api/v1/offers (category 4 = Praca).
 
-Co poprawione względem pierwszej wersji (powody "sypania się" odświeżania):
-* ten sam anons przychodził raz jako /d/oferta/..., raz jako /oferta/... (+ ";promoted") – każde
-  odświeżenie dodawało go jako NOWĄ ofertę; adres jest teraz ujednolicany (models.canonical_url),
-* data publikacji brana z created_time – last_refresh_time zmienia się przy każdym "podbiciu"
-  ogłoszenia i stare oferty wskakiwały na górę jako najnowsze,
-* HTTP 400 na dalszej stronie (koniec wyników / limit offsetu) kończy stronicowanie zamiast
-  liczyć się jako błąd frazy; na pierwszej stronie ponawiamy zapytanie bez dodatkowych parametrów,
-* blokada (403/429) przełącza na przeglądarkę i stronę wyników olx.pl/praca/q-.../ zamiast
-  zrywać cały portal po 3 frazach,
-* parametry ogłoszenia mogą mieć wartość jako listę – wcześniej były pomijane.
+What was fixed compared to the first version (why refreshing "fell apart"):
+* the same ad came once as /d/oferta/..., once as /oferta/... (+ ";promoted") – every
+  refresh added it as a NEW offer; the URL is now normalised (models.canonical_url),
+* the publication date is taken from created_time – last_refresh_time changes on every "bump"
+  of the ad and old offers jumped to the top as the newest,
+* HTTP 400 on a later page (end of results / offset limit) ends pagination instead of
+  counting as a phrase error; on the first page we retry the request without extra parameters,
+* a block (403/429) switches to the browser and the results page olx.pl/praca/q-.../ instead of
+  dropping the whole board after 3 phrases,
+* ad parameters may have a list as their value – previously they were skipped.
 """
 import json
 import re
@@ -63,7 +63,7 @@ class Olx(Source):
                     self._simple_params = True
                     return self._api(term)
                 if code in (400, 404) and page > 0:
-                    break           # koniec wyników
+                    break           # end of results
                 raise
             data = r.json() if r.content else {}
             if isinstance(data, dict) and data.get("error"):
@@ -126,7 +126,7 @@ class Olx(Source):
                     o.remote = True
                 if key in ("type", "agreement", "contract", "workplace", "remote"):
                     o.tags.append(label)
-        # created_time = kiedy ogłoszenie powstało; last_refresh_time zmienia się przy każdym "podbiciu"
+        # created_time = when the ad was created; last_refresh_time changes on every "bump"
         o.published_at = iso(x.get("created_time") or x.get("createdTime") or x.get("last_refresh_time"))
         return o.finalize()
 
@@ -143,7 +143,7 @@ def _labels(val) -> list[str]:
 
 
 def prerendered_state(html: str):
-    """OLX trzyma dane listy w window.__PRERENDERED_STATE__ = "<JSON jako string>"."""
+    """OLX keeps the list data in window.__PRERENDERED_STATE__ = "<JSON as a string>"."""
     m = re.search(r"window\.__PRERENDERED_STATE__\s*=\s*(\"(?:[^\"\\]|\\.)*\")", html or "", re.S)
     if not m:
         return None
