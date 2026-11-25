@@ -46,7 +46,8 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
 
 ## The panel
 
-The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`) and **Ustawienia** (`/settings`).
+The panel has four views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`), **Wymagania**
+(`/requirements`) and **Ustawienia** (`/settings`).
 
 - **Everything is in the address** – the section, filters and page are part of the URL
   (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
@@ -135,6 +136,18 @@ The panel has three views (React Router): **Oferty** (`/offers/<section>`), **Mo
 A full refresh (12 phrases × 9 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
 
+**Wymagania** (`/requirements`) – what you expect from a job, saved only from this view:
+
+- **Hard requirements** – minimum salary for UoP (gross) and B2B (net), accepted contracts, accepted work modes
+  (remote / hybrid / office), maximum commute (km and minutes by car) and technologies you avoid. Offers that clearly
+  break one get a **⚠ badge** in the list (hover for the details). They are never rejected automatically, and missing
+  data (no salary, unknown contract) is never counted as a mismatch.
+- **Preferences** – desired salary, technologies you want, important benefits, availability, languages and free-text
+  notes for an AI agent.
+- **For AI agents** – every save also writes **`data/requirements.md`** (also served at `/api/requirements.md`).
+  An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
+  interviews.
+
 ## Automatic fetching (Windows Task Scheduler)
 
 1. Start → type **Task Scheduler** → *Create Basic Task…*
@@ -186,6 +199,7 @@ endpoint is added or removed without updating the specification.
 | `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
 | `settings.py` | `GET` / `PUT /api/config` |
+| `requirements.py` | `GET /api/requirements.md` – my job requirements as Markdown (for AI agents) |
 | `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
 | `export.py` | `GET /api/export.xlsx` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |

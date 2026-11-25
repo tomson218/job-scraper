@@ -14,7 +14,7 @@ import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { textToGroups, toConfigUpdate, toDraft } from '@/features/settings/model/draft';
 import type { Config, SourceConfig } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
-import { Field, Section, SwitchRow } from '@/features/settings/components/FormParts';
+import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { RulesEditor } from '@/features/rules/components/RulesEditor';
 import { TravelSection } from '@/features/settings/components/TravelSection';
 import type { RulesPreviewBody } from '@/features/rules/types/rules';

@@ -4,6 +4,7 @@ import { AppLayout } from '@/app/AppLayout';
 import { NotFoundPage } from '@/app/NotFoundPage';
 import { CvPage } from '@/features/cv/pages/CvPage';
 import { OffersPage } from '@/features/offers/pages/OffersPage';
+import { RequirementsPage } from '@/features/requirements/pages/RequirementsPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 
 export const routes: RouteObject[] = [
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
 			/** :tab = fresh | active | starred | interesting | applied | rejected | hidden | all; filters and page in ?query */
 			{ path: 'offers/:tab', element: <OffersPage /> },
 			{ path: 'cv', element: <CvPage /> },
+			{ path: 'requirements', element: <RequirementsPage /> },
 			{ path: 'settings', element: <SettingsPage /> },
 			{ path: '*', element: <NotFoundPage /> },
 		],

@@ -166,6 +166,21 @@
   ],
   "rules_auto": true,
   "followup_days": 14,
+  "requirements": {
+    "min_salary_uop": null,
+    "min_salary_b2b": null,
+    "desired_salary": null,
+    "contracts": [],
+    "work_modes": [],
+    "max_km": null,
+    "max_minutes": null,
+    "avoid_skills": [],
+    "want_skills": [],
+    "benefits": [],
+    "start": "",
+    "languages": "",
+    "notes": ""
+  },
   "blacklist": {
     "titles": [
       "magazynier",

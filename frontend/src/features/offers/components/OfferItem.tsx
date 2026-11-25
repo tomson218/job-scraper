@@ -30,6 +30,7 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { OfferAction } from '@/features/offers/types/actions';
 import { ApplyWithCv } from '@/features/offers/components/ApplyWithCv';
 import { FitBadge } from '@/features/offers/components/FitBadge';
+import { RequirementsBadge } from '@/features/offers/components/RequirementsBadge';
 
 interface Props {
 	offer: Offer;
@@ -62,6 +63,7 @@ function formatTravel(o: Offer): string {
 	return `${Math.round(o.travel_km ?? 0)} km · ${time}`;
 }
 const isFollowupDue = (o: Offer) => o.followup_due != null;
+const hasRequirementIssues = (o: Offer) => (o.req_issues ?? []).length > 0;
 const isHybrid = (o: Offer) => o.work_mode === 'hybrid';
 const isAbroad = (o: Offer) => !!o.abroad;
 const isYearsKnown = (o: Offer) => o.req_years != null;
@@ -100,6 +102,8 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 	const travelTitle = `Dojazd samochodem z ${p.homeName} do: ${o.travel_place ?? ''}`;
 	const followupDue = isFollowupDue(o);
 	const followupText = `${o.followup_due} dni bez odpowiedzi`;
+	const showReqIssues = hasRequirementIssues(o);
+	const reqIssues = o.req_issues ?? [];
 	const showYears = isYearsKnown(o);
 	// "? doświadczenie" only on starred offers – there it matters whether the offer really is for a junior
 	const showYearsUnknown = isStarred(o) && !isYearsKnown(o);
@@ -291,6 +295,11 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 									title='Czas na follow-up'>
 									<AlarmClock /> {followupText}
 								</Badge>
+							</Tag>
+						)}
+						{showReqIssues && (
+							<Tag>
+								<RequirementsBadge issues={reqIssues} />
 							</Tag>
 						)}
 						{hasFlags && (

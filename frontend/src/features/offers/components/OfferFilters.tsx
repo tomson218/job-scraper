@@ -11,7 +11,7 @@ import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { ExpFilter, Filters as F, MaxLevel, Sort } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 import { LEVEL_TXT } from '@/features/offers/lib/format';
-import { toggle } from '@/features/offers/lib/toggle';
+import { toggle } from '@/shared/common/toggle';
 import { VoivodeshipPicker } from '@/features/offers/components/VoivodeshipPicker';
 
 interface Props {

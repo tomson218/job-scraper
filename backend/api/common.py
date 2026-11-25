@@ -5,7 +5,7 @@ from flask import request
 
 from datetime import datetime, timezone
 
-from scraper import config, cv_files, db, fit, rules
+from scraper import config, cv_files, db, fit, requirements, rules
 from scraper.models import unpack
 
 STATUSES = ("new", "interesting", "applied", "interview", "rejected", "hidden")
@@ -79,6 +79,7 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
     cfg = config.load()
     fdays = followup_days(cfg)
     rule_names = rules.rule_names(cfg)
+    req = requirements.normalize(cfg.get("requirements"))
     with_file = {p["id"] for p in profiles if cv_files.get(p["id"])} if ranking else set()
     for r in rows:
         r["fit"] = fit.best(r, profiles, which) if which and profiles else None
@@ -91,6 +92,7 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
         # follow-up: days without a reply after applying (only once the threshold has passed)
         waited = _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))
         r["followup_due"] = waited if r.get("status") == "applied" and waited is not None and waited >= fdays else None
+        r["req_issues"] = requirements.check(r, req)  # broken "Wymagania" – only marked, never auto-rejected
     return rows
 
 

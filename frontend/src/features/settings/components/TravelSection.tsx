@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { useStartTravel } from '@/features/jobs/api/mutations/useStartTravel';
-import { Field, Section, SwitchRow } from '@/features/settings/components/FormParts';
+import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
 
 interface Props {

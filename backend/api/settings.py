@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import to_int
-from scraper import config, cv_files, fit, geo, rules
+from scraper import config, cv_files, fit, geo, requirements, rules
 
 bp = Blueprint("settings", __name__)
 
@@ -13,6 +13,7 @@ def config_with_files(cfg: dict) -> dict:
     out["rules"] = rules.normalize_rules(cfg.get("rules"))
     out["blacklist"] = rules.normalize_blacklist(cfg.get("blacklist"))
     out["title_groups"] = rules.normalize_groups(cfg.get("title_groups"))
+    out["requirements"] = requirements.normalize(cfg.get("requirements"))
     out["cv_profiles"] = [{**p, "file": cv_files.info(p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
     return out
 
@@ -73,7 +74,11 @@ def put_config():
     for k, v in (new.get("sources") or {}).items():
         if k in cfg["sources"] and isinstance(v, dict):
             cfg["sources"][k].update({kk: vv for kk, vv in v.items() if kk in ("enabled", "list_urls", "link_pattern")})
+    if "requirements" in new:
+        cfg["requirements"] = requirements.normalize(new["requirements"])
     config.save(cfg)
+    if "requirements" in new:  # the Markdown copy that AI agents read (data/requirements.md)
+        requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
     if isinstance(new.get("cv_profiles"), list):  # files of deleted profiles
         cv_files.cleanup({p["id"] for p in cfg["cv_profiles"]})
     return jsonify(config_with_files(cfg))

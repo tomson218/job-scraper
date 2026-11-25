@@ -202,6 +202,12 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 2. New endpoints are described in `openapi.yaml`; user-visible changes in `README.md`.
 3. A short summary: what changed, where, how it was verified, what is left to do.
 
+## Helping the user with job applications
+
+When the user asks for help judging offers, writing a cover letter or preparing for an interview, read
+`data/requirements.md` first (written by the panel's **Wymagania** view) – it holds their minimum salary, accepted
+contracts, work modes, commute limit and preferences. Treat it as private data: never send it to outside services.
+
 ## Delegating to subagents – choose the model by difficulty
 
 When work is handed to a subagent (e.g. `claudiola`, see `.claude/agents/claudiola.md`), pass the model explicitly,

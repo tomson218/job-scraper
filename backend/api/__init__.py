@@ -5,6 +5,7 @@
     offers.py    /api/offers, /api/offers/uids, /api/offers/<uid>, /api/offers/bulk, /api/seen
     jobs.py      /api/scrape, /api/scrape/stop, /api/scrape/status, /api/alive
     settings.py  GET/PUT /api/config
+    requirements.py  GET /api/requirements.md  (my job requirements for AI agents)
     rules.py     /api/rules/preview, /api/rules/apply, /api/rules/undo
     cv.py        /api/cv/extract, /api/cv/<profile_id>/file
     export.py    GET  /api/export.xlsx
@@ -26,7 +27,7 @@ DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "fronten
 
 def create_app(*, frontend_dist: Path | None = None) -> Flask:
     """Application factory – called by backend/app.py (start), gunicorn (Docker) and tests."""
-    from api import cv, docs, export, frontend, health, jobs, meta, offers, rules, settings
+    from api import cv, docs, export, frontend, health, jobs, meta, offers, requirements, rules, settings
 
     app = Flask(__name__, static_folder=None)
     app.json.ensure_ascii = False
@@ -35,7 +36,7 @@ def create_app(*, frontend_dist: Path | None = None) -> Flask:
     models.EXTRA_CITIES = config.load().get("extra_cities") or {}
     db.init()
 
-    for module in (health, meta, offers, jobs, settings, rules, cv, export, docs):
+    for module in (health, meta, offers, jobs, settings, requirements, rules, cv, export, docs):
         app.register_blueprint(module.bp, url_prefix="/api")
     app.register_blueprint(frontend.bp)  # last: catches all remaining paths
 

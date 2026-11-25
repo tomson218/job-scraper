@@ -2,6 +2,7 @@
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Offer } from '@/features/offers/types/offer';
+import type { Requirements } from '@/features/requirements/types/requirements';
 import type { Config } from '@/features/settings/types/config';
 
 let seq = 0;
@@ -84,6 +85,25 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 	};
 }
 
+export function makeRequirements(over: Partial<Requirements> = {}): Requirements {
+	return {
+		min_salary_uop: null,
+		min_salary_b2b: null,
+		desired_salary: null,
+		contracts: [],
+		work_modes: [],
+		max_km: null,
+		max_minutes: null,
+		avoid_skills: [],
+		want_skills: [],
+		benefits: [],
+		start: '',
+		languages: '',
+		notes: '',
+		...over,
+	};
+}
+
 export function makeConfig(over: Partial<Config> = {}): Config {
 	return {
 		keywords: ['SQL', 'C#|.NET'],
@@ -120,6 +140,7 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		home: { name: 'Jędrzejów' },
 		travel: { after_scrape: true },
 		followup_days: 14,
+		requirements: makeRequirements(),
 		...over,
 	};
 }

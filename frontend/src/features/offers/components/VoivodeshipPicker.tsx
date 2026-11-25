@@ -6,7 +6,7 @@ import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { cn } from '@/shared/lib/utils';
 import type { Filters } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
-import { toggle } from '@/features/offers/lib/toggle';
+import { toggle } from '@/shared/common/toggle';
 
 interface Props {
 	filters: Filters;

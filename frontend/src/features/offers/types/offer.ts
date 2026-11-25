@@ -72,4 +72,6 @@ export interface Offer {
 	travel_place?: string | null;
 	/** how many days without a reply after applying (only when the follow-up threshold has passed) */
 	followup_due?: number | null;
+	/** requirements (the /requirements view) the offer clearly breaks – only marked, never auto-rejected */
+	req_issues?: string[];
 }

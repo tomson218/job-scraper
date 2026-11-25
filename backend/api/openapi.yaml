@@ -535,6 +535,18 @@ paths:
               example:
                 $ref_example: config
 
+  /requirements.md:
+    get:
+      tags: [settings]
+      summary: My job requirements as Markdown (for AI agents)
+      description: |
+        The `requirements` from the settings rendered as Markdown – the same text the backend writes to
+        `data/requirements.md` on every save, so an AI agent (e.g. Claude Code) helping with job applications
+        knows the user's minimum salary, accepted contracts, work modes, commute limit and preferences.
+      operationId: getRequirementsMarkdown
+      responses:
+        "200": { description: Markdown document, content: { text/markdown: { schema: { type: string } } } }
+
   /cv/extract:
     post:
       tags: [cv]
@@ -782,6 +794,7 @@ components:
         rule_name: { type: string, nullable: true }
         followup_at: { type: string, nullable: true, description: When a follow-up reminder was sent }
         followup_due: { type: integer, nullable: true, description: "Days without a reply (only for applied offers past followup_days)" }
+        req_issues: { type: array, items: { type: string }, description: "Requirements (settings → requirements) the offer clearly breaks, in Polish; unknown offer data is never a mismatch" }
         travel_km: { type: number, nullable: true, description: Driving distance from home to the nearest workplace of the offer }
         travel_min: { type: number, nullable: true, description: Driving time in minutes }
         travel_place: { type: string, nullable: true, description: "Where the route was computed to (e.g. 'Wola, Warszawa')" }
@@ -918,6 +931,23 @@ components:
         max_per_run: { type: integer }
         delay_seconds: { type: array, items: { type: number } }
         expired_markers: { type: array, items: { type: string } }
+    Requirements:
+      type: object
+      description: "My job requirements. Numbers are null when not set; salaries in PLN per month (UoP gross, B2B net)."
+      properties:
+        min_salary_uop: { type: integer, nullable: true }
+        min_salary_b2b: { type: integer, nullable: true }
+        desired_salary: { type: integer, nullable: true }
+        contracts: { type: array, items: { type: string, enum: [uop, b2b, zlecenie, dzielo, staz] }, description: Accepted contracts (empty = any) }
+        work_modes: { type: array, items: { type: string, enum: [remote, hybrid, office] }, description: Accepted work modes (empty = any) }
+        max_km: { type: integer, nullable: true, description: Maximum driving distance from home }
+        max_minutes: { type: integer, nullable: true, description: Maximum driving time from home }
+        avoid_skills: { type: array, items: { type: string } }
+        want_skills: { type: array, items: { type: string } }
+        benefits: { type: array, items: { type: string } }
+        start: { type: string, description: Availability / notice period }
+        languages: { type: string }
+        notes: { type: string, description: Free text for AI agents }
     Config:
       type: object
       properties:
@@ -933,6 +963,7 @@ components:
         extra_cities: { type: object, additionalProperties: { type: string }, description: "Extra city -> voivodeship mapping" }
         delay_seconds: { type: array, items: { type: number }, description: "Pause between requests [min, max]" }
         port: { type: integer }
+        requirements: { $ref: "#/components/schemas/Requirements" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object
@@ -947,6 +978,7 @@ components:
         cv_profiles: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/CvProfile" } }
         my_voivodeships: { type: array, items: { type: string } }
         alive_check: { $ref: "#/components/schemas/AliveCheckConfig" }
+        requirements: { $ref: "#/components/schemas/Requirements" }
     Meta:
       type: object
       properties:
