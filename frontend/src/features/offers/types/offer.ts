@@ -74,4 +74,7 @@ export interface Offer {
 	followup_due?: number | null;
 	/** requirements (the /requirements view) the offer clearly breaks – only marked, never auto-rejected */
 	req_issues?: string[];
+	/** the offer page text is saved (kept for applied offers – GET /api/offers/<uid>/text) */
+	has_text?: boolean;
+	page_text_at?: string | null;
 }

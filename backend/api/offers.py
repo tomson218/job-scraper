@@ -44,6 +44,15 @@ def patch_offer(uid):
     return jsonify({"ok": ok})
 
 
+@bp.get("/offers/<uid>/text")
+def offer_text(uid):
+    """Saved text of the offer page (kept for applied offers, readable after the offer expires)."""
+    saved = db.get_page_text(uid)
+    if not saved:
+        return jsonify({"error": "treść tej oferty nie została jeszcze zapisana"}), 404
+    return jsonify(saved)
+
+
 @bp.post("/offers/<uid>/followup")
 def followup(uid):
     """Follow-up after applying: {"action": "reminded" | "declined" | "interview"}.

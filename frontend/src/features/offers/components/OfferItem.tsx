@@ -8,6 +8,7 @@ import {
 	ExternalLink,
 	EyeOff,
 	FileCheck2,
+	FileText,
 	Handshake,
 	Link2,
 	MailCheck,
@@ -64,6 +65,7 @@ function formatTravel(o: Offer): string {
 }
 const isFollowupDue = (o: Offer) => o.followup_due != null;
 const hasRequirementIssues = (o: Offer) => (o.req_issues ?? []).length > 0;
+const hasSavedText = (o: Offer) => !!o.has_text;
 const isHybrid = (o: Offer) => o.work_mode === 'hybrid';
 const isAbroad = (o: Offer) => !!o.abroad;
 const isYearsKnown = (o: Offer) => o.req_years != null;
@@ -104,6 +106,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 	const followupText = `${o.followup_due} dni bez odpowiedzi`;
 	const showReqIssues = hasRequirementIssues(o);
 	const reqIssues = o.req_issues ?? [];
+	const showText = hasSavedText(o);
 	const showYears = isYearsKnown(o);
 	// "? doświadczenie" only on starred offers – there it matters whether the offer really is for a junior
 	const showYearsUnknown = isStarred(o) && !isYearsKnown(o);
@@ -426,6 +429,13 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 								<NotebookPen />
 							</ActionBtn>
 						</li>
+						{showText && (
+							<li>
+								<ActionBtn on={false} label='Treść oferty (zapisana)' onClick={act('text')}>
+									<FileText />
+								</ActionBtn>
+							</li>
+						)}
 					</menu>
 				</aside>
 

@@ -89,6 +89,8 @@ class Runner:
             self._travel(cfg, None)
         if cfg.get("rules_auto", True) and not self._stop.is_set():
             self._rules(config.load())
+        if not self._stop.is_set():
+            self._notify(config.load(), started)
         self.state.update(current="", finished=db.now(), phase="")
         self.log("Koniec.")
         return stats
@@ -156,6 +158,17 @@ class Runner:
         else:
             self.log("Reguły: nic do zmiany")
         self.state["rules"] = res
+        return res
+
+    def _notify(self, cfg: dict, since: str) -> dict:
+        """Email with the new offers worth seeing (after the rules – they decide what is starred / interesting)."""
+        from . import notify
+        try:
+            res = notify.run(cfg, since, self.log)
+        except Exception as e:
+            self.log(f"Powiadomienia: błąd – {e}")
+            res = {"error": str(e)}
+        self.state["notify"] = res
         return res
 
     def _run_source(self, cls, ctx: Context, cfg: dict) -> dict:

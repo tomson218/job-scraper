@@ -16,6 +16,7 @@ import type { Config, SourceConfig } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { RulesEditor } from '@/features/rules/components/RulesEditor';
+import { NotifySection } from '@/features/settings/components/NotifySection';
 import { TravelSection } from '@/features/settings/components/TravelSection';
 import type { RulesPreviewBody } from '@/features/rules/types/rules';
 
@@ -212,6 +213,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			</Section>
 
 			<TravelSection draft={d} onChange={set} />
+
+			<NotifySection draft={d} onChange={set} />
 
 			<Section title='Follow-up po aplikowaniu'>
 				<Field label='Przypomnij po (dniach bez odpowiedzi)'>

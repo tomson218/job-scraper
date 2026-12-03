@@ -7,8 +7,9 @@ import type { CvFileInfo, CvProfile } from '@/features/cv/types/cvProfile';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { BulkUpdate, FollowupAction, OfferPatch } from '@/features/offers/types/requests';
 import type { Offer } from '@/features/offers/types/offer';
+import type { OfferText } from '@/features/offers/types/offerText';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
-import { idleJob, makeConfig, makeMeta, makeOffer } from '@/test/fixtures';
+import { idleJob, makeConfig, makeMeta, makeOffer, makeSkillGaps } from '@/test/fixtures';
 
 /** Ścieżka API zgodna z VITE_API_BASE_URL z .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
@@ -16,6 +17,11 @@ export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path
 /** Backend mock state – tests can prepare it before rendering (e.g. 320 offers). */
 export const db = {
 	offers: [] as Offer[],
+	/** saved offer page texts by uid (GET /offers/:uid/text) */
+	offerTexts: {} as Record<string, OfferText>,
+	/** GET /market/skills response and the parameters of the last request */
+	skillGaps: makeSkillGaps(),
+	lastMarketParams: '',
 	config: makeConfig(),
 	cvFiles: {} as Record<CvProfile['id'], CvFileInfo>,
 	lastSeenAt: '',
@@ -50,6 +56,9 @@ export function resetDb() {
 		}),
 	];
 	db.config = makeConfig();
+	db.offerTexts = {};
+	db.skillGaps = makeSkillGaps();
+	db.lastMarketParams = '';
 	db.cvFiles = {};
 	db.lastSeenAt = '';
 	db.job = { ...idleJob };
@@ -209,6 +218,13 @@ export const handlers = [
 		return HttpResponse.json({ last_seen_at: db.lastSeenAt });
 	}),
 
+	http.get(api('/offers/:uid/text'), ({ params }) => {
+		const saved = db.offerTexts[String(params.uid)];
+		return saved
+			? HttpResponse.json(saved)
+			: HttpResponse.json({ error: 'treść tej oferty nie została jeszcze zapisana' }, { status: 404 });
+	}),
+
 	http.get(api('/config'), () => HttpResponse.json(configWithFiles())),
 	http.put(api('/config'), async ({ request }) => {
 		const update = (await request.json()) as ConfigUpdate;
@@ -219,6 +235,17 @@ export const handlers = [
 		};
 		return HttpResponse.json(configWithFiles());
 	}),
+
+	http.get(api('/market/skills'), ({ request }) => {
+		db.lastMarketParams = new URL(request.url).searchParams.toString();
+		return HttpResponse.json(db.skillGaps);
+	}),
+
+	http.post(api('/notify/test'), () =>
+		db.config.notify.smtp_host
+			? HttpResponse.json({ sent: true, to: db.config.notify.to })
+			: HttpResponse.json({ error: 'uzupełnij serwer SMTP i adres odbiorcy' }, { status: 400 }),
+	),
 
 	http.post(api('/cv/extract'), async ({ request }) => {
 		const { text } = (await request.json()) as { text: string };

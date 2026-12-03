@@ -9,6 +9,8 @@ export const offerKeys = {
 	list: (params: string) => [...offerKeys.lists(), params] as const,
 	matchingUids: (params: string) => [...offerKeys.all, 'uids', params] as const,
 	freshCount: () => [...offerKeys.all, 'fresh-count'] as const,
+	/** the saved page text of one offer */
+	text: (uid: string) => [...offerKeys.all, 'text', uid] as const,
 };
 
 /** After changes in the database: the counters in meta, the offer lists, the "new" counter. */

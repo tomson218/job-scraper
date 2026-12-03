@@ -1,6 +1,6 @@
 # Job offers – scraper + panel
 
-Collects job offers from 9 Polish job boards into one local database and shows them in a browser panel.
+Collects job offers from 10 Polish job boards into one local database and shows them in a browser panel.
 Everything runs on your own computer (database: `data/offers.db`); nothing is sent anywhere.
 
 > The panel's user interface is in Polish; the code, scripts and this README are in English.
@@ -40,14 +40,15 @@ Keep the console window open while you use the panel.
 | Remotive | official API | remote jobs only; the terms allow a few requests a day, so it fetches at most every 6 h and filters locally |
 | solid.jobs | browser + links from the list | phrases are filtered locally |
 | inhire.io | browser + links from the list | phrases are filtered locally |
+| CBOP (oferty.praca.gov.pl) | the portal's public JSON API | the labour offices' database – strong for local and non-IT jobs; the phrase is matched against the job title |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
 For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Ustawienia** (Settings) without touching the code.
 
 ## The panel
 
-The panel has four views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`), **Wymagania**
-(`/requirements`) and **Ustawienia** (`/settings`).
+The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`), **Wymagania**
+(`/requirements`), **Rynek** (`/market`) and **Ustawienia** (`/settings`).
 
 - **Everything is in the address** – the section, filters and page are part of the URL
   (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
@@ -75,6 +76,10 @@ The panel has four views (React Router): **Oferty** (`/offers/<section>`), **Moj
   Computed automatically after every fetch or with **Policz dojazd teraz** in Settings.
 - **Keyboard shortcuts** in the list: `j` / `k` next / previous, `s` favourite, `i` interesting, `r` reject, `h` hide,
   `a` applied, `o` open, `x` select.
+- **Saved offer text** – when you mark an offer *applied* (or move it to *interview*), the panel reads the offer page
+  right away and keeps its text, so you can read it before the interview even after the offer disappears from the job
+  board (**Treść oferty** button on the offer). Offers applied earlier get their text on the next "still online" check.
+  The phrase filter also searches the saved texts. (CBOP pages are built in the browser, so their text is not saved.)
 - **Apply with the best-matching CV** – every offer has an **Aplikuj** button showing which of your CVs fits it best
   (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
@@ -124,6 +129,11 @@ The panel has four views (React Router): **Oferty** (`/offers/<section>`), **Moj
   checked when the offer page is read) → hidden. They run before the rules.
 - **Job title groups** – one per line, `Name: pattern | pattern`; a pattern matches the beginning of a word in the
   title, ignoring case and Polish characters (`magazyn` matches "Magazynier").
+- **Email notifications** (*Powiadomienia e-mail*) – after every fetch (also from `refresh.bat` and the Docker
+  scheduler) one email lists the NEW offers that a rule starred / marked interesting and, optionally, those with a CV
+  match of at least N%. Works with any SMTP server (for Gmail: `smtp.gmail.com`, STARTTLS, port 587 and an
+  [app password](https://support.google.com/accounts/answer/185833)). **Wyślij testowy e-mail** checks the saved
+  settings. The SMTP password is stored in `data/config.json` (like the rest of your data) and is never shown in the panel.
 - Also: my regions, follow-up days, "still online" checks, job boards, recent fetches.
 
 **Moje CV** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
@@ -133,7 +143,7 @@ The panel has four views (React Router): **Oferty** (`/offers/<section>`), **Moj
   (*add CV from file*) to create a new profile from a file in one step. You can also paste CV text to extract skills.
 - Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save.
 
-A full refresh (12 phrases × 9 boards) takes a few to several minutes – the scraper pauses between requests so it does
+A full refresh (12 phrases × 10 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
 
 **Wymagania** (`/requirements`) – what you expect from a job, saved only from this view:
@@ -147,6 +157,11 @@ not overload the job boards or get blocked.
 - **For AI agents** – every save also writes **`data/requirements.md`** (also served at `/api/requirements.md`).
   An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
   interviews.
+
+**Rynek** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
+often, how many offers ask for each, and which ones are missing from your CV (compared with one CV profile or all of
+them). Filter by period and phrase, or tick **Tylko brakujące w CV** to see only the gaps. Offer skills come from the
+board's tags, the title and the offer page (read during the "still online" check), so the report improves over time.
 
 ## Automatic fetching (Windows Task Scheduler)
 
@@ -196,10 +211,12 @@ endpoint is added or removed without updating the specification.
 |---|---|
 | `health.py` | `GET /api/health` |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
-| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
 | `settings.py` | `GET` / `PUT /api/config` |
 | `requirements.py` | `GET /api/requirements.md` – my job requirements as Markdown (for AI agents) |
+| `notify.py` | `POST /api/notify/test` – test email with the saved notification settings |
+| `market.py` | `GET /api/market/skills` – skill gap report |
 | `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
 | `export.py` | `GET /api/export.xlsx` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |

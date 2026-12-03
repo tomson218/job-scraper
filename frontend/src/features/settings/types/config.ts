@@ -1,6 +1,7 @@
 // App settings (GET/PUT /api/config) – stored in data/config.json.
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
+import type { NotifyConfig } from '@/features/settings/types/notify';
 
 export interface SourceConfig {
 	enabled: boolean;
@@ -84,6 +85,8 @@ export interface Config {
 	travel?: { after_scrape?: boolean };
 	/** my job requirements (the /requirements view) – also written to data/requirements.md for AI agents */
 	requirements: Requirements;
+	/** email notifications after a fetch (the password is never returned) */
+	notify: NotifyConfig;
 }
 
 /** PUT /api/config body – everything optional, job boards partial. */

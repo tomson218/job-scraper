@@ -1,6 +1,7 @@
 // Local copy of the settings edited on the Settings page (conversions: settings/model/draft.ts).
 // CV profiles are edited by a separate view (/cv), so they are not here.
 import type { AliveCheckConfig, Config, Rule } from '@/features/settings/types/config';
+import type { NotifyConfig } from '@/features/settings/types/notify';
 
 export interface Draft {
 	/** phrases as textarea text (one per line) */
@@ -28,4 +29,6 @@ export interface Draft {
 	homeLat: string;
 	homeLon: string;
 	travelAfter: boolean;
+	/** email notifications – password: '' = keep the stored one */
+	notify: NotifyConfig;
 }

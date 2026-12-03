@@ -28,6 +28,8 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { OfferStatus } from '@/features/offers/types/status';
 import { BulkBar } from '@/features/offers/components/BulkBar';
 import { NoteDialog } from '@/features/offers/components/NoteDialog';
+import { OfferTextDialog } from '@/features/offers/components/OfferTextDialog';
+import { useKeepOfferText } from '@/features/offers/hooks/useKeepOfferText';
 import { CompanyLinkDialog } from '@/features/offers/components/CompanyLinkDialog';
 import { useFollowup } from '@/features/offers/api/mutations/useFollowup';
 import { useOfferShortcuts } from '@/features/offers/hooks/useOfferShortcuts';
@@ -68,6 +70,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	const followup = useFollowup();
 	const bulk = useBulkUpdate();
 	const alive = useStartAlive();
+	const keepText = useKeepOfferText();
 	const fetchMatchingUids = useFetchMatchingUids();
 
 	const offers = useMemo<Offer[]>(() => q.data?.offers ?? [], [q.data]);
@@ -138,12 +141,14 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	// ------------------------------------------------ single offer actions
 	const [noteFor, setNoteFor] = useState<Offer | null>(null);
 	const [linkFor, setLinkFor] = useState<Offer | null>(null);
+	const [textFor, setTextFor] = useState<Offer | null>(null);
 	const patchMutate = patch.mutate;
 	const followupMutate = followup.mutate;
 	const onAction = useCallback(
 		(o: Offer, act: OfferAction) => {
 			if (act === 'note') return setNoteFor(o);
 			if (act === 'company_link') return setLinkFor(o);
+			if (act === 'text') return setTextFor(o);
 			if (isFollowupAction(act)) {
 				const action = act.slice('followup:'.length) as FollowupAction;
 				return followupMutate(
@@ -162,12 +167,13 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				{
 					onSuccess: () => {
 						if (body.status) toast.success(DONE_MSG[body.status] ?? 'Zapisano');
+						keepText([o.uid], body.status);
 					},
 					onError: e => toast.error('Nie zapisano: ' + e.message),
 				},
 			);
 		},
-		[patchMutate, followupMutate],
+		[patchMutate, followupMutate, keepText],
 	);
 
 	const isSelected = useCallback((uid: Offer['uid']) => selected.has(uid), [selected]);
@@ -179,17 +185,19 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 			patchMutate(
 				{ uid: o.uid, patch: { status: 'applied', applied_cv: cv.profile } },
 				{
-					onSuccess: () =>
+					onSuccess: () => {
 						toast.success(`Aplikowano z CV „${cv.profile_name}”`, {
 							description: cv.has_file
 								? 'Plik CV pobierzesz z listy „Aplikuj”.'
 								: 'Ten profil nie ma wgranego pliku – dodasz go w „Moje CV”.',
-						}),
+						});
+						keepText([o.uid], 'applied');
+					},
 					onError: e => toast.error('Nie zapisano: ' + e.message),
 				},
 			);
 		},
-		[patchMutate],
+		[patchMutate, keepText],
 	);
 
 	// ------------------------------------------------ bulk actions
@@ -222,6 +230,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				onSuccess: r => {
 					toast.success(`Zmieniono ${r.updated} ofert`);
 					clearSelection();
+					keepText(uids, 'status' in body ? body.status : undefined);
 				},
 				onError: e => toast.error(e.message),
 			},
@@ -331,6 +340,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 
 			{n > 0 && <BulkBar count={n} allMatching={allMatching} busy={bulk.isPending} onAction={onBulk} />}
 			<NoteDialog offer={noteFor} filters={filters} paging={paging} onClose={() => setNoteFor(null)} />
+			<OfferTextDialog offer={textFor} onClose={() => setTextFor(null)} />
 			<CompanyLinkDialog offer={linkFor} filters={filters} paging={paging} onClose={() => setLinkFor(null)} />
 		</>
 	);

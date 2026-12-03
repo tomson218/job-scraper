@@ -37,6 +37,7 @@ OFFER_URL = {
     "linkedin": r"/jobs/view/",
     "remotive": r"/remote-jobs/",
     "solidjobs": r"/offer/",
+    "cbop": r"/szczegoly-oferty/",
 }
 
 EXPIRED_MARKERS = [
@@ -92,7 +93,7 @@ def check_one(session: requests.Session, source: str, url: str, extra_markers: l
             return {"state": "dead", "note": f"strona mówi: „{m.strip(chr(34))}”"}
 
     plain = _plain_text(text, keep_json=True)
-    return {"state": "ok", "note": "", "req_years": skills.required_years(plain),
+    return {"state": "ok", "note": "", "text": readable_text(text), "req_years": skills.required_years(plain),
             "skills": skills.extract(plain)[:40],
             "flags": [p for p in phrases or [] if db.text_has(plain, p)],
             "company_url": find_employer_url(text, final)}
@@ -153,6 +154,34 @@ def _redirected_away(source: str, start: str, final: str) -> bool:
     return b.path.strip("/").count("/") < a.path.strip("/").count("/")   # "shallower" URL = list
 
 
+def readable_text(html: str) -> str:
+    """Visible text of the offer page with line breaks kept (saved for applied offers) – no menus or scripts."""
+    if not html:
+        return ""
+    try:
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(html, "html.parser")
+        for t in soup(["script", "style", "noscript", "svg", "nav", "header", "footer", "form", "button"]):
+            t.decompose()
+        txt = soup.get_text("\n")
+    except Exception:
+        txt = re.sub(r"<[^>]+>", "\n", html)
+    lines = (re.sub(r"[ \t\xa0]+", " ", line).strip() for line in txt.splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def is_text_kept(o: dict) -> bool:
+    return o.get("status") in db.KEEP_TEXT_STATUSES
+
+
+def has_saved_text(o: dict) -> bool:
+    return bool(o.get("page_text_at"))
+
+
+def is_ok(res: dict) -> bool:
+    return res["state"] == "ok"
+
+
 def _plain_text(html: str, keep_json: bool = True) -> str:
     if not html:
         return ""
@@ -205,6 +234,8 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
             res = check_one(s, o["source"], o["url"], markers, phrases)
             db.save_alive(o["uid"], res["state"], res.get("note", ""), res.get("req_years"), res.get("skills"),
                           res.get("flags") if res["state"] == "ok" else None, res.get("company_url", ""))
+            if is_ok(res) and is_text_kept(o) and not has_saved_text(o):
+                db.save_page_text(o["uid"], res.get("text", ""))
             with lock:
                 stats["checked"] += 1
                 stats[res["state"]] += 1

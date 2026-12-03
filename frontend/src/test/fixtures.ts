@@ -2,6 +2,7 @@
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Offer } from '@/features/offers/types/offer';
+import type { SkillGaps } from '@/features/market/types/skillGaps';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { Config } from '@/features/settings/types/config';
 
@@ -141,6 +142,32 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		travel: { after_scrape: true },
 		followup_days: 14,
 		requirements: makeRequirements(),
+		notify: {
+			enabled: false,
+			smtp_host: '',
+			smtp_port: 587,
+			security: 'starttls',
+			username: '',
+			password: '',
+			password_set: false,
+			from_addr: '',
+			to: '',
+			on_rules: true,
+			min_fit: 0,
+			panel_url: 'http://127.0.0.1:5055',
+		},
+		...over,
+	};
+}
+
+export function makeSkillGaps(over: Partial<SkillGaps> = {}): SkillGaps {
+	return {
+		offers: 10,
+		skills: [
+			{ skill: 'SQL', count: 8, share: 80, in_cv: true },
+			{ skill: 'Docker', count: 4, share: 40, in_cv: false },
+			{ skill: 'Python', count: 3, share: 30, in_cv: true },
+		],
 		...over,
 	};
 }

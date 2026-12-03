@@ -1,4 +1,13 @@
-import { BriefcaseBusiness, FileText, ListChecks, RefreshCw, Settings, ShieldCheck, Target } from 'lucide-react';
+import {
+	BriefcaseBusiness,
+	ChartColumn,
+	FileText,
+	ListChecks,
+	RefreshCw,
+	Settings,
+	ShieldCheck,
+	Target,
+} from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
@@ -71,6 +80,11 @@ export function Header() {
 					<li>
 						<NavLink to='/requirements' className={navClass}>
 							<Target className='size-4' /> Wymagania
+						</NavLink>
+					</li>
+					<li>
+						<NavLink to='/market' className={navClass}>
+							<ChartColumn className='size-4' /> Rynek
 						</NavLink>
 					</li>
 					<li>

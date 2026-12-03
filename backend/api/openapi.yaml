@@ -27,6 +27,8 @@ tags:
     description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
   - name: rules
     description: Automatic rules and blacklists – preview, apply, undo
+  - name: market
+    description: Skill gap report – what the offers ask for vs your CVs
   - name: export
     description: Excel export
   - name: system
@@ -243,6 +245,26 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: podaj status albo starred }
+
+  /offers/{uid}/text:
+    get:
+      tags: [offers]
+      summary: Saved text of the offer page
+      description: |
+        The visible text of the offer page, saved by the liveness check once the offer is applied / interview
+        (offers expire – the text stays for preparing for the interview). The offer list only has `has_text`.
+      operationId: getOfferText
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The saved text
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferText" }
+        "404":
+          description: No saved text for this offer
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /offers/{uid}/followup:
     post:
@@ -547,6 +569,27 @@ paths:
       responses:
         "200": { description: Markdown document, content: { text/markdown: { schema: { type: string } } } }
 
+  /notify/test:
+    post:
+      tags: [settings]
+      summary: Send a test email with the saved notification settings
+      description: |
+        Uses the SMTP settings already saved in `notify` (save first). After every fetch the backend sends one email
+        with the new offers a rule starred / marked interesting or with a CV match of at least `min_fit`.
+      operationId: sendTestEmail
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { sent: { type: boolean }, to: { type: string } }
+                required: [sent, to]
+        "400":
+          description: Missing settings or the SMTP server refused (message in Polish)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /cv/extract:
     post:
       tags: [cv]
@@ -635,6 +678,25 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: niepoprawny identyfikator profilu }
 
+  /market/skills:
+    get:
+      tags: [market]
+      summary: Skill gap report
+      description: |
+        Skills most often required by the active offers (not rejected / hidden), compared with the CV profiles.
+        Offer skills = board tags + title + technologies read from the offer page.
+      operationId: getSkillGaps
+      parameters:
+        - { name: days, in: query, description: "Only offers found in the last N days (0 = all)", schema: { type: integer, minimum: 0 }, example: 30 }
+        - $ref: "#/components/parameters/keyword"
+        - { name: cv, in: query, description: "CV profile id to compare with (empty = all profiles)", schema: { type: string } }
+      responses:
+        "200":
+          description: Skills from the most demanded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SkillGaps" }
+
   /export.xlsx:
     get:
       tags: [export]
@@ -683,7 +745,7 @@ components:
       description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected/hidden)"
       schema: { $ref: "#/components/schemas/Tab" }
       example: active
-    q: { name: q, in: query, description: Full-text search (title, company, city, technology), schema: { type: string }, example: python }
+    q: { name: q, in: query, description: "Full-text search (title, company, city, technology, note, saved offer text)", schema: { type: string }, example: python }
     sources: { name: sources, in: query, description: "Job boards, comma separated (keys from /meta sources)", schema: { type: string }, example: "justjoin,pracuj" }
     keyword: { name: keyword, in: query, description: One configured phrase (label), schema: { type: string }, example: SQL }
     contracts: { name: contracts, in: query, description: "Contract types, comma separated: uop, b2b, zlecenie, dzielo, staz, none", schema: { type: string }, example: uop }
@@ -794,11 +856,34 @@ components:
         rule_name: { type: string, nullable: true }
         followup_at: { type: string, nullable: true, description: When a follow-up reminder was sent }
         followup_due: { type: integer, nullable: true, description: "Days without a reply (only for applied offers past followup_days)" }
+        has_text: { type: boolean, description: "The offer page text is saved (GET /offers/{uid}/text)" }
+        page_text_at: { type: string, nullable: true, description: When the offer page text was saved }
         req_issues: { type: array, items: { type: string }, description: "Requirements (settings → requirements) the offer clearly breaks, in Polish; unknown offer data is never a mismatch" }
         travel_km: { type: number, nullable: true, description: Driving distance from home to the nearest workplace of the offer }
         travel_min: { type: number, nullable: true, description: Driving time in minutes }
         travel_place: { type: string, nullable: true, description: "Where the route was computed to (e.g. 'Wola, Warszawa')" }
       required: [uid, source, url, title, status, starred, first_seen, contracts, voivodeships, fit]
+    SkillGaps:
+      type: object
+      properties:
+        offers: { type: integer, description: Number of offers counted }
+        skills:
+          type: array
+          items:
+            type: object
+            properties:
+              skill: { type: string }
+              count: { type: integer }
+              share: { type: integer, description: "% of the counted offers" }
+              in_cv: { type: boolean, description: The skill is in the compared CV profile(s) }
+            required: [skill, count, share, in_cv]
+      required: [offers, skills]
+    OfferText:
+      type: object
+      properties:
+        text: { type: string }
+        saved_at: { type: string }
+      required: [text, saved_at]
     OffersPage:
       type: object
       properties:
@@ -931,6 +1016,22 @@ components:
         max_per_run: { type: integer }
         delay_seconds: { type: array, items: { type: number } }
         expired_markers: { type: array, items: { type: string } }
+    Notify:
+      type: object
+      description: "Email notifications after a fetch. `password` is write-only: responses always have '' and `password_set`."
+      properties:
+        enabled: { type: boolean }
+        smtp_host: { type: string }
+        smtp_port: { type: integer, minimum: 1, maximum: 65535 }
+        security: { type: string, enum: [starttls, ssl, none] }
+        username: { type: string }
+        password: { type: string, description: "Write-only; empty on save = keep the current password" }
+        password_set: { type: boolean, readOnly: true }
+        from_addr: { type: string }
+        to: { type: string }
+        on_rules: { type: boolean, description: Send offers a rule starred / marked interesting }
+        min_fit: { type: integer, minimum: 0, maximum: 100, description: "Also send offers with at least this CV match (0 = off)" }
+        panel_url: { type: string, description: Link to the panel in the email }
     Requirements:
       type: object
       description: "My job requirements. Numbers are null when not set; salaries in PLN per month (UoP gross, B2B net)."
@@ -964,6 +1065,7 @@ components:
         delay_seconds: { type: array, items: { type: number }, description: "Pause between requests [min, max]" }
         port: { type: integer }
         requirements: { $ref: "#/components/schemas/Requirements" }
+        notify: { $ref: "#/components/schemas/Notify" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object
@@ -979,6 +1081,7 @@ components:
         my_voivodeships: { type: array, items: { type: string } }
         alive_check: { $ref: "#/components/schemas/AliveCheckConfig" }
         requirements: { $ref: "#/components/schemas/Requirements" }
+        notify: { $ref: "#/components/schemas/Notify" }
     Meta:
       type: object
       properties:

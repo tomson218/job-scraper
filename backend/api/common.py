@@ -92,6 +92,7 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
         # follow-up: days without a reply after applying (only once the threshold has passed)
         waited = _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))
         r["followup_due"] = waited if r.get("status") == "applied" and waited is not None and waited >= fdays else None
+        r["has_text"] = bool(r.pop("page_text", None))  # the text itself: GET /api/offers/<uid>/text
         r["req_issues"] = requirements.check(r, req)  # broken "Wymagania" – only marked, never auto-rejected
     return rows
 

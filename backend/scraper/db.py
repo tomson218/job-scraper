@@ -21,7 +21,7 @@ JOURNAL_MODE = {"wal": "WAL", "delete": "DELETE", "truncate": "TRUNCATE"}.get(
     os.environ.get("JOBS_SQLITE_JOURNAL", "wal").lower(), "WAL")
 LEGACY_DB_NAME = "oferty.db"  # database name before v3 – moved automatically on start
 _lock = threading.Lock()
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
@@ -98,7 +98,15 @@ NEW_COLUMNS = {
     "travel_place": "TEXT",               # destination of the computation (e.g. 'Wola, Warszawa')
     "travel_origin": "TEXT",              # home coordinates used for the computation (home changed = compute again)
     "travel_checked": "TEXT",
+    # version 4
+    "page_text": "TEXT",                  # visible text of the offer page, saved once the user applied (offers expire)
+    "page_text_at": "TEXT",
 }
+
+#: offers whose page text is kept – so it can be read before an interview even after the offer expires
+KEEP_TEXT_STATUSES = ("applied", "interview")
+#: longest saved offer text (characters)
+MAX_PAGE_TEXT = 60_000
 
 UPDATABLE = ("title", "company", "location", "remote", "salary_min", "salary_max", "salary_currency",
              "salary_period", "salary_text", "salary_month_min", "salary_month_max", "level",
@@ -181,6 +189,8 @@ def init() -> None:
             _migrate_v2(con)
         if version < 3:
             _migrate_v3(con)
+        if version < 4:
+            _migrate_v4(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -248,6 +258,14 @@ def _migrate_v3(con: sqlite3.Connection) -> None:
         con.execute("UPDATE offers SET work_mode=?, abroad=? WHERE uid=?",
                     (models.detect_work_mode(bool(r["remote"]), f"{r['title']} {loc}"),
                      int(geo.is_abroad(loc, models.EXTRA_CITIES)), r["uid"]))
+
+
+def _migrate_v4(con: sqlite3.Connection) -> None:
+    """Offer page text (page_text, page_text_at): the columns come from NEW_COLUMNS and start empty.
+
+    Already applied offers get their text on the next liveness check (offers_to_check picks them up).
+    """
+    con.execute("CREATE INDEX IF NOT EXISTS ix_offers_status_text ON offers(status, page_text_at)")
 
 
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
@@ -377,19 +395,53 @@ def update_many(uids: list[str], **fields) -> int:
 
 
 # ----------------------------------------------------------------- liveness
+_KEEP_TEXT_SQL = f"status IN ({','.join(repr(s) for s in KEEP_TEXT_STATUSES)})"
+
+
 def offers_to_check(hours: float, limit: int, uids: list[str] | None = None) -> list[dict]:
+    """Offers due for a liveness check; applied offers without saved text are always due (to save the text)."""
+    cols = "uid, source, url, title, status, page_text_at"
     with connect() as con:
         if uids:
             ph = ",".join("?" * len(uids))
-            rows = con.execute(f"SELECT uid, source, url, title FROM offers WHERE uid IN ({ph})", uids).fetchall()
+            rows = con.execute(f"SELECT {cols} FROM offers WHERE uid IN ({ph})", uids).fetchall()
         else:
             rows = con.execute(
-                "SELECT uid, source, url, title FROM offers WHERE dup_of IS NULL "
+                f"SELECT {cols} FROM offers WHERE dup_of IS NULL "
                 "AND status NOT IN ('rejected','hidden') AND COALESCE(alive,'') != 'dead' "
-                "AND (alive_checked IS NULL OR alive_checked < ? OR (alive='unknown' AND alive_checked < ?)) "
-                "ORDER BY alive_checked IS NOT NULL, alive_checked, starred DESC, first_seen DESC LIMIT ?",
+                "AND (alive_checked IS NULL OR alive_checked < ? OR (alive='unknown' AND alive_checked < ?) "
+                f"     OR ({_KEEP_TEXT_SQL} AND page_text_at IS NULL)) "
+                f"ORDER BY ({_KEEP_TEXT_SQL} AND page_text_at IS NULL) DESC, "
+                "alive_checked IS NOT NULL, alive_checked, starred DESC, first_seen DESC LIMIT ?",
                 (_ago(hours / 24), _ago(hours / 24 / 4), limit)).fetchall()
         return [dict(r) for r in rows]
+
+
+def offers_found_since(ts: str) -> list[dict]:
+    """New offers of one fetch (first seen at or after ts), without duplicates, rejected and hidden ones."""
+    with connect() as con:
+        rows = con.execute("SELECT * FROM offers WHERE dup_of IS NULL AND first_seen >= ? "
+                           "AND status NOT IN ('rejected','hidden') ORDER BY first_seen DESC", (ts,)).fetchall()
+        return [dict(r) for r in rows]
+
+
+def save_page_text(uid: str, text: str) -> bool:
+    """Saves the offer page text once (the first successful read is kept – later the offer may be gone)."""
+    clean = (text or "").strip()[:MAX_PAGE_TEXT]
+    if not clean:
+        return False
+    with _lock, connect() as con:
+        cur = con.execute("UPDATE offers SET page_text=?, page_text_at=? WHERE uid=? AND page_text_at IS NULL",
+                          (clean, now(), uid))
+        return cur.rowcount > 0
+
+
+def get_page_text(uid: str) -> dict | None:
+    """{'text', 'saved_at'} or None when the offer has no saved text."""
+    with connect() as con:
+        r = con.execute("SELECT page_text, page_text_at FROM offers WHERE uid=? AND page_text_at IS NOT NULL",
+                        (uid,)).fetchone()
+        return {"text": r["page_text"], "saved_at": r["page_text_at"]} if r else None
 
 
 def offers_for_travel(origin: str, limit: int, uids: list[str] | None = None) -> list[dict]:
@@ -454,8 +506,9 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
         args.append(status)
     if q:
         for word in q.split():
-            where.append("(title LIKE ? OR company LIKE ? OR location LIKE ? OR tags LIKE ? OR note LIKE ?)")
-            args += [f"%{word}%"] * 5
+            where.append("(title LIKE ? OR company LIKE ? OR location LIKE ? OR tags LIKE ? OR note LIKE ? "
+                         "OR page_text LIKE ?)")
+            args += [f"%{word}%"] * 6
     if sources:
         where.append(f"source IN ({','.join('?' * len(sources))})")
         args += sources

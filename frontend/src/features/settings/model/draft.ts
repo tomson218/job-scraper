@@ -2,6 +2,7 @@
 import { lines } from '@/shared/lib/format';
 import type { Config, ConfigUpdate, TitleGroup } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
+import type { NotifyConfig } from '@/features/settings/types/notify';
 
 export const toDraft = (c: Config): Draft => ({
 	keywords: c.keywords.join('\n'),
@@ -24,6 +25,7 @@ export const toDraft = (c: Config): Draft => ({
 	homeLat: String(c.home?.lat ?? ''),
 	homeLon: String(c.home?.lon ?? ''),
 	travelAfter: c.travel?.after_scrape !== false,
+	notify: { ...c.notify, password: '' },
 });
 
 const toCoordinate = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -49,6 +51,11 @@ export function textToGroups(text: string): TitleGroup[] {
 			return { name, patterns: patterns.length ? patterns : [name] };
 		})
 		.filter(g => g.name);
+}
+
+/** Without the read-only `password_set`; numbers from the form fields as numbers. */
+function notifyUpdate({ password_set: _set, ...n }: NotifyConfig): NotifyConfig {
+	return { ...n, smtp_port: Number(n.smtp_port) || 0, min_fit: Number(n.min_fit) || 0 };
 }
 
 /** Draft -> PUT /api/config body (without cv_profiles – CV profiles are saved by the /cv view). */
@@ -83,5 +90,6 @@ export function toConfigUpdate(d: Draft): ConfigUpdate {
 		followup_days: d.followupDays || 14,
 		home: { name: d.homeName.trim() || 'Jędrzejów', lat: toCoordinate(d.homeLat), lon: toCoordinate(d.homeLon) },
 		travel: { after_scrape: d.travelAfter },
+		notify: notifyUpdate(d.notify),
 	};
 }
