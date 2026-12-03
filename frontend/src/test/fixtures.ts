@@ -1,0 +1,175 @@
+// Test data – shapes match the backend responses.
+import type { JobStatus } from '@/features/jobs/types/jobStatus';
+import type { Meta } from '@/features/meta/types/meta';
+import type { Offer } from '@/features/offers/types/offer';
+import type { SkillGaps } from '@/features/market/types/skillGaps';
+import type { Requirements } from '@/features/requirements/types/requirements';
+import type { Config } from '@/features/settings/types/config';
+
+let seq = 0;
+
+export function makeOffer(over: Partial<Offer> = {}): Offer {
+	seq += 1;
+	return {
+		uid: `uid-${seq}`,
+		source: 'justjoin',
+		url: `https://example.com/offer/${seq}`,
+		title: `Oferta ${seq}`,
+		company: `Firma ${seq}`,
+		location: 'Kraków',
+		remote: 0,
+		level: null,
+		salary_text: '',
+		salary_month_min: null,
+		salary_month_max: null,
+		keywords: 'SQL',
+		tags: '',
+		status: 'new',
+		starred: 0,
+		note: '',
+		published_at: null,
+		first_seen: '2026-11-10T10:00:00+00:00',
+		alive: null,
+		also_on: [],
+		variants: 0,
+		contracts: [],
+		voivodeships: ['malopolskie'],
+		fit: null,
+		cv_ranking: [],
+		applied_cv: null,
+		...over,
+	};
+}
+
+export function makeMeta(over: Partial<Meta> = {}): Meta {
+	return {
+		sources: [
+			{ key: 'justjoin', name: 'justjoin.it', enabled: true },
+			{ key: 'pracuj', name: 'pracuj.pl', enabled: true },
+		],
+		keywords: ['SQL', 'Python Developer'],
+		voivodeships: [
+			['malopolskie', 'małopolskie'],
+			['swietokrzyskie', 'świętokrzyskie'],
+		],
+		my_voivodeships: ['swietokrzyskie'],
+		contracts: [
+			['uop', 'UoP'],
+			['b2b', 'B2B'],
+		],
+		cv_profiles: [
+			{
+				id: 'cv1',
+				name: 'Data',
+				file: { name: 'cv-data.pdf', size: 52000, uploaded: '2026-11-01T10:00:00+00:00' },
+			},
+			{ id: 'cv2', name: 'Web', file: null },
+		],
+		stats: {
+			by_status: { new: 3, applied: 1 },
+			by_source: { justjoin: 3, pracuj: 1 },
+			by_voivodeship: { malopolskie: 4 },
+			starred: 1,
+			total: 4,
+			dead: 0,
+			variants: 0,
+			remote: 1,
+			followup: 0,
+		},
+		last_seen_at: '',
+		runs: [],
+		title_groups: [{ name: 'Magazyn', patterns: ['magazyn'], count: 2 }],
+		followup_days: 14,
+		last_rules: null,
+		home: 'Jędrzejów',
+		...over,
+	};
+}
+
+export function makeRequirements(over: Partial<Requirements> = {}): Requirements {
+	return {
+		min_salary_uop: null,
+		min_salary_b2b: null,
+		desired_salary: null,
+		contracts: [],
+		work_modes: [],
+		max_km: null,
+		max_minutes: null,
+		avoid_skills: [],
+		want_skills: [],
+		benefits: [],
+		start: '',
+		languages: '',
+		notes: '',
+		...over,
+	};
+}
+
+export function makeConfig(over: Partial<Config> = {}): Config {
+	return {
+		keywords: ['SQL', 'C#|.NET'],
+		exclude_keywords: ['senior'],
+		location: 'Polska',
+		max_pages: 2,
+		headless: true,
+		sources: {
+			justjoin: { enabled: true, name: 'justjoin.it' },
+			solidjobs: {
+				enabled: false,
+				name: 'solid.jobs',
+				list_urls: ['https://solid.jobs/{kw}'],
+				link_pattern: '/offer/',
+			},
+		},
+		cv_profiles: [
+			{ id: 'cv1', name: 'Data', roles: ['Data Engineer'], skills: ['SQL'], years: 1, level: 'junior' },
+		],
+		my_voivodeships: ['swietokrzyskie'],
+		alive_check: { after_scrape: true, hours: 24 },
+		rules: [
+			{
+				id: 'b2b',
+				name: 'Tylko B2B',
+				enabled: true,
+				when: { contract_only: ['b2b'] },
+				action: { status: 'rejected' },
+			},
+		],
+		blacklist: { titles: ['magazynier'], companies: [], phrases: [] },
+		title_groups: [{ name: 'Magazyn', patterns: ['magazyn', 'warehouse'] }],
+		rules_auto: true,
+		home: { name: 'Jędrzejów' },
+		travel: { after_scrape: true },
+		followup_days: 14,
+		requirements: makeRequirements(),
+		notify: {
+			enabled: false,
+			smtp_host: '',
+			smtp_port: 587,
+			security: 'starttls',
+			username: '',
+			password: '',
+			password_set: false,
+			from_addr: '',
+			to: '',
+			on_rules: true,
+			min_fit: 0,
+			panel_url: 'http://127.0.0.1:5055',
+		},
+		...over,
+	};
+}
+
+export function makeSkillGaps(over: Partial<SkillGaps> = {}): SkillGaps {
+	return {
+		offers: 10,
+		skills: [
+			{ skill: 'SQL', count: 8, share: 80, in_cv: true },
+			{ skill: 'Docker', count: 4, share: 40, in_cv: false },
+			{ skill: 'Python', count: 3, share: 30, in_cv: true },
+		],
+		...over,
+	};
+}
+
+export const idleJob: JobStatus = { running: false, done: 0, total: 0, stats: {}, log: [], phase: '', current: '' };

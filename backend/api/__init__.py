@@ -1,0 +1,54 @@
+"""Panel HTTP API (Flask). Every entity has its own module (Blueprint):
+
+    health.py    GET  /api/health
+    meta.py      GET  /api/meta
+    offers.py    /api/offers, /api/offers/uids, /api/offers/<uid>, /api/offers/bulk, /api/seen
+    jobs.py      /api/scrape, /api/scrape/stop, /api/scrape/status, /api/alive
+    settings.py  GET/PUT /api/config
+    requirements.py  GET /api/requirements.md  (my job requirements for AI agents)
+    notify.py    POST /api/notify/test  (email notifications)
+    market.py    GET  /api/market/skills  (skill gap report)
+    rules.py     /api/rules/preview, /api/rules/apply, /api/rules/undo
+    cv.py        /api/cv/extract, /api/cv/<profile_id>/file
+    export.py    GET  /api/export.xlsx
+    docs.py      GET  /api/openapi.yaml, /api/docs  (documentation: api/openapi.yaml)
+    frontend.py  built React frontend (frontend/dist), unknown paths -> index.html
+
+Full endpoint description: api/openapi.yaml (Swagger UI at /api/docs).
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from flask import Flask, jsonify
+
+from scraper import config, db, models
+
+DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+
+def create_app(*, frontend_dist: Path | None = None) -> Flask:
+    """Application factory – called by backend/app.py (start), gunicorn (Docker) and tests."""
+    from api import (cv, docs, export, frontend, health, jobs, market, meta, notify, offers, requirements, rules,
+                     settings)
+
+    app = Flask(__name__, static_folder=None)
+    app.json.ensure_ascii = False
+    app.config["FRONTEND_DIST"] = Path(frontend_dist or DEFAULT_FRONTEND_DIST)
+
+    models.EXTRA_CITIES = config.load().get("extra_cities") or {}
+    db.init()
+
+    for module in (health, meta, offers, jobs, settings, requirements, notify, market, rules, cv, export, docs):
+        app.register_blueprint(module.bp, url_prefix="/api")
+    app.register_blueprint(frontend.bp)  # last: catches all remaining paths
+
+    @app.errorhandler(404)
+    def not_found(_e):
+        return jsonify({"error": "nie ma takiego zasobu"}), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(_e):
+        return jsonify({"error": "niedozwolona metoda"}), 405
+
+    return app
