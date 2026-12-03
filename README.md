@@ -63,6 +63,11 @@ The panel has five views (React Router): **Offers** (`/offers/<section>`), **My 
   **Reject the whole group** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
 - **Status badges** have their own colours: *Interesting* blue, *Applied* green, *Interview* violet, *Rejected* red,
   *Hidden* grey, and starred offers get a gold **★ Starred** badge.
+- **Saved views** – **Save view** above the list names the current section and filters; click the name to open it
+  again. A view with the same name is replaced. Views are stored in `data/config.json`.
+- **Block company** – on an offer: after a confirmation the company goes to the blacklist and its untouched offers move
+  to Hidden (**Undo rules** restores them; remove the name in Settings to unblock). The match is by words in the name.
+- **What's missing** – with a CV match selected, each offer lists the skills that CV lacks, with a link to **Market**.
 - **Per offer**: ☆ favourite, 👍 interesting, **✓ applied**, ✕ reject, hide, ✎ note (e.g. when you sent your CV, a contact).
 - **Apply on the employer's site** – when the offer page links to the employer's own application form (found while
   checking whether the offer is online), the offer gets an **Apply at employer** button. Otherwise there is a

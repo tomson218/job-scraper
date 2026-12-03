@@ -129,6 +129,23 @@ def undo_last() -> dict:
     return {"reverted": reverted, "skipped": len(rows) - reverted}
 
 
+def is_listed(company: str, companies: list[str]) -> bool:
+    return company.lower() in (c.lower() for c in companies)
+
+
+def block_company(cfg: dict, company: str) -> tuple[dict, int]:
+    """Adds the company to the blacklist and hides its offers you have not touched.
+
+    Returns the new blacklist (to be saved by the caller) and the number of hidden offers; "undo" restores them.
+    """
+    blacklist = normalize_blacklist(cfg.get("blacklist"))
+    if not is_listed(company, blacklist["companies"]):
+        blacklist["companies"].append(company)
+    only_this = {"titles": [], "companies": [company], "phrases": []}
+    applied = apply({**cfg, "rules": [], "blacklist": only_this})
+    return blacklist, applied["total"]
+
+
 def group_counts(cfg: dict) -> list[dict]:
     """Job groups with the number of active offers (tabs above the list)."""
     out = []

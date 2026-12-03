@@ -9,6 +9,7 @@ import { OfferFilters } from '@/features/offers/components/OfferFilters';
 import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
 import { GroupBar } from '@/features/offers/components/GroupBar';
+import { SavedViews } from '@/features/offers/components/SavedViews';
 import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
@@ -58,6 +59,7 @@ function OffersView() {
 					</li>
 				</menu>
 			</header>
+			<SavedViews filters={filters} />
 			<GroupBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
 			<p className='text-xs text-muted-foreground'>

@@ -3,6 +3,8 @@ import { Button } from '@/shared/components/ui/button';
 import { ActionButton } from '@/features/offers/components/ActionButton';
 import { ApplyWithCv } from '@/features/offers/components/ApplyWithCv';
 import { FitBadge } from '@/features/offers/components/FitBadge';
+import { MissingSkills } from '@/features/offers/components/MissingSkills';
+import { BlockCompanyButton } from '@/features/offers/components/BlockCompanyButton';
 import { salaryLabel } from '@/features/offers/lib/format';
 import { ago, dateTime } from '@/shared/lib/format';
 import type { OfferAction } from '@/features/offers/types/actions';
@@ -44,6 +46,7 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 			className='col-start-2 flex flex-col items-start gap-1.5 md:col-start-auto md:min-w-48 md:items-end'
 			aria-label='Details and actions'>
 			{o.fit && <FitBadge fit={o.fit} showProfileName={showProfileName} />}
+			{o.fit && <MissingSkills fit={o.fit} />}
 			{sal.main ? (
 				<data
 					value={o.salary_month_min ?? ''}
@@ -94,6 +97,7 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 					</Button>
 				</span>
 			)}
+			{o.company && <BlockCompanyButton company={o.company} />}
 			<menu className='flex gap-1' aria-label='Offer actions'>
 				<li>
 					<ActionButton

@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import to_int
-from scraper import config, cv_files, fit, geo, notify, requirements, rules
+from scraper import config, cv_files, fit, geo, notify, requirements, rules, views
 from scraper.common.predicates import is_dict, is_list, is_present
 
 bp = Blueprint("settings", __name__)
@@ -15,6 +15,7 @@ def config_with_files(cfg: dict) -> dict:
     out["blacklist"] = rules.normalize_blacklist(cfg.get("blacklist"))
     out["title_groups"] = rules.normalize_groups(cfg.get("title_groups"))
     out["requirements"] = requirements.normalize(cfg.get("requirements"))
+    out["saved_views"] = views.normalize(cfg.get("saved_views"))
     out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
     out["cv_profiles"] = [{**p, "file": cv_files.info(p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
     return out
@@ -105,6 +106,8 @@ def put_config():
         cfg["requirements"] = requirements.normalize(new["requirements"])
     if is_dict(new.get("notify")):
         cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
+    if is_sent("saved_views", new):
+        cfg["saved_views"] = views.normalize(new["saved_views"])
     config.save(cfg)
     if is_sent("requirements", new):  # the Markdown copy that AI agents read (data/requirements.md)
         requirements.write_markdown(cfg["requirements"], config.DATA_DIR)

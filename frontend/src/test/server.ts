@@ -235,6 +235,12 @@ export const handlers = [
 		hit.forEach(o => Object.assign(o, { status: 'rejected', rule_applied: 'b2b', rule_name: 'Tylko B2B' }));
 		return HttpResponse.json({ batch: hit.length ? 1 : null, total: hit.length, by_rule: { b2b: hit.length } });
 	}),
+	http.post(api('/rules/block-company'), async ({ request }) => {
+		const { company } = (await request.json()) as { company: string };
+		const hit = db.offers.filter(o => o.company === company && o.status === 'new');
+		hit.forEach(o => Object.assign(o, { status: 'hidden' }));
+		return HttpResponse.json({ company, total: hit.length });
+	}),
 	http.post(api('/rules/undo'), () => {
 		rulesLog.forEach(({ uid, status }) =>
 			Object.assign(db.offers.find(o => o.uid === uid) ?? {}, { status, rule_applied: null, rule_name: null }),

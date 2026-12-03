@@ -357,6 +357,28 @@ paths:
                 type: object
                 properties: { reverted: { type: integer }, skipped: { type: integer } }
 
+  /rules/block-company:
+    post:
+      tags: [rules]
+      summary: Block a company (blacklist + hide its untouched offers)
+      operationId: blockCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [company], properties: { company: { type: string } } }
+      responses:
+        "200":
+          description: The blocked name and how many offers were hidden ("undo" restores them, the blacklist entry stays)
+          content:
+            application/json:
+              schema: { type: object, properties: { company: { type: string }, total: { type: integer } } }
+        "400":
+          description: No company name
+          content:
+            application/json:
+              example: { error: give the company name }
+
   /seen:
     post:
       tags: [offers]
@@ -1089,6 +1111,7 @@ components:
         port: { type: integer }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object

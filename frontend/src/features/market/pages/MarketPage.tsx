@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader, PageState } from '@/shared/components/Page';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
@@ -16,7 +17,9 @@ const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
 /** The /market view – which skills your offers ask for most often and which of them your CV lacks. */
 export function MarketPage() {
 	const { data: meta } = useMeta();
-	const [filters, setFilters] = useState<SkillGapFilters>(DEFAULT_FILTERS);
+	const [search] = useSearchParams();
+	// "?cv=<profile>" – the link from an offer's missing skills
+	const [filters, setFilters] = useState<SkillGapFilters>(() => ({ ...DEFAULT_FILTERS, cv: search.get('cv') ?? '' }));
 	const [onlyMissing, setOnlyMissing] = useState(false);
 	const report = useSkillGaps(filters);
 
