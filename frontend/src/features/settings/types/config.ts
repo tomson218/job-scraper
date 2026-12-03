@@ -1,0 +1,95 @@
+// App settings (GET/PUT /api/config) – stored in data/config.json.
+import type { CvProfile } from '@/features/cv/types/cvProfile';
+import type { Requirements } from '@/features/requirements/types/requirements';
+import type { NotifyConfig } from '@/features/settings/types/notify';
+
+export interface SourceConfig {
+	enabled: boolean;
+	/** read-only – a job board's name cannot be changed through the API */
+	name?: string;
+	/** only job boards scraped "from a link list" (solid.jobs, inhire.io) */
+	list_urls?: string[];
+	link_pattern?: string;
+}
+
+export interface AliveCheckConfig {
+	after_scrape?: boolean;
+	/** how many hours between re-checks of an offer (min. 1) */
+	hours?: number;
+}
+
+/** Rule conditions – locations (remote / voi / my_voi) are OR-ed, the rest AND-ed. */
+export interface RuleWhen {
+	remote?: boolean;
+	voi?: string[];
+	my_voi?: boolean;
+	/** null = no condition; when the offer gives no years it matches unless it is senior */
+	max_years?: number | null;
+	contract_only?: string[];
+	contract_any?: string[];
+	levels?: string[];
+	title_any?: string[];
+	company_any?: string[];
+	sources?: string[];
+	min_salary?: number;
+	group?: string;
+	/** driving distance from home at most this many km (a location condition – OR-ed with the others); null = no condition */
+	max_km?: number | null;
+}
+
+export type RuleAction = { status: 'interesting' | 'rejected' | 'hidden' } | { starred: 1 };
+
+export interface Rule {
+	id: string;
+	name: string;
+	enabled: boolean;
+	when: RuleWhen;
+	action: RuleAction;
+}
+
+export interface Blacklist {
+	titles: string[];
+	companies: string[];
+	phrases: string[];
+}
+
+export interface TitleGroup {
+	name: string;
+	patterns: string[];
+}
+
+export interface Home {
+	name: string;
+	lat?: number | null;
+	lon?: number | null;
+}
+
+export interface Config {
+	keywords: string[];
+	exclude_keywords: Config['keywords'];
+	location: string;
+	max_pages: number;
+	headless: boolean;
+	sources: Record<string, SourceConfig>;
+	cv_profiles: CvProfile[];
+	my_voivodeships: string[];
+	alive_check?: AliveCheckConfig;
+	rules: Rule[];
+	blacklist: Blacklist;
+	title_groups: TitleGroup[];
+	/** apply the rules automatically after every scrape */
+	rules_auto: boolean;
+	followup_days: number;
+	/** travel origin: a name (geocoded) or coordinates */
+	home: Home;
+	travel?: { after_scrape?: boolean };
+	/** my job requirements (the /requirements view) – also written to data/requirements.md for AI agents */
+	requirements: Requirements;
+	/** email notifications after a fetch (the password is never returned) */
+	notify: NotifyConfig;
+}
+
+/** PUT /api/config body – everything optional, job boards partial. */
+export type ConfigUpdate = Partial<Omit<Config, 'sources'>> & {
+	sources?: Record<string, Partial<SourceConfig>>;
+};
