@@ -17,8 +17,8 @@ export function toApiError(err: AxiosError<ApiErrorBody>): ApiError {
 	if (!err.response) {
 		const msg =
 			err.code === 'ECONNABORTED'
-				? 'Serwer nie odpowiedział na czas'
-				: 'Brak połączenia z serwerem – czy start.bat jest uruchomiony?';
+				? 'The server did not answer in time'
+				: 'No connection to the server – is start.bat running?';
 		return new ApiError(msg, undefined, err);
 	}
 	const { status, statusText, data } = err.response;

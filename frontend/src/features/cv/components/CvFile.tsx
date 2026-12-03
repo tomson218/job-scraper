@@ -70,18 +70,18 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 			{
 				onSuccess: r => {
 					onUploaded(r);
-					toast.success(`Wgrano „${r.file.name}”`, {
+					toast.success(`Uploaded "${r.file.name}"`, {
 						description: r.skills.length
-							? `Rozpoznane umiejętności: ${r.skills.join(', ')}`
-							: 'Nie rozpoznano umiejętności w treści.',
+							? `Recognised skills: ${r.skills.join(', ')}`
+							: 'No skills recognised in the text.',
 					});
 				},
-				onError: e => toast.error('Nie wgrano pliku: ' + e.message),
+				onError: e => toast.error('File not uploaded: ' + e.message),
 			},
 		);
 
 	return (
-		<section aria-label={`Plik CV: ${profileName}`} className='grid gap-1.5 rounded-lg border border-dashed p-2'>
+		<section aria-label={`CV file: ${profileName}`} className='grid gap-1.5 rounded-lg border border-dashed p-2'>
 			{file ? (
 				<p className='flex items-center gap-2 text-sm'>
 					<FileText className='size-4 shrink-0 text-primary' aria-hidden='true' />
@@ -90,7 +90,7 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 					</span>
 					<small className='text-xs text-muted-foreground'>{kb(file.size)}</small>
 					<Button type='button' variant='ghost' size='icon-sm' asChild>
-						<a href={cvFileUrl(profileId)} download aria-label={`Pobierz ${file.name}`}>
+						<a href={cvFileUrl(profileId)} download aria-label={`Download ${file.name}`}>
 							<Download />
 						</a>
 					</Button>
@@ -99,13 +99,13 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 						variant='ghost'
 						size='icon-sm'
 						className='text-destructive'
-						aria-label={`Usuń plik ${file.name}`}
+						aria-label={`Delete file ${file.name}`}
 						disabled={remove.isPending}
 						onClick={() =>
 							remove.mutate(profileId, {
 								onSuccess: () => {
 									onDeleted();
-									toast('Usunięto plik CV');
+									toast('CV file deleted');
 								},
 								onError: e => toast.error(e.message),
 							})
@@ -115,12 +115,12 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 				</p>
 			) : (
 				<p className='text-xs text-muted-foreground'>
-					Brak pliku – wgraj CV, które wyślesz z tym profilem (PDF, DOCX, TXT, do 10 MB).
+					No file – upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).
 				</p>
 			)}
 			<FilePickButton
-				label={file ? 'Zmień plik' : 'Wgraj plik CV'}
-				ariaLabel={`Plik CV dla profilu ${profileName}`}
+				label={file ? 'Change file' : 'Upload CV file'}
+				ariaLabel={`CV file for profile ${profileName}`}
 				busy={upload.isPending}
 				onPick={pick}
 				variant='ghost'

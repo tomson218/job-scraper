@@ -16,7 +16,7 @@ interface Props {
 
 const newRule = (): Rule => ({
 	id: `r${Date.now().toString(36)}`,
-	name: 'Nowa reguła',
+	name: 'New rule',
 	enabled: true,
 	when: {},
 	action: { status: 'interesting' },
@@ -53,7 +53,7 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 			</ol>
 			<p>
 				<Button type='button' variant='outline' size='sm' onClick={add}>
-					<Plus /> Dodaj regułę
+					<Plus /> Add rule
 				</Button>
 			</p>
 			<RulesPreviewPanel body={body} />

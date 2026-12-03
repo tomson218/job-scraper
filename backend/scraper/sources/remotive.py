@@ -4,7 +4,10 @@ request and filter locally; the next fetch only after min_hours_between_runs."""
 from datetime import datetime, timezone
 
 from .. import db
-from ..models import Offer, iso, parse_salary_text, match_keywords
+from ..models import Offer
+from ..detect import match_keywords
+from ..salary import parse_salary_text
+from ..textutil import iso
 from .base import Source
 
 API = "https://remotive.com/api/remote-jobs"
@@ -22,7 +25,7 @@ class Remotive(Source):
         if last:
             hours = (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() / 3600
             if hours < min_h:
-                self.log(f"pomijam – ostatnio pobrane {hours:.1f} h temu (limit API: kilka razy dziennie)")
+                self.log(f"skipping – last fetched {hours:.1f} h ago (API limit: a few times a day)")
                 return []
         data = self.ctx.http.get(API, headers={"Accept": "application/json"}, timeout=60).json()
         db.set_meta("remotive_last_fetch", datetime.now(timezone.utc).isoformat())
@@ -47,5 +50,5 @@ class Remotive(Source):
                     o.salary_period = "year"   # Remotive usually gives yearly amounts in USD
             if o.url and o.title:
                 out.append(o.finalize())
-        self.log(f"{len(out)} pasujących ofert z {len(data.get('jobs') or [])}")
+        self.log(f"{len(out)} matching offers of {len(data.get('jobs') or [])}")
         return out

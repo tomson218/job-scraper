@@ -9,6 +9,7 @@ import { OfferFilters } from '@/features/offers/components/OfferFilters';
 import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
 import { GroupBar } from '@/features/offers/components/GroupBar';
+import { SavedViews } from '@/features/offers/components/SavedViews';
 import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
@@ -30,42 +31,40 @@ function OffersView() {
 
 	return (
 		<main className='mx-auto grid max-w-6xl gap-1 px-4 pb-24 sm:px-7'>
-			<h2 className='sr-only'>Oferty</h2>
+			<h2 className='sr-only'>Offers</h2>
 			<header className='flex flex-wrap items-end justify-between gap-2'>
 				<OfferTabs filters={filters} />
-				<menu className='flex gap-2 pb-1.5' aria-label='Akcje listy'>
+				<menu className='flex gap-2 pb-1.5' aria-label='List actions'>
 					<RulesButton />
 					<li>
 						<Button
 							variant='outline'
 							size='sm'
 							disabled={seen.isPending}
-							title='Wszystko, co teraz widzisz, przestanie być oznaczone jako nowe'
+							title='Everything you see now stops being marked as new'
 							onClick={() =>
 								seen.mutate(undefined, {
-									onSuccess: () => toast.success('Wszystko oznaczone jako przejrzane'),
+									onSuccess: () => toast.success('Everything marked as seen'),
 								})
 							}>
-							<CheckCheck /> Oznacz jako przejrzane
+							<CheckCheck /> Mark all as seen
 						</Button>
 					</li>
 					<li>
 						<Button variant='outline' size='sm' asChild>
-							<a
-								href={exportXlsxUrl(filters)}
-								title='Pobierz przefiltrowaną listę (wszystkie strony) jako .xlsx'>
+							<a href={exportXlsxUrl(filters)} title='Download the filtered list (all pages) as .xlsx'>
 								<Download /> Excel
 							</a>
 						</Button>
 					</li>
 				</menu>
 			</header>
+			<SavedViews filters={filters} />
 			<GroupBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
 			<p className='text-xs text-muted-foreground'>
-				Skróty: <kbd>j</kbd>/<kbd>k</kbd> następna/poprzednia · <kbd>s</kbd> ulubiona · <kbd>i</kbd> ciekawa ·{' '}
-				<kbd>r</kbd> odrzuć · <kbd>h</kbd> ukryj · <kbd>a</kbd> aplikowałem · <kbd>o</kbd> otwórz · <kbd>x</kbd>{' '}
-				zaznacz
+				Shortcuts: <kbd>j</kbd>/<kbd>k</kbd> next/previous · <kbd>s</kbd> star · <kbd>i</kbd> interesting ·{' '}
+				<kbd>r</kbd> reject · <kbd>h</kbd> hide · <kbd>a</kbd> applied · <kbd>o</kbd> open · <kbd>x</kbd> select
 			</p>
 			<OfferList filters={filters} paging={paging} setPaging={setPaging} />
 		</main>

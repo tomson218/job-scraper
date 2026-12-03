@@ -26,7 +26,7 @@ describe('useSendTestEmail – test notification email (TanStack Query)', () => 
 		await waitFor(() => expect(hook.current.isError).toBe(true));
 
 		const result = hook.current.error?.message;
-		const expected = 'uzupełnij serwer SMTP i adres odbiorcy';
+		const expected = 'fill in the SMTP server and the recipient address';
 
 		expect(result).toBe(expected);
 	});

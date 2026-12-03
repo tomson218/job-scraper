@@ -4,6 +4,9 @@ import type { Tab } from '@/features/offers/types/status';
 
 export type ExpFilter = '' | '1' | '2' | '3' | '5' | 'unknown';
 
+/** The "Reviewed" note: "" = any, "1" = the note says "Reviewed", "0" = it does not. */
+export type ReviewedFilter = '' | '1' | '0';
+
 export type Sort = 'newest' | 'seen' | 'fit' | 'salary' | 'company' | 'distance';
 
 /** The "Poziom do" (level up to) slider: 1 = junior/internship, 2 = mid, 3 = all. */
@@ -37,6 +40,10 @@ export interface Filters {
 	followup: boolean;
 	/** driving distance from home at most this many km (0 = any) */
 	maxKm: number;
+	/** Remote tab: leave out offers already applied to (applied / interview) – on by default */
+	hideApplied: boolean;
+	/** offers marked "Reviewed" in the note */
+	reviewed: ReviewedFilter;
 	salary: boolean;
 	days: number;
 	sort: Sort;

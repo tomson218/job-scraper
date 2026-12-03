@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from scraper import detect, salary
 from scraper import db, models, geo, fit, skills, alive
 from scraper.config import merge_keywords
 from scraper.generic import offers_from_links, soup_links, offers_from_json
@@ -24,14 +25,14 @@ KW = ["Data Engineer", "Python Developer|Python", "C#|.NET", "SQL", "Node.js|Nod
 
 def test_keywords():
     result = {
-        "c_sharp": models.match_keywords("Junior C# Developer", KW),
-        "dotnet": models.match_keywords("Senior .NET Engineer", KW),
-        "sql_in_mixed": "SQL" in models.match_keywords("Analityk SQL / Excel", KW),
-        "excel_in_mixed": "Excel" in models.match_keywords("Analityk SQL / Excel", KW),
-        "whole_words_only": models.match_keywords("Pythonista wanted", KW),
-        "frontend": models.match_keywords("Front-end Developer (React)", KW),
-        "databases": models.match_keywords("Administrator baz danych", KW),
-        "node": models.match_keywords("Backend Node.js Dev", KW),
+        "c_sharp": detect.match_keywords("Junior C# Developer", KW),
+        "dotnet": detect.match_keywords("Senior .NET Engineer", KW),
+        "sql_in_mixed": "SQL" in detect.match_keywords("Analityk SQL / Excel", KW),
+        "excel_in_mixed": "Excel" in detect.match_keywords("Analityk SQL / Excel", KW),
+        "whole_words_only": detect.match_keywords("Pythonista wanted", KW),
+        "frontend": detect.match_keywords("Front-end Developer (React)", KW),
+        "databases": detect.match_keywords("Administrator baz danych", KW),
+        "node": detect.match_keywords("Backend Node.js Dev", KW),
     }
     expected = {
         "c_sharp": ["C#"],
@@ -50,11 +51,11 @@ def test_levels_salary():
     o = models.Offer("x", "t", "u", salary_min=100, salary_max=120, salary_period="hour")
 
     result = {
-        "mlodszy": models.detect_level("Młodszy Analityk Danych"),
-        "stazysta": models.detect_level("Stażysta w dziale IT"),
-        "senior": models.detect_level("Senior Data Engineer"),
-        "monthly_salary": models.parse_salary_text("12 000–18 000 zł brutto / mies."),
-        "hourly_period": models.parse_salary_text("150 - 180 PLN / godz.")[3],
+        "mlodszy": detect.detect_level("Młodszy Analityk Danych"),
+        "stazysta": detect.detect_level("Stażysta w dziale IT"),
+        "senior": detect.detect_level("Senior Data Engineer"),
+        "monthly_salary": salary.parse_salary_text("12 000–18 000 zł brutto / mies."),
+        "hourly_period": salary.parse_salary_text("150 - 180 PLN / godz.")[3],
         "monthly_range": o.monthly_range(),
     }
     expected = {
@@ -231,9 +232,9 @@ def test_geo_and_contracts():
         "english": geo.voivodeships("Warsaw, Mazowieckie, Poland"),
         "technology": geo.voivodeships(".NET"),
         "python_is_location": bool(geo.looks_like_location("Python")),
-        "uop_b2b": models.detect_contracts("UoP | B2B"),
-        "mandate": models.detect_contracts("MANDATE_CONTRACT"),
-        "full_time": models.detect_contracts("Pełny etat"),
+        "uop_b2b": detect.detect_contracts("UoP | B2B"),
+        "mandate": detect.detect_contracts("MANDATE_CONTRACT"),
+        "full_time": detect.detect_contracts("Pełny etat"),
         "url": row["url"],
         "voivodeship": row["voivodeship"],
         "contract": row["contract"],
@@ -447,7 +448,7 @@ def test_fit_and_keywords():
         "airflow_missing": "Airflow" in g["missing"],
         "profiles_capped": (len(fit.normalize_profiles([{}] * 25)), fit.MAX_PROFILES),
         "merged": merged,
-        "merged_match": models.match_keywords("Data Scientist (Python)", merged),
+        "merged_match": detect.match_keywords("Data Scientist (Python)", merged),
     }
     expected = {
         "good_high": True,

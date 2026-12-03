@@ -1,4 +1,4 @@
-// Offer list view: the "Zdalne" tab, job groups, follow-up, employer link, keyboard shortcuts, rules.
+// Offer list view: the "Remote" tab, job groups, follow-up, employer link, keyboard shortcuts, rules.
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
@@ -17,7 +17,7 @@ async function renderOffers(path = '/offers/active', firstCompany = 'Alfa') {
 }
 
 describe('tabs and job groups', () => {
-	it('the "Zdalne" tab shows only remote offers from Poland', async () => {
+	it('the "Remote" tab shows only remote offers from Poland', async () => {
 		db.offers.push(makeOffer({ uid: 'abroad', company: 'Lizbona', remote: 1, abroad: 1 }));
 		await renderOffers('/offers/remote', 'Beta');
 
@@ -30,7 +30,7 @@ describe('tabs and job groups', () => {
 	it('a group chip filters the list and goes to the URL', async () => {
 		db.offers.push(makeOffer({ uid: 'm', title: 'Magazynier', company: 'Hurtownia' }));
 		const { user, location } = await renderOffers();
-		const groups = screen.getByRole('navigation', { name: 'Grupy stanowisk' });
+		const groups = screen.getByRole('navigation', { name: 'Job title groups' });
 
 		await user.click(within(groups).getByRole('button', { name: /Magazyn/ }));
 		await waitFor(() => expect(shownCount()).toBe(1));
@@ -43,13 +43,13 @@ describe('tabs and job groups', () => {
 });
 
 describe('follow-up and employer link', () => {
-	it('an offer awaiting a reply: badge, and "Rozmowa" moves it to the new tab', async () => {
+	it('an offer awaiting a reply: badge, and "Interview" moves it to the new tab', async () => {
 		Object.assign(findOffer('a'), { status: 'applied', followup_due: 16 });
 		const { user } = await renderOffers('/offers/applied');
 		const item = offerItem('Alfa');
-		const badgeShown = hasText(item, /16 dni bez odpowiedzi/);
+		const badgeShown = hasText(item, /16 days without a reply/);
 
-		await user.click(within(item).getByRole('button', { name: /Rozmowa/ }));
+		await user.click(within(item).getByRole('button', { name: /Interview/ }));
 		await waitFor(() => expect(findOffer('a').status).toBe('interview'));
 
 		const result = { badgeShown, status: findOffer('a').status };
@@ -58,35 +58,35 @@ describe('follow-up and employer link', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('"Wysłałem przypomnienie" saves a note and removes the badge', async () => {
+	it('"Sent a reminder" saves a note and removes the badge', async () => {
 		Object.assign(findOffer('a'), { status: 'applied', followup_due: 20 });
 		const { user } = await renderOffers('/offers/applied');
 
-		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Wysłałem przypomnienie/ }));
-		await waitFor(() => expect(hasText(document.body, /dni bez odpowiedzi/)).toBe(false));
+		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Sent a reminder/ }));
+		await waitFor(() => expect(hasText(document.body, /days without a reply/)).toBe(false));
 
-		const result = { badgeShown: hasText(document.body, /dni bez odpowiedzi/), note: findOffer('a').note };
-		const expected = { badgeShown: false, note: expect.stringContaining('przypomnienie') };
+		const result = { badgeShown: hasText(document.body, /days without a reply/), note: findOffer('a').note };
+		const expected = { badgeShown: false, note: expect.stringContaining('reminder') };
 
 		expect(result).toEqual(expected);
 	});
 
-	it('no link: "szukaj u pracodawcy" + adding a link by hand; with a link: "Aplikuj u pracodawcy"', async () => {
+	it('no link: "search at employer" + adding a link by hand; with a link: "Apply at employer"', async () => {
 		const { user } = await renderOffers();
 		const item = offerItem('Alfa');
 		const searchHref = within(item)
-			.getByRole('link', { name: /szukaj u pracodawcy/ })
+			.getByRole('link', { name: /search at employer/ })
 			.getAttribute('href');
 
-		await user.click(within(item).getByRole('button', { name: 'dodaj link' }));
-		const input = await screen.findByRole('textbox', { name: /Adres oferty/ });
+		await user.click(within(item).getByRole('button', { name: 'add link' }));
+		const input = await screen.findByRole('textbox', { name: /Offer address/ });
 		await user.type(input, 'ftp://zle');
-		const saveDisabledForInvalidUrl = screen.getByRole('button', { name: 'Zapisz' }).matches(':disabled');
+		const saveDisabledForInvalidUrl = screen.getByRole('button', { name: 'Save' }).matches(':disabled');
 		await user.clear(input);
 		await user.type(input, 'https://kariera.alfa.pl/1');
-		await user.click(screen.getByRole('button', { name: 'Zapisz' }));
+		await user.click(screen.getByRole('button', { name: 'Save' }));
 		await waitFor(() => expect(findOffer('a').company_url).toBe('https://kariera.alfa.pl/1'));
-		const applyLink = await within(offerItem('Alfa')).findByRole('link', { name: /Aplikuj u pracodawcy/ });
+		const applyLink = await within(offerItem('Alfa')).findByRole('link', { name: /Apply at employer/ });
 
 		const result = {
 			searchHref,
@@ -104,14 +104,14 @@ describe('follow-up and employer link', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('"? doświadczenie" only on starred offers without given years; known years always', async () => {
+	it('"? experience" only on starred offers without given years; known years always', async () => {
 		Object.assign(findOffer('a'), { req_years: 2 });
 		await renderOffers();
 
 		const result = {
-			alfaYears: hasText(offerItem('Alfa'), /wymaga 2 lat/),
-			betaUnknown: hasText(offerItem('Beta'), '? doświadczenie'), // Beta is starred
-			gammaUnknown: hasText(offerItem('Gamma'), '? doświadczenie'),
+			alfaYears: hasText(offerItem('Alfa'), /requires 2 years/),
+			betaUnknown: hasText(offerItem('Beta'), '? experience'), // Beta is starred
+			gammaUnknown: hasText(offerItem('Gamma'), '? experience'),
 		};
 		const expected = { alfaYears: true, betaUnknown: true, gammaUnknown: false };
 
@@ -139,7 +139,7 @@ describe('keyboard shortcuts', () => {
 	it('letters typed in the search field are not shortcuts', async () => {
 		const { user } = await renderOffers();
 
-		await user.type(screen.getByPlaceholderText(/Szukaj/), 'jr');
+		await user.type(screen.getByPlaceholderText(/Search:/), 'jr');
 
 		const result = findOffer('a').status;
 		const expected = 'new';
@@ -149,13 +149,13 @@ describe('keyboard shortcuts', () => {
 });
 
 describe('rules', () => {
-	it('"Zastosuj reguły" and "Cofnij" from the notification', async () => {
+	it('"Apply rules" and "Undo" from the notification', async () => {
 		Object.assign(findOffer('a'), { contracts: ['b2b'] });
 		const { user } = await renderOffers();
 
-		await user.click(screen.getByRole('button', { name: /Zastosuj reguły/ }));
+		await user.click(screen.getByRole('button', { name: /Apply rules/ }));
 		await waitFor(() => expect(findOffer('a').status).toBe('rejected'));
-		await user.click(await screen.findByRole('button', { name: 'Cofnij' }));
+		await user.click(await screen.findByRole('button', { name: 'Undo' }));
 		await waitFor(() => expect(findOffer('a').status).toBe('new'));
 
 		const result = findOffer('a').status;

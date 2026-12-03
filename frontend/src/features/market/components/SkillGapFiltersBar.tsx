@@ -14,10 +14,10 @@ interface Props {
 }
 
 const PERIODS: [number, string][] = [
-	[7, 'ostatnie 7 dni'],
-	[30, 'ostatnie 30 dni'],
-	[90, 'ostatnie 90 dni'],
-	[0, 'wszystkie'],
+	[7, 'last 7 days'],
+	[30, 'last 30 days'],
+	[90, 'last 90 days'],
+	[0, 'all'],
 ];
 
 const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
@@ -33,9 +33,9 @@ export function SkillGapFiltersBar({
 }: Props) {
 	return (
 		<p className='flex flex-wrap items-end gap-4'>
-			<Field label='Porównaj z CV'>
+			<Field label='Compare with CV'>
 				<select className={selectClass} value={f.cv} onChange={e => onChange({ cv: e.target.value })}>
-					<option value=''>wszystkie profile</option>
+					<option value=''>all profiles</option>
 					{profiles.map(([id, name]) => (
 						<option key={id} value={id}>
 							{name}
@@ -43,7 +43,7 @@ export function SkillGapFiltersBar({
 					))}
 				</select>
 			</Field>
-			<Field label='Oferty z okresu'>
+			<Field label='Offers from'>
 				<select
 					className={selectClass}
 					value={f.days}
@@ -55,9 +55,9 @@ export function SkillGapFiltersBar({
 					))}
 				</select>
 			</Field>
-			<Field label='Fraza'>
+			<Field label='Phrase'>
 				<select className={selectClass} value={f.keyword} onChange={e => onChange({ keyword: e.target.value })}>
-					<option value=''>wszystkie frazy</option>
+					<option value=''>all phrases</option>
 					{keywords.map(k => (
 						<option key={k} value={k}>
 							{k}
@@ -67,7 +67,7 @@ export function SkillGapFiltersBar({
 			</Field>
 			<CheckField
 				className='h-9'
-				label='Tylko brakujące w CV'
+				label='Only missing from CV'
 				checked={onlyMissing}
 				onChange={onOnlyMissingChange}
 			/>

@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from scraper import detect
 from scraper import config, db, geo, models, rules
 from scraper.alive import find_employer_url
 
@@ -37,9 +38,9 @@ def test_is_abroad(loc, expected):
 
 def test_work_mode_detection():
     result = (
-        models.work_mode_from("praca hybrydowa (2 dni w tyg. stacjonarnie)", False),
-        models.work_mode_from("praca stacjonarna", False),
-        models.work_mode_from("praca zdalna praca hybrydowa", True),
+        detect.work_mode_from("praca hybrydowa (2 dni w tyg. stacjonarnie)", False),
+        detect.work_mode_from("praca stacjonarna", False),
+        detect.work_mode_from("praca zdalna praca hybrydowa", True),
         O("Analityk (praca hybrydowa)", 1, location="Kraków").finalize().work_mode,
     )
     expected = ("hybrid", "office", "remote", "hybrid")
@@ -334,7 +335,7 @@ def test_followup_reminded_resets_counter(client, overdue):
     result = (
         ok,
         o["followup_due"],
-        "wysłano przypomnienie" in o["note"],
+        "reminder sent" in o["note"],
         client.get("/api/offers?status=applied&followup=1").get_json()["total"],
     )
     expected = (True, None, True, 0)
@@ -347,7 +348,7 @@ def test_followup_interview_then_declined(client, overdue):
 
     client.post(f"/api/offers/{overdue}/followup", json={"action": "declined"})
 
-    result = (after_interview, row(overdue)["status"], "odmowa" in row(overdue)["note"])
+    result = (after_interview, row(overdue)["status"], "declined" in row(overdue)["note"])
     expected = ("interview", "rejected", True)
     assert result == expected
 

@@ -19,16 +19,16 @@ export function RequirementsPage() {
 	const cfg = useConfig();
 	const description = (
 		<>
-			Czego oczekujesz od pracy. Zapisuje się też do pliku <code>data/requirements.md</code> (podgląd:{' '}
+			What you expect from a job. Also saved to the file <code>data/requirements.md</code> (preview:{' '}
 			<a className='underline' href={MARKDOWN_URL} target='_blank' rel='noreferrer'>
 				requirements.md
 			</a>
-			) – z niego korzysta agent AI (np. Claude Code), gdy pomaga Ci szukać pracy i aplikować.
+			) – the AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.
 		</>
 	);
 	return (
 		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
-			<PageHeader title='Moje wymagania' description={description} />
+			<PageHeader title='My requirements' description={description} />
 			{cfg.data ? <RequirementsForm initial={cfg.data.requirements} /> : <PageState error={cfg.error} />}
 		</main>
 	);
@@ -47,9 +47,9 @@ function RequirementsForm({ initial }: { initial: Requirements }) {
 			{
 				onSuccess: cfg => {
 					setDraft(toRequirementsDraft(cfg.requirements)); // show what the server kept (e.g. "abc" -> empty)
-					toast.success('Zapisano wymagania');
+					toast.success('Requirements saved');
 				},
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onError: e => toast.error('Not saved: ' + e.message),
 			},
 		);
 
@@ -64,10 +64,10 @@ function RequirementsForm({ initial }: { initial: Requirements }) {
 			<Preferences draft={draft} onChange={update} />
 			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
 				<Button type='button' variant='outline' onClick={() => setDraft(toRequirementsDraft(initial))}>
-					<RotateCcw /> Cofnij zmiany
+					<RotateCcw /> Undo changes
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Zapisz
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
 				</Button>
 			</footer>
 		</form>

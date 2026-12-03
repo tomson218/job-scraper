@@ -83,7 +83,7 @@ paths:
                   - finished: "2026-11-11T07:58:12+00:00"
                     stats:
                       justjoin: { found: 120, new: 14 }
-                      pracuj: { found: 0, new: 0, error: "HTTP 403 – portal blokuje automaty" }
+                      pracuj: { found: 0, new: 0, error: "HTTP 403 – the job board blocks bots" }
 
   /offers:
     get:
@@ -119,6 +119,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/reviewed"
+        - $ref: "#/components/parameters/hide_applied"
         - name: limit
           in: query
           description: Page size (1–1000)
@@ -170,6 +172,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/reviewed"
+        - $ref: "#/components/parameters/hide_applied"
       responses:
         "200":
           description: All matching IDs
@@ -200,7 +204,7 @@ paths:
                 value: { starred: 1 }
               note:
                 summary: Save a note
-                value: { note: "CV wysłane 12.11, rozmowa w piątek" }
+                value: { note: "CV sent 12.11, interview on Friday" }
       responses:
         "200":
           description: "`ok` is false when no offer has this uid"
@@ -213,12 +217,12 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: zły status }
+              example: { error: invalid status }
 
   /offers/bulk:
     post:
       tags: [offers]
-      summary: Change many offers at once (move to a section, star / unstar)
+      summary: Change many offers at once (move to a section, star / unstar, add a line to the notes)
       operationId: bulkUpdate
       requestBody:
         required: true
@@ -232,6 +236,9 @@ paths:
               star:
                 summary: Star many offers
                 value: { uids: [9640ebed9d3e5a86], starred: 1 }
+              note:
+                summary: Add "Reviewed" to the notes
+                value: { uids: [9640ebed9d3e5a86, 1b2c3d4e5f607182], note_append: Reviewed }
       responses:
         "200":
           description: Number of changed offers
@@ -240,11 +247,11 @@ paths:
               schema: { $ref: "#/components/schemas/BulkUpdateResult" }
               example: { updated: 2 }
         "400":
-          description: Neither `status` nor `starred` given, or an invalid status
+          description: Neither `status`, `starred` nor `note_append` given, an invalid status or an empty note
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: podaj status albo starred }
+              example: { error: "give status, starred or note_append" }
 
   /offers/{uid}/text:
     get:
@@ -272,7 +279,7 @@ paths:
       summary: Follow-up after applying
       description: |
         `reminded` – a reminder was sent (restarts the counter, adds the date to the note);
-        `declined` – moves the offer to rejected with "odmowa" in the note;
+        `declined` – moves the offer to rejected with "declined" in the note;
         `interview` – moves the offer to the "interview" status.
       operationId: offerFollowup
       parameters:
@@ -349,6 +356,28 @@ paths:
               schema:
                 type: object
                 properties: { reverted: { type: integer }, skipped: { type: integer } }
+
+  /rules/block-company:
+    post:
+      tags: [rules]
+      summary: Block a company (blacklist + hide its untouched offers)
+      operationId: blockCompany
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [company], properties: { company: { type: string } } }
+      responses:
+        "200":
+          description: The blocked name and how many offers were hidden ("undo" restores them, the blacklist entry stays)
+          content:
+            application/json:
+              schema: { type: object, properties: { company: { type: string }, total: { type: integer } } }
+        "400":
+          description: No company name
+          content:
+            application/json:
+              example: { error: give the company name }
 
   /seen:
     post:
@@ -429,7 +458,7 @@ paths:
                 total: 2
                 stats: {}
                 alive: {}
-                log: ["08:20:00  Sprawdzam aktualność 2 ofert"]
+                log: ["08:20:00  Online check: checking 2 offers on 1 sites…"]
                 finished: ""
                 started: true
 
@@ -600,7 +629,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/CvExtractRequest" }
-            example: { text: "Doświadczenie: Python, SQL, Power BI, Excel" }
+            example: { text: "Experience: Python, SQL, Power BI, Excel" }
       responses:
         "200":
           description: Recognised skills
@@ -645,7 +674,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: "nieobsługiwany typ pliku .exe – dozwolone: PDF, DOCX, TXT" }
+              example: { error: "unsupported file type .exe – allowed: PDF, DOCX, TXT" }
     get:
       tags: [cv]
       summary: Download the profile's CV file
@@ -659,7 +688,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-              example: { error: ten profil nie ma wgranego pliku CV }
+              example: { error: this profile has no uploaded CV file }
     delete:
       tags: [cv]
       summary: Delete the profile's CV file
@@ -714,6 +743,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/reviewed"
+        - $ref: "#/components/parameters/hide_applied"
       responses:
         "200":
           description: "job_offers.xlsx – columns: title, company, location, salary, contract, voivodeship, CV match, best CV, CV sent, status, note, link, ..."
@@ -765,6 +796,8 @@ components:
     exp: { name: exp, in: query, description: "Required experience: a number N = at most N years (known only), 'unknown' = not stated", schema: { type: string }, example: "2" }
     group: { name: group, in: query, description: "Job title group name (from /meta title_groups)", schema: { type: string }, example: Magazyn }
     followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
+    reviewed: { name: reviewed, in: query, description: "1 = the note contains \"Reviewed\" or the older Polish \"Przejrzane\" (any case); 0 = it does not", schema: { type: string, enum: ["0", "1"] } }
+    hide_applied: { name: hide_applied, in: query, description: "1 = leave out offers already applied to (status applied or interview) – the Remote tab sends it by default", schema: { type: string, enum: ["0", "1"] } }
     max_km: { name: max_km, in: query, description: "Driving distance from home (Settings → home) at most N km", schema: { type: integer, minimum: 1 }, example: 80 }
     sort:
       name: sort
@@ -782,7 +815,11 @@ components:
       properties: { ok: { type: boolean } }
       required: [ok]
     OfferStatus: { type: string, enum: [new, interesting, applied, interview, rejected, hidden] }
-    Tab: { type: string, enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, all], default: active }
+    Tab:
+      type: string
+      enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, all]
+      default: active
+      description: "remote = remote offers from Poland, without rejected / hidden / applied / interview ones"
     Level: { type: string, enum: [junior, mid, senior] }
     Fit:
       type: object
@@ -827,6 +864,11 @@ components:
         tags: { type: string, nullable: true, description: "Technologies, ', ' separated" }
         page_skills: { type: string, nullable: true, description: "Technologies found on the offer page (', ' separated)" }
         req_years: { type: number, nullable: true, description: Required years of experience (from the offer page) }
+        english:
+          type: string
+          nullable: true
+          enum: [a, b, c, "", null]
+          description: "Required English from the offer page: a = A1/A2, b = B1/B2, c = C1/C2, \"\" = not stated, null = page not read yet"
         contract: { type: string, nullable: true, description: "Internal: contract types packed as ',uop,b2b,'" }
         contracts: { type: array, items: { type: string }, description: "Contract types: uop, b2b, zlecenie, dzielo, staz" }
         voivodeship: { type: string, nullable: true, description: "Internal: voivodeships packed as ',malopolskie,'" }
@@ -858,7 +900,7 @@ components:
         followup_due: { type: integer, nullable: true, description: "Days without a reply (only for applied offers past followup_days)" }
         has_text: { type: boolean, description: "The offer page text is saved (GET /offers/{uid}/text)" }
         page_text_at: { type: string, nullable: true, description: When the offer page text was saved }
-        req_issues: { type: array, items: { type: string }, description: "Requirements (settings → requirements) the offer clearly breaks, in Polish; unknown offer data is never a mismatch" }
+        req_issues: { type: array, items: { type: string }, description: "Requirements (settings → requirements) the offer clearly breaks, in English; unknown offer data is never a mismatch" }
         travel_km: { type: number, nullable: true, description: Driving distance from home to the nearest workplace of the offer }
         travel_min: { type: number, nullable: true, description: Driving time in minutes }
         travel_place: { type: string, nullable: true, description: "Where the route was computed to (e.g. 'Wola, Warszawa')" }
@@ -908,11 +950,14 @@ components:
       additionalProperties: false
     BulkUpdate:
       type: object
-      description: "`uids` plus at least one of `status` / `starred`"
+      description: |
+        `uids` plus at least one of `status` / `starred`, or `note_append` alone: that text is added as a new
+        line at the end of each note (nothing is overwritten; offers whose note already contains it are skipped).
       properties:
         uids: { type: array, items: { type: string }, maxItems: 100000 }
         status: { $ref: "#/components/schemas/OfferStatus" }
         starred: { type: integer, enum: [0, 1] }
+        note_append: { type: string, maxLength: 500, example: Przejrzane }
       required: [uids]
       additionalProperties: false
     BulkUpdateResult:
@@ -1066,6 +1111,7 @@ components:
         port: { type: integer }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object
@@ -1123,7 +1169,7 @@ components:
             required: [finished, stats]
       required: [sources, keywords, voivodeships, my_voivodeships, contracts, cv_profiles, stats, last_seen_at, runs]
 
-  # Wspólne przykłady wstawiane w miejsca "$ref_example: <nazwa>" (docs.py rozwija je przed wysłaniem specyfikacji).
+  # Shared examples inserted where "$ref_example: <name>" appears (docs.py expands them before serving the spec).
   x-examples:
     offer:
       uid: 9640ebed9d3e5a86
@@ -1145,6 +1191,7 @@ components:
       tags: "SQL, Power BI, UoP"
       page_skills: null
       req_years: null
+      english: b
       contract: ",uop,"
       contracts: [uop]
       voivodeship: ",malopolskie,"

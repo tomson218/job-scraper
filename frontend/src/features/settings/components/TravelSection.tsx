@@ -18,31 +18,31 @@ export function TravelSection({ draft: d, onChange }: Props) {
 		travel.mutate(undefined, {
 			onSuccess: r =>
 				r.started
-					? toast('Liczę dojazd – postęp na górze strony')
-					: toast.warning('Trwa już inne zadanie – spróbuj za chwilę'),
+					? toast('Computing the commute – progress at the top of the page')
+					: toast.warning('Another task is running – try again in a moment'),
 			onError: e => toast.error(e.message),
 		});
 
 	return (
-		<Section title='Dojazd' hint='odległość i czas jazdy samochodem z domu do miejsca pracy (OpenStreetMap)'>
+		<Section title='Commute' hint='distance and driving time from home to the workplace (OpenStreetMap)'>
 			<p className='flex flex-wrap items-end gap-4'>
-				<Field label='Skąd (miejscowość lub adres)' className='w-64'>
+				<Field label='From (town or address)' className='w-64'>
 					<Input value={d.homeName} onChange={e => onChange({ homeName: e.target.value })} />
 				</Field>
-				<Field label='Szerokość geogr. (opcjonalnie)' hint='puste = szukaj po nazwie'>
+				<Field label='Latitude (optional)' hint='empty = search by name'>
 					<Input
 						inputMode='decimal'
 						className='w-36'
-						placeholder='np. 50.64'
+						placeholder='e.g. 50.64'
 						value={d.homeLat}
 						onChange={e => onChange({ homeLat: e.target.value })}
 					/>
 				</Field>
-				<Field label='Długość geogr. (opcjonalnie)'>
+				<Field label='Longitude (optional)'>
 					<Input
 						inputMode='decimal'
 						className='w-36'
-						placeholder='np. 20.30'
+						placeholder='e.g. 20.30'
 						value={d.homeLon}
 						onChange={e => onChange({ homeLon: e.target.value })}
 					/>
@@ -51,16 +51,16 @@ export function TravelSection({ draft: d, onChange }: Props) {
 			<SwitchRow
 				checked={d.travelAfter}
 				onChange={travelAfter => onChange({ travelAfter })}
-				label='Licz automatycznie po każdym pobraniu'
+				label='Compute automatically after every fetch'
 			/>
 			<p className='flex flex-wrap items-center gap-2'>
 				<Button type='button' variant='outline' size='sm' disabled={travel.isPending} onClick={start}>
-					{travel.isPending ? <Loader2 className='animate-spin' /> : <Car />} Policz dojazd teraz
+					{travel.isPending ? <Loader2 className='animate-spin' /> : <Car />} Compute commute now
 				</Button>
 				<small className='text-xs text-muted-foreground'>
-					Najpierw zapisz zmiany miejsca startu. Nazwy miejsc z ofert trafiają do publicznych serwisów
-					OpenStreetMap (Nominatim, OSRM); wyniki są zapisywane w bazie, więc każde miasto sprawdzane jest
-					raz.
+					Save changes to the starting place first. Place names from the offers are sent to the public
+					OpenStreetMap services (Nominatim, OSRM); results are stored in the database, so each town is looked
+					up once.
 				</small>
 			</p>
 		</Section>

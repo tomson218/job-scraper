@@ -12,52 +12,52 @@ interface Props {
 export function Preferences({ draft: d, onChange }: Props) {
 	return (
 		<>
-			<Section title='Preferencje' hint='nie blokują ofert – pomagają agentowi AI ocenić, co Ci odpowiada'>
+			<Section title='Preferences' hint='they do not block offers – they help the AI agent judge what suits you'>
 				<p className='flex flex-wrap items-end gap-4'>
-					<Field label='Oczekiwane wynagrodzenie' hint='zł brutto / miesiąc'>
+					<Field label='Expected salary' hint='PLN gross / month'>
 						<Input
 							inputMode='numeric'
 							className='w-40'
-							placeholder='np. 11000'
+							placeholder='e.g. 11000'
 							value={d.desired_salary}
 							onChange={e => onChange({ desired_salary: e.target.value })}
 						/>
 					</Field>
-					<Field label='Dostępność' hint='od kiedy / okres wypowiedzenia'>
+					<Field label='Availability' hint='start date / notice period'>
 						<Input
 							className='w-64'
-							placeholder='np. od zaraz, 1 miesiąc wypowiedzenia'
+							placeholder='e.g. immediately, 1 month notice'
 							value={d.start}
 							onChange={e => onChange({ start: e.target.value })}
 						/>
 					</Field>
-					<Field label='Języki'>
+					<Field label='Languages'>
 						<Input
 							className='w-64'
-							placeholder='np. angielski B2'
+							placeholder='e.g. English B2'
 							value={d.languages}
 							onChange={e => onChange({ languages: e.target.value })}
 						/>
 					</Field>
 				</p>
 				<p className='grid gap-4 sm:grid-cols-2'>
-					<Field label='Technologie, z którymi chcę pracować' hint='jedna w linii lub po przecinku'>
+					<Field label='Technologies I want to work with' hint='one per line or comma-separated'>
 						<Textarea
 							rows={3}
 							value={d.want_skills}
 							onChange={e => onChange({ want_skills: e.target.value })}
 						/>
 					</Field>
-					<Field label='Ważne benefity' hint='np. prywatna opieka medyczna, Multisport'>
+					<Field label='Important benefits' hint='e.g. private healthcare, Multisport'>
 						<Textarea rows={3} value={d.benefits} onChange={e => onChange({ benefits: e.target.value })} />
 					</Field>
 				</p>
 			</Section>
-			<Section title='Notatki dla agenta AI' hint='własnymi słowami – czego szukasz, a czego nie'>
+			<Section title='Notes for the AI agent' hint='in your own words – what you are looking for and what not'>
 				<Textarea
 					rows={6}
-					aria-label='Notatki dla agenta AI'
-					placeholder='np. Szukam pracy z danymi (SQL, Power BI). Magazyn tylko na UoP i bez nocnych zmian. Nie interesuje mnie sprzedaż ani call center.'
+					aria-label='Notes for the AI agent'
+					placeholder='e.g. I am looking for a data job (SQL, Power BI). Warehouse only on an employment contract and no night shifts. Not interested in sales or call centres.'
 					value={d.notes}
 					onChange={e => onChange({ notes: e.target.value })}
 				/>

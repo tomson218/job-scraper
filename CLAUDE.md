@@ -1,8 +1,9 @@
 # job-scraper – project rules
 
 Scraper of job offers from Polish job boards + a browser panel (Flask/Python backend, React/TypeScript frontend).
-The panel UI (labels, messages for the user) is in Polish. Everything else is in **English**: identifiers,
-**code comments and docstrings**, test descriptions, scripts and the README.
+Everything is in **English**: the panel UI (labels, messages for the user), identifiers,
+**code comments and docstrings**, test descriptions, scripts and the README. Polish stays only in data that
+matches the Polish job boards (expired-offer phrases, cookie buttons, regexes, place names).
 Every change ends with passing tests. These rules apply to every session and every agent working in this repository.
 
 ## Project structure
@@ -149,6 +150,12 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
   {hasSamples && <span>{samplesText}</span>}
   ```
 
+### No nested expressions
+
+- Never nest expressions (a ternary inside a ternary, logic inside an argument of another call) – extract a named
+  helper function or variable. ESLint rejects nested ternaries (`no-nested-ternary`).
+- ESLint (`npm run lint`) also runs the recommended JavaScript and React Hooks rules.
+
 ### Imports
 
 - **No barrel files** (ESLint warns: `npm run lint`, rules `barrel-files/*`) – do not create `index.ts` files that only re-export. Import directly from the source file:
@@ -167,9 +174,9 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 ### SOLID
 
 - **S** – single responsibility: an API module only parses the request and returns the response, logic lives in
-  `scraper/`, SQL in `db.py` (or in the entity's module). A function does one thing.
+  `scraper/`, SQL in `db.py` / `db_*.py` (or in the entity's module). A function does one thing.
 - **O** – extend without modifying: a new job board = a new file in `sources/` subclassing `Source`;
-  a new rule condition = a new predicate appended to `rules.CONDITIONS`, without rewriting the existing ones.
+  a new rule condition = a new predicate appended to `rules_match.CONDITIONS`, without rewriting the existing ones.
 - **L** – `Source` subclasses keep the `search()` / `parse()` contract (same input and output types).
 - **I** – small, specialised functions and parameters; do not pass the whole `cfg` when two fields are needed.
 - **D** – pass dependencies as parameters (e.g. `ctx`, `session`, `cfg`) so tests can replace them.
@@ -191,9 +198,9 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 ### Other (backend)
 
 - Type hints everywhere, `from __future__ import annotations`.
-- Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` + a `_migrate_vN` function,
+- Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`),
   a migration test. User data (statuses, notes, stars) must never be lost.
-- Messages for the user in Polish; logs understandable without knowing the code.
+- Messages for the user in English; logs understandable without knowing the code.
 - The scraper never logs into the user's accounts and keeps pauses between requests.
 
 ## Before handing work over

@@ -24,6 +24,8 @@ export const DEFAULT_FILTERS: Filters = {
 	group: '',
 	followup: false,
 	maxKm: 0,
+	hideApplied: true,
+	reviewed: '',
 	salary: false,
 	days: 0,
 	sort: 'newest',
@@ -64,6 +66,8 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	if (f.exp) p.set('exp', f.exp);
 	if (f.group) p.set('group', f.group);
 	if (f.maxKm) p.set('max_km', String(f.maxKm));
+	if (f.reviewed) p.set('reviewed', f.reviewed);
+	if (f.hideApplied && f.status === 'remote') p.set('hide_applied', '1');
 	if (f.followup && f.status === 'applied') p.set('followup', '1');
 	if (f.salary) p.set('salary', '1');
 	if (f.days) p.set('days', String(f.days));
@@ -81,6 +85,8 @@ export function fitsTab(o: Offer, f: Filters): boolean {
 		case 'active':
 			return !['rejected', 'hidden'].includes(o.status);
 		case 'remote':
+			// "Hide applied" (on by default) leaves out the offers already applied to
+			if (f.hideApplied && ['applied', 'interview'].includes(o.status)) return false;
 			return !['rejected', 'hidden'].includes(o.status) && !!o.remote && !o.abroad;
 		case 'fresh':
 			return o.status === 'new';

@@ -22,11 +22,11 @@ function SkillRow({ s }: { s: SkillDemand }) {
 			<td className='py-1.5'>
 				{missing ? (
 					<span className='inline-flex items-center gap-1 text-warn'>
-						<CircleAlert className='size-4' /> brak w CV
+						<CircleAlert className='size-4' /> not in CV
 					</span>
 				) : (
 					<span className='inline-flex items-center gap-1 text-muted-foreground'>
-						<Check className='size-4' /> masz
+						<Check className='size-4' /> you have it
 					</span>
 				)}
 			</td>
@@ -41,16 +41,16 @@ export function SkillGapTable({ skills }: { skills: SkillDemand[] }) {
 			<thead>
 				<tr className='border-b text-left text-xs text-muted-foreground'>
 					<th scope='col' className='py-1.5 pr-3 font-normal'>
-						Umiejętność
+						Skill
 					</th>
 					<th scope='col' className='py-1.5 pr-3 font-normal'>
-						Jak często
+						How often
 					</th>
 					<th scope='col' className='py-1.5 pr-3 text-right font-normal'>
-						Ofert
+						Offers
 					</th>
 					<th scope='col' className='py-1.5 font-normal'>
-						W CV
+						In CV
 					</th>
 				</tr>
 			</thead>

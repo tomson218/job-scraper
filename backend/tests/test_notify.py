@@ -98,7 +98,7 @@ def test_pick_takes_rule_marked_offers_and_good_cv_matches():
     picked = notify.pick(offers, settings(min_fit=60), profiles)
 
     result = [(o["uid"], o["why"].split(" ")[0]) for o in picked]  # reason kind, best match first
-    expected = [("fit", "dopasowanie"), ("star", "oznaczona")]
+    expected = [("fit", "CV"), ("star", "marked")]
     assert result == expected
 
 
@@ -112,14 +112,14 @@ def test_pick_ignores_rule_marks_when_switched_off():
 
 def test_message_lists_offers_and_links_to_the_panel():
     offers = [{"title": "Analityk", "company": "Alfa", "location": "Kielce", "salary_text": "8000 zł",
-               "why": "oznaczona przez regułę", "url": "https://p/1"}]
+               "why": "marked by a rule", "url": "https://p/1"}]
 
     msg = notify.build_message(offers, settings(panel_url="http://localhost:8080/"))
 
     body = msg.get_content()
     result = {"subject": msg["Subject"], "to": msg["To"], "has_offer": "• Analityk – Alfa (Kielce) | 8000 zł" in body,
               "panel": "Panel: http://localhost:8080/offers/fresh" in body}
-    expected = {"subject": "Oferty pracy: 1 nowych pasujących", "to": "me@example.com", "has_offer": True,
+    expected = {"subject": "Job offers: 1 new matching", "to": "me@example.com", "has_offer": True,
                 "panel": True}
     assert result == expected
 
@@ -149,7 +149,7 @@ def test_rejected_login_gives_a_readable_error():
         notify.send(notify.test_message(settings()), settings(), smtp=RefusingSmtp)
 
     result = str(err.value)
-    expected = "serwer odrzucił login lub hasło (dla Gmaila użyj hasła aplikacji)"
+    expected = "the server rejected the login or password (for Gmail use an app password)"
     assert result == expected
 
 
@@ -197,7 +197,7 @@ def test_run_reports_send_errors_without_raising(seed):
 
     res = notify.run(config.load(), since, log.append, smtp=RefusingSmtp)
 
-    result = (res["sent"], log[-1].startswith("Powiadomienia: serwer odrzucił"))
+    result = (res["sent"], log[-1].startswith("Notifications: the server rejected"))
     expected = (0, True)
     assert result == expected
 
@@ -230,7 +230,7 @@ def test_test_email_endpoint_reports_missing_settings(client):
     r = client.post("/api/notify/test")
 
     result = (r.status_code, r.get_json())
-    expected = (400, {"error": "uzupełnij serwer SMTP i adres odbiorcy"})
+    expected = (400, {"error": "fill in the SMTP server and the recipient address"})
     assert result == expected
 
 
@@ -241,5 +241,5 @@ def test_test_email_endpoint_sends_with_saved_settings(client, monkeypatch):
     r = client.post("/api/notify/test")
 
     result = (r.status_code, r.get_json(), FakeSmtp.instances[0].sent[0]["Subject"])
-    expected = (200, {"sent": True, "to": "me@example.com"}, "Oferty pracy: testowe powiadomienie")
+    expected = (200, {"sent": True, "to": "me@example.com"}, "Job offers: test notification")
     assert result == expected

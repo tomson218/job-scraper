@@ -41,6 +41,6 @@ export interface Meta {
 	title_groups: TitleGroupCount[];
 	followup_days: number;
 	last_rules: RulesBatch | null;
-	/** where the driving distance is computed from (Ustawienia → Dojazd), e.g. "Jędrzejów" */
+	/** where the driving distance is computed from (Settings → Commute), e.g. "Jędrzejów" */
 	home: string;
 }

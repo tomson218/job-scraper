@@ -3,7 +3,10 @@ Pracuj often puts up bot protection – then we switch to the browser."""
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, walk
-from ..models import Offer, iso, parse_salary_text, normalize_level, work_mode_from
+from ..models import Offer
+from ..detect import normalize_level, work_mode_from
+from ..salary import parse_salary_text
+from ..textutil import iso
 from ..net import Blocked, next_data
 from .base import Source
 
@@ -37,11 +40,11 @@ class Pracuj(Source):
                 if offers:
                     return offers
             except Blocked as e:
-                self.log(f"{e} – przełączam na przeglądarkę")
+                self.log(f"{e} – switching to the browser")
             self._use_browser = True
         res = self.ctx.browser.render(url, scrolls=3)
         if res["blocked"]:
-            raise Blocked("pracuj.pl pokazał ekran weryfikacji – ustaw \"headless\": false w ustawieniach")
+            raise Blocked("pracuj.pl showed a verification screen – set \"headless\": false in Settings")
         offers = self.parse_html(res["html"])
         if not offers:
             for j in res["json"]:

@@ -2,7 +2,10 @@
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, soup_links, walk
-from ..models import Offer, iso, normalize_level, to_float, work_mode_from
+from ..models import Offer
+from ..detect import normalize_level, work_mode_from
+from ..salary import to_float
+from ..textutil import iso
 from ..net import Blocked, next_data
 from .base import Source
 
@@ -44,7 +47,7 @@ class TheProtocol(Source):
                 if offers:
                     return offers
             except Blocked as e:
-                self.log(f"{e} – przełączam na przeglądarkę")
+                self.log(f"{e} – switching to the browser")
             self._use_browser = True
         res = self.ctx.browser.render(url, scrolls=3)
         offers = self.parse_html(res["html"])

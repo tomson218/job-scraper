@@ -38,8 +38,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 						{state?.description && <AlertDialogDescription>{state.description}</AlertDialogDescription>}
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={() => done(false)}>Anuluj</AlertDialogCancel>
-						<AlertDialogAction onClick={() => done(true)}>Tak</AlertDialogAction>
+						<AlertDialogCancel onClick={() => done(false)}>Cancel</AlertDialogCancel>
+						<AlertDialogAction onClick={() => done(true)}>Yes</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

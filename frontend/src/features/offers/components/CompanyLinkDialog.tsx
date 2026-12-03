@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -24,11 +24,16 @@ interface Props {
 	onClose: () => void;
 }
 
-/** Manually adding / changing the link to the offer on the employer's site (an alternative to the job board link). */
+/** Manually adding / changing the link to the offer on the employer’s site (an alternative to the job board link). */
 export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 	const patch = usePatchOffer(filters, paging);
-	const [url, setUrl] = useState<string>('');
-	useEffect(() => setUrl(offer?.company_url ?? ''), [offer]);
+	const [url, setUrl] = useState<string>(offer?.company_url ?? '');
+	// another offer in the dialog -> its link (state adjusted during render, not in an effect)
+	const [shown, setShown] = useState<Offer | null>(offer);
+	if (offer !== shown) {
+		setShown(offer);
+		setUrl(offer?.company_url ?? '');
+	}
 
 	const value = url.trim();
 	const isValid = isEmpty(value) || isHttpUrl(value);
@@ -40,10 +45,10 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 			{ uid: offer.uid, patch: { company_url: value } },
 			{
 				onSuccess: () => {
-					toast.success('Link zapisany');
+					toast.success('Link saved');
 					onClose();
 				},
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onError: e => toast.error('Not saved: ' + e.message),
 			},
 		);
 	};
@@ -58,7 +63,7 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Link do strony pracodawcy</DialogTitle>
+						<DialogTitle>Link to the employer’s site</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{description}</DialogDescription>
 					</DialogHeader>
 					<Input
@@ -67,18 +72,19 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 						value={url}
 						onChange={e => setUrl(e.target.value)}
 						aria-invalid={!isValid}
-						placeholder='https://kariera.firma.pl/oferta/…'
-						aria-label='Adres oferty na stronie pracodawcy'
+						placeholder='https://careers.company.com/job/…'
+						aria-label='Offer address on the employer’s site'
 					/>
 					<small className='text-xs text-muted-foreground'>
-						Puste pole usuwa link. Link znaleziony automatycznie nie nadpisze wpisanego ręcznie.
+						An empty field removes the link. A link found automatically never overwrites one entered by
+						hand.
 					</small>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Anuluj
+							Cancel
 						</Button>
 						<Button type='submit' disabled={!isValid || patch.isPending}>
-							Zapisz
+							Save
 						</Button>
 					</DialogFooter>
 				</form>

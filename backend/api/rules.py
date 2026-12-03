@@ -6,12 +6,16 @@ from scraper import config, rules
 bp = Blueprint("rules", __name__)
 
 
+def is_overridden(key: str, body: dict) -> bool:
+    return key in body
+
+
 def _cfg_with_overrides() -> dict:
     """Saved config + (optionally) unsaved rules from the form – so the preview works before saving."""
     cfg = dict(config.load())
     body = request.get_json(silent=True) or {}
     for key in ("rules", "blacklist", "title_groups", "my_voivodeships"):
-        if key in body:
+        if is_overridden(key, body):
             cfg[key] = body[key]
     return cfg
 
@@ -26,6 +30,23 @@ def preview():
 def apply():
     """Applies the SAVED rules to offers you have not touched (status "new", not starred)."""
     return jsonify(rules.apply(config.load()))
+
+
+def is_company_name(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+@bp.post("/rules/block-company")
+def block_company():
+    """{"company": "…"} – adds it to the blacklist and hides its untouched offers."""
+    company = (request.get_json(silent=True) or {}).get("company")
+    if not is_company_name(company):
+        return jsonify({"error": "give the company name"}), 400
+    cfg = config.load()
+    name = company.strip()[:200]
+    cfg["blacklist"], total = rules.block_company(cfg, name)
+    config.save(cfg)
+    return jsonify({"company": name, "total": total})
 
 
 @bp.post("/rules/undo")

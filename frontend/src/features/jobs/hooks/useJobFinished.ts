@@ -11,7 +11,10 @@ export function useJobFinished({ onStart, onFinish }: JobFinishedHandlers) {
 	const job: JobStatus | undefined = useJobStatus().data;
 	const wasRunning = useRef<JobStatus['running']>(false);
 	const handlers = useRef<JobFinishedHandlers>({ onStart, onFinish });
-	handlers.current = { onStart, onFinish };
+	// declared before the effect below, so that one always sees the latest handlers
+	useEffect(() => {
+		handlers.current = { onStart, onFinish };
+	});
 
 	useEffect(() => {
 		if (!job) return;

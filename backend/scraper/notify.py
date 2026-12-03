@@ -25,7 +25,7 @@ _TEXT_KEYS = ("smtp_host", "username", "from_addr", "to", "panel_url")
 
 
 class NotifyError(Exception):
-    """Sending failed – the message (in Polish) is shown in the panel / log."""
+    """Sending failed – the message is shown in the panel / log."""
 
 
 def _port(v, security: str) -> int:
@@ -101,14 +101,14 @@ def _fit_score(o: dict, profiles: list[dict]) -> int:
 def _reasons(o: dict, score: int, settings: dict) -> list[str]:
     reasons = []
     if notifies_on_rules(settings) and is_marked(o):
-        reasons.append("oznaczona przez regułę")
+        reasons.append("marked by a rule")
     if is_good_fit(score, settings):
-        reasons.append(f"dopasowanie CV {score}%")
+        reasons.append(f"CV match {score}%")
     return reasons
 
 
 def pick(offers: list[dict], settings: dict, profiles: list[dict]) -> list[dict]:
-    """Offers worth an email, each with `why` (reason in Polish). Best CV match first."""
+    """Offers worth an email, each with `why` (the reason). Best CV match first."""
     scored = [(o, _fit_score(o, profiles)) for o in offers]
     picked = [{**o, "fit_score": score, "why": ", ".join(reasons)}
               for o, score in scored if (reasons := _reasons(o, score, settings))]
@@ -119,19 +119,19 @@ def pick(offers: list[dict], settings: dict, profiles: list[dict]) -> list[dict]
 def _offer_line(o: dict) -> str:
     company = f" – {o['company']}" if o.get("company") else ""
     salary = f" | {o['salary_text']}" if o.get("salary_text") else ""
-    return f"• {o['title']}{company} ({o.get('location') or 'brak lokalizacji'}){salary}\n  {o['why']}\n  {o['url']}"
+    return f"• {o['title']}{company} ({o.get('location') or 'no location'}){salary}\n  {o['why']}\n  {o['url']}"
 
 
 def build_message(offers: list[dict], settings: dict) -> EmailMessage:
     listed = offers[:MAX_LISTED]
     more = len(offers) - len(listed)
     msg = EmailMessage()
-    msg["Subject"] = f"Oferty pracy: {len(offers)} nowych pasujących"
+    msg["Subject"] = f"Job offers: {len(offers)} new matching"
     msg["From"] = settings["from_addr"] or settings["username"]
     msg["To"] = settings["to"]
-    body = [f"Nowe oferty, które warto zobaczyć ({len(offers)}):", "", *(_offer_line(o) for o in listed)]
+    body = [f"New offers worth a look ({len(offers)}):", "", *(_offer_line(o) for o in listed)]
     if more > 0:
-        body += ["", f"… i {more} więcej w panelu."]
+        body += ["", f"… and {more} more in the panel."]
     body += ["", f"Panel: {settings['panel_url']}/offers/fresh"]
     msg.set_content("\n".join(body))
     return msg
@@ -139,10 +139,10 @@ def build_message(offers: list[dict], settings: dict) -> EmailMessage:
 
 def test_message(settings: dict) -> EmailMessage:
     msg = EmailMessage()
-    msg["Subject"] = "Oferty pracy: testowe powiadomienie"
+    msg["Subject"] = "Job offers: test notification"
     msg["From"] = settings["from_addr"] or settings["username"]
     msg["To"] = settings["to"]
-    msg.set_content("To jest testowa wiadomość z panelu ofert pracy – powiadomienia e-mail działają.\n\n"
+    msg.set_content("This is a test message from the job offers panel – e-mail notifications work.\n\n"
                     f"Panel: {settings['panel_url']}")
     return msg
 
@@ -171,7 +171,7 @@ def send(msg: EmailMessage, settings: dict, smtp: SmtpFactory | None = None,
          smtp_ssl: SmtpFactory | None = None) -> None:
     """Sends one message. smtp / smtp_ssl replace smtplib.SMTP / SMTP_SSL in tests."""
     if not is_ready(settings):
-        raise NotifyError("uzupełnij serwer SMTP i adres odbiorcy")
+        raise NotifyError("fill in the SMTP server and the recipient address")
     host, port = settings["smtp_host"], settings["smtp_port"]
     try:
         if is_ssl(settings):
@@ -186,9 +186,9 @@ def send(msg: EmailMessage, settings: dict, smtp: SmtpFactory | None = None,
                 server.login(settings["username"], settings["password"])
             server.send_message(msg)
     except smtplib.SMTPAuthenticationError as e:
-        raise NotifyError("serwer odrzucił login lub hasło (dla Gmaila użyj hasła aplikacji)") from e
+        raise NotifyError("the server rejected the login or password (for Gmail use an app password)") from e
     except (smtplib.SMTPException, OSError) as e:
-        raise NotifyError(f"nie udało się wysłać e-maila ({type(e).__name__}: {e})") from e
+        raise NotifyError(f"could not send the e-mail ({type(e).__name__}: {e})") from e
 
 
 def run(cfg: dict, since: str, log: Callable[[str], None], smtp: SmtpFactory | None = None,
@@ -199,12 +199,12 @@ def run(cfg: dict, since: str, log: Callable[[str], None], smtp: SmtpFactory | N
         return {"sent": 0, "offers": 0}
     offers = pick(db.offers_found_since(since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
     if not offers:
-        log("Powiadomienia: brak nowych pasujących ofert – nie wysyłam e-maila")
+        log("Notifications: no new matching offers – no e-mail sent")
         return {"sent": 0, "offers": 0}
     try:
         send(build_message(offers, settings), settings, smtp, smtp_ssl)
     except NotifyError as e:
-        log(f"Powiadomienia: {e}")
+        log(f"Notifications: {e}")
         return {"sent": 0, "offers": len(offers), "error": str(e)}
-    log(f"Powiadomienia: wysłano e-mail z {len(offers)} ofertami do {settings['to']}")
+    log(f"Notifications: sent an e-mail with {len(offers)} offers to {settings['to']}")
     return {"sent": 1, "offers": len(offers)}

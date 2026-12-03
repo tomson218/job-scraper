@@ -14,13 +14,13 @@ describe('useUploadCvFile – uploading a CV file (TanStack Query)', () => {
 			client,
 		});
 		await waitFor(() => expect(hook.current.config.data?.cv_profiles[0].file).toBeNull());
-		const file = new File(['python sql docker'], 'Moje CV.pdf', { type: 'application/pdf' });
+		const file = new File(['python sql docker'], 'My CVs.pdf', { type: 'application/pdf' });
 
 		await act(() => hook.current.upload.mutateAsync({ profileId: 'cv1', file }));
 		await waitFor(() => expect(hook.current.upload.isSuccess).toBe(true)); // mutation state reaches the hook asynchronously
 		const metaInvalidated = client.getQueryState(metaKeys.all)?.isInvalidated; // "has file" on offers
 		await act(() => hook.current.config.refetch());
-		await waitFor(() => expect(hook.current.config.data!.cv_profiles[0].file?.name).toBe('Moje CV.pdf'));
+		await waitFor(() => expect(hook.current.config.data!.cv_profiles[0].file?.name).toBe('My CVs.pdf'));
 
 		const uploaded = hook.current.upload.data!;
 		const result = {
@@ -30,10 +30,10 @@ describe('useUploadCvFile – uploading a CV file (TanStack Query)', () => {
 			profileFile: hook.current.config.data!.cv_profiles[0].file?.name,
 		};
 		const expected = {
-			file: { name: 'Moje CV.pdf', size: 17 },
+			file: { name: 'My CVs.pdf', size: 17 },
 			skills: ['Python', 'SQL', 'Docker'],
 			metaInvalidated: true,
-			profileFile: 'Moje CV.pdf',
+			profileFile: 'My CVs.pdf',
 		};
 
 		expect(result).toEqual(expected);
@@ -46,7 +46,7 @@ describe('useUploadCvFile – uploading a CV file (TanStack Query)', () => {
 		await waitFor(() => expect(hook.current.isError).toBe(true));
 
 		const result = hook.current.error?.message;
-		const expected = /nieobsługiwany typ pliku/;
+		const expected = /unsupported file type/;
 
 		expect(result).toMatch(expected);
 	});

@@ -76,12 +76,12 @@ class Source:
             try:
                 got = self.search(self.search_term(entry))
                 self.tag(got, entry)
-                self.log(f"„{self.search_term(entry)}”: {len(got)} ofert")
+                self.log(f"\"{self.search_term(entry)}\": {len(got)} offers")
                 out.extend(got)
                 errors_in_row = 0
             except Exception as e:  # one bad result does not spoil the whole board
                 msg = short_error(e)
-                self.log(f"„{self.search_term(entry)}”: błąd – {msg}")
+                self.log(f"\"{self.search_term(entry)}\": error – {msg}")
                 errors_in_row += 1
                 if getattr(e, "fatal", False) or (errors_in_row >= 3 and not out):
                     raise FatalSourceError(msg) from e
@@ -102,13 +102,13 @@ def short_error(e: Exception) -> str:
     if isinstance(e, requests.exceptions.ConnectionError):
         host = getattr(getattr(e, "request", None), "url", "") or ""
         host = host.split("/")[2] if host.count("/") >= 2 else "serwerem"
-        return f"brak połączenia z {host} (internet / firewall / proxy?)"
+        return f"no connection to {host} (internet / firewall / proxy?)"
     if isinstance(e, requests.exceptions.Timeout):
         return "przekroczony czas odpowiedzi"
     if isinstance(e, requests.exceptions.HTTPError) and e.response is not None:
         return f"HTTP {e.response.status_code}"
     if isinstance(e, ValueError) and "JSON" in str(e):
-        return "odpowiedź nie jest JSON-em (portal zmienił API?)"
+        return "the answer is not JSON (did the job board change its API?)"
     return str(e)[:200] or type(e).__name__
 
 

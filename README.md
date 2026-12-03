@@ -3,7 +3,7 @@
 Collects job offers from 10 Polish job boards into one local database and shows them in a browser panel.
 Everything runs on your own computer (database: `data/offers.db`); nothing is sent anywhere.
 
-> The panel's user interface is in Polish; the code, scripts and this README are in English.
+> The panel, the code, the scripts and this README are in English (the scraped offers stay in their original language).
 
 ## Quick start (Windows)
 
@@ -43,63 +43,79 @@ Keep the console window open while you use the panel.
 | CBOP (oferty.praca.gov.pl) | the portal's public JSON API | the labour offices' database – strong for local and non-IT jobs; the phrase is matched against the job title |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
-For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Ustawienia** (Settings) without touching the code.
+For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.
 
 ## The panel
 
-The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`), **Wymagania**
-(`/requirements`), **Rynek** (`/market`) and **Ustawienia** (`/settings`).
+The panel has five views (React Router): **Offers** (`/offers/<section>`), **My CVs** (`/cv`), **Requirements**
+(`/requirements`), **Market** (`/market`) and **Settings** (`/settings`).
 
 - **Everything is in the address** – the section, filters and page are part of the URL
   (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
-  bookmarks keep exactly what you were looking at. The **Oferty** menu item returns to the last list you viewed.
+  bookmarks keep exactly what you were looking at. The **Offers** menu item returns to the last list you viewed.
 - **Pages** – offers are split into numbered pages (1, 2, 3 …) with **50 / 100 / 150 / 300** offers per page
   (default 150); the page and its size are in the URL too.
-- **Sections (tabs)** – *Nowe* (new since you last clicked "mark as reviewed"), *Do przejrzenia* (everything except
-  rejected and hidden), *Zdalne* (remote work possible from Poland – offers located only abroad are left out),
-  *Ulubione* (starred), *Ciekawe* (interesting), *Aplikowałem* (applied), *Rozmowa* (interview), *Odrzucone* (rejected),
-  *Ukryte* (hidden), *Wszystkie* (all).
-- **Job title groups** (*Stanowiska* chips above the list, e.g. *Magazyn*, *Data / BI*) – click to see only that group,
-  **Odrzuć wszystkie z grupy** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
+- **Sections (tabs)** – *New* (new since you last clicked *Mark all as seen*), *To review* (everything except
+  rejected and hidden), *Remote* (remote work possible from Poland – offers located only abroad are left out; the **Hide applied** checkbox,
+  on by default, also leaves out offers you already applied to / have an interview for),
+  *Starred*, *Interesting*, *Applied*, *Interview*, *Rejected*, *Hidden* and *All*.
+- **Job title groups** (*Job titles* chips above the list, e.g. *Magazyn*, *Data / BI*) – click to see only that group,
+  **Reject the whole group** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
+- **Status badges** have their own colours: *Interesting* blue, *Applied* green, *Interview* violet, *Rejected* red,
+  *Hidden* grey, and starred offers get a gold **★ Starred** badge.
+- **Saved views** – **Save view** above the list names the current section and filters; click the name to open it
+  again. A view with the same name is replaced. Views are stored in `data/config.json`.
+- **Block company** – on an offer: after a confirmation the company goes to the blacklist and its untouched offers move
+  to Hidden (**Undo rules** restores them; remove the name in Settings to unblock). The match is by words in the name.
+- **What's missing** – with a CV match selected, each offer lists the skills that CV lacks, with a link to **Market**.
 - **Per offer**: ☆ favourite, 👍 interesting, **✓ applied**, ✕ reject, hide, ✎ note (e.g. when you sent your CV, a contact).
 - **Apply on the employer's site** – when the offer page links to the employer's own application form (found while
-  checking whether the offer is online), the offer gets an **Aplikuj u pracodawcy** button. Otherwise there is a
-  *szukaj u pracodawcy* search link and *dodaj link* to paste the employer's URL yourself (a pasted link is never overwritten).
-- **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N dni bez odpowiedzi** badge
-  and a counter on the *Aplikowałem* tab; buttons *Wysłałem przypomnienie* (restarts the counter, dates the note),
-  *Rozmowa* (moves to *Rozmowa*) and *Odrzucili* (moves to rejected with "odmowa" in the note).
-- **Driving distance from home** (default *Jędrzejów*, Settings → *Dojazd*) – every offer gets a 🚗 badge with
+  checking whether the offer is online), the offer gets an **Apply at employer** button. Otherwise there is a
+  *search at employer* search link and *add link* to paste the employer's URL yourself (a pasted link is never overwritten).
+- **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N days without a reply** badge
+  and a counter on the *Applied* tab; buttons *Sent a reminder* (restarts the counter, dates the note),
+  *Interview* (moves to *Interview*) and *They declined* (moves to rejected with "declined" in the note).
+- **Driving distance from home** (default *Jędrzejów*, Settings → *Commute*) – every offer gets a 🚗 badge with
   the road distance and driving time to its nearest workplace (district or street when the offer gives one, e.g.
-  *Grzegórzki, Kraków*), a **Dojazd: do N km** filter, **Najbliżej** sorting and a *dojazd do N km* rule condition.
+  *Grzegórzki, Kraków*), a **Commute: up to N km** filter, **Nearest** sorting and a *commute up to N km* rule condition.
   Places are geocoded with Nominatim and routes computed with OSRM (both OpenStreetMap, public services – offer
   locations and the home coordinates are sent there); results are cached in the database, so each place is asked once.
-  Computed automatically after every fetch or with **Policz dojazd teraz** in Settings.
+  Computed automatically after every fetch or with **Compute commute now** in Settings.
 - **Keyboard shortcuts** in the list: `j` / `k` next / previous, `s` favourite, `i` interesting, `r` reject, `h` hide,
   `a` applied, `o` open, `x` select.
 - **Saved offer text** – when you mark an offer *applied* (or move it to *interview*), the panel reads the offer page
   right away and keeps its text, so you can read it before the interview even after the offer disappears from the job
-  board (**Treść oferty** button on the offer). Offers applied earlier get their text on the next "still online" check.
+  board (**Offer text** button on the offer). Offers applied earlier get their text on the next "still online" check.
   The phrase filter also searches the saved texts. (CBOP pages are built in the browser, so their text is not saved.)
-- **Apply with the best-matching CV** – every offer has an **Aplikuj** button showing which of your CVs fits it best
+- **Apply with the best-matching CV** – every offer has an **Apply** button showing which of your CVs fits it best
   (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
-  (badge "wysłane CV: …", also in the Excel export).
+  (badge "CV sent: …", also in the Excel export).
 - **Selecting many offers** – checkbox per offer (Shift+click selects a range, Esc clears the selection), or
-  **"Zaznacz wszystkie pasujące do filtrów"** (*select all matching the filters*), which selects every matching offer
+  **Select all matching the filters**, which selects every matching offer
   on all pages. The selection stays when you switch pages and is cleared when filters change. The action bar then lets you **move them to another section**
-  (new / interesting / applied / rejected / hidden), star or unstar them, or check whether they are still online.
-  Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
+  (new / interesting / applied / rejected / hidden), star or unstar them, check whether they are still online,
+  **Open** them all in new browser tabs (the selected offers of the current page). Browsers open only one tab per click until you allow pop-ups for the
+  panel (icon at the right of the address bar – a one-time setting); until then the rest can be opened with the
+  **Open next** button in the message that appears or **Add note** – add a line to their notes (one click for
+  *Reviewed*). Existing notes are never overwritten: the text goes at the end, and offers that already contain it
+  are skipped. Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
+- **Required English** – every offer gets a badge *EN A1/A2*, *EN B1/B2*, *EN C1/C2* or *EN no info*, read
+  from the offer page during the "still online" check (the lowest level the offer accepts, e.g. "B2/C1" → B1/B2).
+  Before the first check the badge says *no info* (its tooltip tells the two cases apart).
 - The same offer on several job boards gets a "+ board" badge; copies of one ad on a single board (e.g. one entry per
   city on justjoin) are collapsed into one offer with a "+N variants" badge.
 - **Filters**: job board, phrase, level (junior/mid/senior – from the title or board data), remote, with salary,
   period, contract type (UoP / B2B / mandate / specific-task / internship) with **hide B2B-only**, voivodeship
   (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut and
-  **+ zdalne z Polski** (off by default – a voivodeship shows only its own offers), maximum level, required experience
-  (*do N lat* / *brak informacji*), remote, hybrid, **bez zagranicznych** (hide offers located only abroad).
-  Offers in favourites whose required experience is unknown get a **? doświadczenie** badge.
+  **+ remote from Poland** (off by default – a voivodeship shows only its own offers), maximum level, required experience
+  (*up to N years* / *not stated*), remote, hybrid, **No abroad-only** (hide offers located only abroad),
+  **Note: reviewed / not reviewed** (offers whose note does / does not contain *Reviewed* – or the older Polish
+  *Przejrzane* – in any case).
+  Offers in favourites whose required experience is unknown get a **? experience** badge.
   Hourly / daily / yearly salaries are converted to monthly (168 h / 21 days) – hover to see the original.
   Missing city? Add it to `data/config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
-- **Still online?** – the **Sprawdź aktualność** button (and automatically after every fetch) requests each offer's URL;
+- **Still online?** – the **Check if still online** button (and automatically after every fetch) requests each offer's URL;
   404/410, a redirect to a list page or an "offer expired" text → **⚠ probably expired** badge (hidden by default).
   It never changes the offer's status. Technologies and required years of experience are saved from the offer page
   along the way, to improve CV matching.
@@ -110,7 +126,7 @@ The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moj
 
 ## Settings and CVs
 
-**Ustawienia** (`/settings`, saved to `data/config.json`):
+**Settings** (`/settings`, saved to `data/config.json`):
 
 - **Phrases** – one per line. Variants separated with `|`: the first goes to the job boards' search, all are used for
   matching. E.g. `C#|.NET`, `Node.js|NodeJS|Node`.
@@ -121,32 +137,32 @@ The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moj
   at most 2 years of experience → favourites*, *my regions → interesting*. The first matching rule wins. Conditions:
   location (remote from Poland / voivodeships / my regions – any of them), max years of experience (when an offer does
   not state it, it matches unless it is senior), contract type, level, words in the title / company, job title group,
-  minimum salary. **Podgląd** shows what the rules would do before saving (and can first check the pages of offers with
+  minimum salary. **Preview** shows what the rules would do before saving (and can first check the pages of offers with
   unknown experience). Rules run automatically after every fetch (after the "still online" check) and with the
-  **Zastosuj reguły** button above the list; **Cofnij reguły** undoes the last run. Rules only touch offers you have not
+  **Apply rules** button above the list; **Undo rules** undoes the last run. Rules only touch offers you have not
   touched yourself (status *new*, not starred, not changed by a rule before).
 - **Blacklists** – job titles (e.g. `magazynier`), companies and phrases in the offer text (e.g. `prawo jazdy kat. C`,
   checked when the offer page is read) → hidden. They run before the rules.
 - **Job title groups** – one per line, `Name: pattern | pattern`; a pattern matches the beginning of a word in the
   title, ignoring case and Polish characters (`magazyn` matches "Magazynier").
-- **Email notifications** (*Powiadomienia e-mail*) – after every fetch (also from `refresh.bat` and the Docker
+- **E-mail notifications** – after every fetch (also from `refresh.bat` and the Docker
   scheduler) one email lists the NEW offers that a rule starred / marked interesting and, optionally, those with a CV
   match of at least N%. Works with any SMTP server (for Gmail: `smtp.gmail.com`, STARTTLS, port 587 and an
-  [app password](https://support.google.com/accounts/answer/185833)). **Wyślij testowy e-mail** checks the saved
+  [app password](https://support.google.com/accounts/answer/185833)). **Send a test e-mail** checks the saved
   settings. The SMTP password is stored in `data/config.json` (like the rest of your data) and is never shown in the panel.
 - Also: my regions, follow-up days, "still online" checks, job boards, recent fetches.
 
-**Moje CV** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
+**My CVs** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
 
 - up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
-  to each profile – the skills found in it are added to the profile automatically – or use **Dodaj CV z pliku**
-  (*add CV from file*) to create a new profile from a file in one step. You can also paste CV text to extract skills.
+  to each profile – the skills found in it are added to the profile automatically – or use **Add a CV from a file**
+  to create a new profile from a file in one step. You can also paste CV text to extract skills.
 - Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save.
 
 A full refresh (12 phrases × 10 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
 
-**Wymagania** (`/requirements`) – what you expect from a job, saved only from this view:
+**Requirements** (`/requirements`) – what you expect from a job, saved only from this view:
 
 - **Hard requirements** – minimum salary for UoP (gross) and B2B (net), accepted contracts, accepted work modes
   (remote / hybrid / office), maximum commute (km and minutes by car) and technologies you avoid. Offers that clearly
@@ -158,9 +174,9 @@ not overload the job boards or get blocked.
   An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
   interviews.
 
-**Rynek** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
+**Market** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
 often, how many offers ask for each, and which ones are missing from your CV (compared with one CV profile or all of
-them). Filter by period and phrase, or tick **Tylko brakujące w CV** to see only the gaps. Offer skills come from the
+them). Filter by period and phrase, or tick **Only missing from CV** to see only the gaps. Offer skills come from the
 board's tags, the title and the offer page (read during the "still online" check), so the report improves over time.
 
 ## Automatic fetching (Windows Task Scheduler)
@@ -168,7 +184,7 @@ board's tags, the title and the offer page (read during the "still online" check
 1. Start → type **Task Scheduler** → *Create Basic Task…*
 2. Name: `Job offers`, trigger: **Daily**, e.g. 8:00 (you can add a second one at 16:00 later).
 3. Action: **Start a program** → choose `refresh.bat`, and set **Start in** to the application folder.
-4. Done. New offers appear in the **Nowe** tab next time you run `start.bat`.
+4. Done. New offers appear in the **New** tab next time you run `start.bat`.
 
 ## Docker
 

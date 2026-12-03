@@ -29,7 +29,7 @@ describe('useMeta – panel metadata (TanStack Query)', () => {
 		await waitFor(() => expect(hook.current.isError).toBe(true));
 
 		const result = { isApiError: hook.current.error instanceof ApiError, message: hook.current.error!.message };
-		const expected = { isApiError: true, message: expect.stringMatching(/Brak połączenia z serwerem/) };
+		const expected = { isApiError: true, message: expect.stringMatching(/No connection to the server/) };
 
 		expect(result).toEqual(expected);
 	});

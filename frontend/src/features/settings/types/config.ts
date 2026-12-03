@@ -2,6 +2,7 @@
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { SavedView } from '@/features/offers/types/savedView';
 
 export interface SourceConfig {
 	enabled: boolean;
@@ -80,6 +81,8 @@ export interface Config {
 	/** apply the rules automatically after every scrape */
 	rules_auto: boolean;
 	followup_days: number;
+	/** saved filter views of the offer list */
+	saved_views: SavedView[];
 	/** travel origin: a name (geocoded) or coordinates */
 	home: Home;
 	travel?: { after_scrape?: boolean };

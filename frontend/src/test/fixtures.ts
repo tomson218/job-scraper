@@ -141,6 +141,7 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		home: { name: 'Jędrzejów' },
 		travel: { after_scrape: true },
 		followup_days: 14,
+		saved_views: [],
 		requirements: makeRequirements(),
 		notify: {
 			enabled: false,

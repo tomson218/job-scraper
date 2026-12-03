@@ -170,6 +170,7 @@
   ],
   "rules_auto": true,
   "followup_days": 14,
+  "saved_views": [],
   "notify": {
     "enabled": false,
     "smtp_host": "",
@@ -224,7 +225,7 @@
     },
     {
       "id": "fav_near",
-      "name": "Zdalne / świętokrzyskie / małopolskie, do 2 lat doświadczenia → ulubione",
+      "name": "Remote / świętokrzyskie / małopolskie, up to 2 years of experience → favourites",
       "enabled": true,
       "when": {
         "remote": true,

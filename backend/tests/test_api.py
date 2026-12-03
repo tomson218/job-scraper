@@ -288,7 +288,7 @@ def test_export_xlsx(client, sample_offers):
     expected = {
         "status_code": 200,
         "is_xlsx": True,
-        "header": "Stanowisko",
+        "header": "Job title",
         "companies": ["Alfa", "Beta", "Gamma"],
         "link": "https://p/1",
     }

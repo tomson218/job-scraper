@@ -14,8 +14,8 @@ export function CvPage() {
 	return (
 		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
 			<PageHeader
-				title='Moje CV'
-				description='Do 20 profili z plikami CV (PDF, DOCX, TXT). Przy każdej ofercie widać, które CV pasuje najlepiej – przycisk „Aplikuj”.'
+				title='My CVs'
+				description='Up to 20 profiles with CV files (PDF, DOCX, TXT). Every offer shows which CV fits it best – the "Apply" button.'
 			/>
 			{cfg.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
@@ -37,8 +37,8 @@ function CvForm({ initial }: { initial: CvProfile[] }) {
 		save.mutate(
 			{ cv_profiles: profiles },
 			{
-				onSuccess: () => toast.success('Zapisano profile CV'),
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onSuccess: () => toast.success('CV profiles saved'),
+				onError: e => toast.error('Not saved: ' + e.message),
 			},
 		);
 
@@ -52,10 +52,10 @@ function CvForm({ initial }: { initial: CvProfile[] }) {
 			<CvEditor profiles={profiles} update={fn => setProfiles(fn)} />
 			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
 				<Button type='button' variant='outline' onClick={() => setProfiles(structuredClone(initial))}>
-					<RotateCcw /> Cofnij zmiany
+					<RotateCcw /> Undo changes
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Zapisz
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
 				</Button>
 			</footer>
 		</form>

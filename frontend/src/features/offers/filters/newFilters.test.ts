@@ -21,7 +21,7 @@ describe('new filters: hybrid, abroad, experience, group, follow-up', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('sends follow-up only in the "Aplikowałem" tab', () => {
+	it('sends follow-up only in the "Applied" tab', () => {
 		const result = {
 			applied: toParams(f({ followup: true, status: 'applied' })).get('followup'),
 			activeHasFollowup: toParams(f({ followup: true, status: 'active' })).has('followup'),
@@ -31,7 +31,7 @@ describe('new filters: hybrid, abroad, experience, group, follow-up', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('"+ zdalne z Polski" is off by default – a voivodeship shows only its own offers', () => {
+	it('"+ remote from Poland" is off by default – a voivodeship shows only its own offers', () => {
 		const result = {
 			defaultVoiRemote: DEFAULT_FILTERS.voiRemote,
 			sendsVoiRemote: toParams(f({ voi: ['swietokrzyskie'] })).has('voi_remote'),
@@ -67,7 +67,7 @@ describe('new filters: hybrid, abroad, experience, group, follow-up', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('fitsTab: the "Zdalne" tab – remote from Poland, without abroad and rejected offers', () => {
+	it('fitsTab: the "Remote" tab – remote from Poland, without abroad and rejected offers', () => {
 		const remote = f({ status: 'remote' });
 
 		const result = [

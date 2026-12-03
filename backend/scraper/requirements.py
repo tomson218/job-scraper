@@ -11,10 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from scraper.models import CONTRACT_LABELS, CONTRACT_ORDER, unpack
+from scraper.detect import CONTRACT_LABELS, CONTRACT_ORDER
+from scraper.textutil import unpack
 
 WORK_MODES = ("remote", "hybrid", "office")
-WORK_MODE_LABELS = {"remote": "zdalnie", "hybrid": "hybrydowo", "office": "stacjonarnie"}
+WORK_MODE_LABELS = {"remote": "remote", "hybrid": "hybrid", "office": "on-site"}
 FILE_NAME = "requirements.md"
 
 _INT_KEYS = ("min_salary_uop", "min_salary_b2b", "desired_salary", "max_km", "max_minutes")
@@ -57,7 +58,7 @@ def normalize(raw) -> dict:
 # New check = new function appended to CHECKS (offer, requirements) -> message or None.
 
 def _pln(n: float) -> str:
-    return f"{round(n):,}".replace(",", " ") + " zł"
+    return f"{round(n):,} PLN"
 
 
 def _offer_salary(o: dict) -> float:
@@ -98,7 +99,7 @@ def check_salary(o: dict, req: dict) -> str | None:
     lowest = min(minimums)
     if not is_below(o, lowest):
         return None
-    return f"wynagrodzenie do {_pln(_offer_salary(o))} – poniżej Twojego minimum {_pln(lowest)}"
+    return f"salary up to {_pln(_offer_salary(o))} – below your minimum {_pln(lowest)}"
 
 
 def has_contract_requirement(req: dict) -> bool:
@@ -117,7 +118,7 @@ def check_contract(o: dict, req: dict) -> str | None:
     if not has_contract_requirement(req) or not has_known_contract(o) or has_accepted_contract(o, req["contracts"]):
         return None
     labels = ", ".join(CONTRACT_LABELS.get(c, c) for c in _contracts(o))
-    return f"umowa: {labels} – nie akceptujesz"
+    return f"contract: {labels} – not accepted"
 
 
 def is_remote(o: dict) -> bool:
@@ -144,7 +145,7 @@ def check_work_mode(o: dict, req: dict) -> str | None:
     mode = _work_mode(o)
     if not has_work_mode_requirement(req) or not is_mode_known(mode) or is_mode_accepted(mode, req):
         return None
-    return f"tryb pracy: {WORK_MODE_LABELS.get(mode, mode)} – nie akceptujesz"
+    return f"work mode: {WORK_MODE_LABELS.get(mode, mode)} – not accepted"
 
 
 def has_travel(o: dict) -> bool:
@@ -179,7 +180,7 @@ def _offer_skills(o: dict) -> set[str]:
 def check_avoid_skills(o: dict, req: dict) -> str | None:
     have = _offer_skills(o)
     found = [s for s in req["avoid_skills"] if s.lower() in have]
-    return f"technologie, których unikasz: {', '.join(found)}" if found else None
+    return f"technologies you avoid: {', '.join(found)}" if found else None
 
 
 CHECKS: tuple[Callable[[dict, dict], str | None], ...] = (
@@ -228,7 +229,7 @@ def to_markdown(req: dict) -> str:
     parts = [
         "# My job requirements",
         "",
-        "Written by the user in the job offers panel (Wymagania). Use them when judging offers, writing cover "
+        "Written by the user in the job offers panel (Requirements). Use them when judging offers, writing cover "
         "letters or preparing for interviews. Hard requirements are deal-breakers; when an offer does not state "
         "something, treat it as unknown and suggest asking, not as a mismatch.",
         "",

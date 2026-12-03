@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader, PageState } from '@/shared/components/Page';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
@@ -6,6 +7,7 @@ import { useSkillGaps } from '@/features/market/api/queries/useSkillGaps';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
+import { countOf } from '@/shared/common/countOf';
 
 const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', cv: '' };
 
@@ -15,7 +17,9 @@ const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
 /** The /market view – which skills your offers ask for most often and which of them your CV lacks. */
 export function MarketPage() {
 	const { data: meta } = useMeta();
-	const [filters, setFilters] = useState<SkillGapFilters>(DEFAULT_FILTERS);
+	const [search] = useSearchParams();
+	// "?cv=<profile>" – the link from an offer's missing skills
+	const [filters, setFilters] = useState<SkillGapFilters>(() => ({ ...DEFAULT_FILTERS, cv: search.get('cv') ?? '' }));
 	const [onlyMissing, setOnlyMissing] = useState(false);
 	const report = useSkillGaps(filters);
 
@@ -24,14 +28,14 @@ export function MarketPage() {
 	const allSkills = report.data?.skills ?? [];
 	const missingSkills = allSkills.filter(isMissing);
 	const skills = onlyMissing ? missingSkills : allSkills;
-	const summary = `Policzono ${report.data?.offers ?? 0} aktywnych ofert · brak w CV: ${missingSkills.length} z ${allSkills.length} najczęstszych umiejętności`;
+	const summary = `Counted ${countOf(report.data?.offers ?? 0, 'active offer')} · missing from CV: ${missingSkills.length} of ${allSkills.length} most frequent skills`;
 	const showTable = hasSkills(skills);
 
 	return (
 		<main className='mx-auto grid max-w-6xl gap-4 px-4 pb-24 sm:px-7'>
 			<PageHeader
-				title='Rynek'
-				description='Umiejętności, o które najczęściej proszą Twoje oferty (bez odrzuconych i ukrytych) – i których brakuje w Twoim CV. Lista uzupełnia się z treści ofert przy sprawdzaniu aktualności.'
+				title='Market'
+				description='Skills your offers ask for most often (without rejected and hidden ones) – and which your CV lacks. The list fills in from the offer pages during the "still online" check.'
 			/>
 			<SkillGapFiltersBar
 				filters={filters}
@@ -49,7 +53,7 @@ export function MarketPage() {
 					{showTable ? (
 						<SkillGapTable skills={skills} />
 					) : (
-						<p className='py-6 text-muted-foreground'>Brak umiejętności do pokazania dla tych filtrów.</p>
+						<p className='py-6 text-muted-foreground'>No skills to show for these filters.</p>
 					)}
 				</>
 			) : (

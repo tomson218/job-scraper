@@ -5,38 +5,67 @@ from flask import Blueprint, send_file
 
 from api.common import ALL_ROWS, cv_profiles, query_offers
 from scraper import fit, geo
-from scraper.models import CONTRACT_LABELS
+from scraper.detect import CONTRACT_LABELS
+from scraper.common.predicates import is_present
 
 bp = Blueprint("export", __name__)
 
-COLUMNS = [("Stanowisko", "title", 45), ("Firma", "company", 28), ("Lokalizacja", "location", 24),
-           ("Zdalnie", "remote", 8), ("Poziom", "level", 9), ("Wynagrodzenie", "salary_text", 24),
-           ("Min / mies.", "salary_month_min", 11), ("Max / mies.", "salary_month_max", 11),
-           ("Umowa", "contracts", 14), ("Województwo", "voivodeships", 20), ("Dopasowanie", "fit", 13),
-           ("Aktualność", "alive", 16), ("Najlepsze CV", "best_cv", 20), ("Wysłane CV", "applied_cv_name", 16),
-           ("Portal", "source", 12), ("Frazy", "keywords", 22), ("Technologie", "tags", 30),
-           ("Status", "status", 11), ("Notatka", "note", 30), ("Opublikowano", "published_at", 19),
-           ("Znaleziono", "first_seen", 19), ("Link", "url", 50)]
-STATUS_PL = {"new": "nowa", "interesting": "ciekawa", "applied": "aplikowałem", "interview": "rozmowa",
-             "rejected": "odrzucona", "hidden": "ukryta"}
-ALIVE_PL = {"ok": "aktualna", "dead": "nieaktualna?", "unknown": "nie sprawdzono"}
+COLUMNS = [("Job title", "title", 45), ("Company", "company", 28), ("Location", "location", 24),
+           ("Remote", "remote", 8), ("Level", "level", 9), ("Salary", "salary_text", 24),
+           ("Min / month", "salary_month_min", 11), ("Max / month", "salary_month_max", 11),
+           ("Contract", "contracts", 14), ("Region", "voivodeships", 20), ("CV match", "fit", 13),
+           ("Online", "alive", 16), ("Best CV", "best_cv", 20), ("CV sent", "applied_cv_name", 16),
+           ("Job board", "source", 12), ("Phrases", "keywords", 22), ("Technologies", "tags", 30),
+           ("Status", "status", 11), ("Note", "note", 30), ("Published", "published_at", 19),
+           ("Found", "first_seen", 19), ("Link", "url", 50)]
+STATUS_LABEL = {"new": "new", "interesting": "interesting", "applied": "applied", "interview": "interview",
+                "rejected": "rejected", "hidden": "hidden"}
+ALIVE_LABEL = {"ok": "online", "dead": "expired?", "unknown": "not checked"}
+
+
+def is_remote_column(key: str) -> bool:
+    return key == "remote"
+
+
+def is_status_column(key: str) -> bool:
+    return key == "status"
+
+
+def is_date_column(key: str) -> bool:
+    return key in ("published_at", "first_seen")
+
+
+def is_contracts_column(key: str) -> bool:
+    return key == "contracts"
+
+
+def is_region_column(key: str) -> bool:
+    return key == "voivodeships"
+
+
+def is_fit_column(key: str) -> bool:
+    return key == "fit"
+
+
+def is_alive_column(key: str) -> bool:
+    return key == "alive"
 
 
 def _cell(key: str, v):
-    if key == "remote":
-        return "tak" if v else ""
-    if key == "status":
-        return STATUS_PL.get(v, v)
-    if key in ("published_at", "first_seen") and v:
+    if is_remote_column(key):
+        return "yes" if is_present(v) else ""
+    if is_status_column(key):
+        return STATUS_LABEL.get(v, v)
+    if is_date_column(key) and is_present(v):
         return v[:16].replace("T", " ")
-    if key == "contracts":
+    if is_contracts_column(key):
         return ", ".join(CONTRACT_LABELS.get(c, c) for c in v or [])
-    if key == "voivodeships":
+    if is_region_column(key):
         return ", ".join(geo.label(x) for x in v or [])
-    if key == "fit":
-        return f"{v['score']}% ({v['profile_name']})" if v else ""
-    if key == "alive":
-        return ALIVE_PL.get(v or "", "")
+    if is_fit_column(key):
+        return f"{v['score']}% ({v['profile_name']})" if is_present(v) else ""
+    if is_alive_column(key):
+        return ALIVE_LABEL.get(v or "", "")
     return v
 
 
@@ -50,13 +79,13 @@ def export_xlsx():
     profiles = cv_profiles()
     names = {p["id"]: p["name"] for p in profiles}
     for r in rows:
-        best = fit.best(r, profiles) if profiles else None
-        r["best_cv"] = f"{best['profile_name']} ({best['score']}%)" if best else ""
+        best = fit.best(r, profiles) if is_present(profiles) else None
+        r["best_cv"] = f"{best['profile_name']} ({best['score']}%)" if is_present(best) else ""
         r["applied_cv_name"] = names.get(r.get("applied_cv") or "", r.get("applied_cv") or "")
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "Oferty"
+    ws.title = "Offers"
     ws.append([c[0] for c in COLUMNS])
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")

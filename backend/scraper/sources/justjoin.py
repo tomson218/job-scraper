@@ -3,7 +3,10 @@
 from urllib.parse import quote
 
 from ..generic import offers_from_links, walk
-from ..models import Offer, to_float, iso, normalize_level, detect_contracts, CONTRACT_LABELS
+from ..models import Offer
+from ..detect import normalize_level, detect_contracts, CONTRACT_LABELS
+from ..salary import to_float
+from ..textutil import iso
 from ..net import Blocked
 from .base import Source
 
@@ -19,7 +22,7 @@ class JustJoin(Source):
         try:
             return self._api(term)
         except Blocked as e:
-            self.log(f"API zablokowane ({e}) – próbuję przeglądarką")
+            self.log(f"API blocked ({e}) – trying the browser")
             return self._browser(term)
 
     def _api(self, term: str) -> list[Offer]:

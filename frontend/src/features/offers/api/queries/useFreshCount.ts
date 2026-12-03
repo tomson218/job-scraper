@@ -1,4 +1,4 @@
-// GET /api/offers?status=fresh&limit=1 – the number of offers in the "Nowe" tab (from the `total` field).
+// GET /api/offers?status=fresh&limit=1 – the number of offers in the "New" tab (from the `total` field).
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { offerKeys } from '@/features/offers/api/keys';
 import { fetchOffers } from '@/features/offers/api/queries/useOffers';
