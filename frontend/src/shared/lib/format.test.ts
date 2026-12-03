@@ -9,11 +9,11 @@ describe('ago', () => {
 	afterEach(() => vi.useRealTimers());
 
 	it.each([
-		['2026-11-11T11:59:50Z', '1 min temu'],
-		['2026-11-11T11:30:00Z', '30 min temu'],
-		['2026-11-11T09:00:00Z', '3 godz. temu'],
-		['2026-11-10T12:00:00Z', 'wczoraj'],
-		['2026-11-06T12:00:00Z', '5 dni temu'],
+		['2026-11-11T11:59:50Z', '1 min ago'],
+		['2026-11-11T11:30:00Z', '30 min ago'],
+		['2026-11-11T09:00:00Z', '3 h ago'],
+		['2026-11-10T12:00:00Z', 'yesterday'],
+		['2026-11-06T12:00:00Z', '5 days ago'],
 	])('%s -> %s', (iso, expected) => {
 		const result = ago(iso);
 
@@ -22,7 +22,7 @@ describe('ago', () => {
 
 	it('older than a month -> a date', () => {
 		const result = ago('2026-09-01T12:00:00Z');
-		const expected = new Date('2026-09-01T12:00:00Z').toLocaleDateString('pl-PL');
+		const expected = new Date('2026-09-01T12:00:00Z').toLocaleDateString('en-GB');
 
 		expect(result).toBe(expected);
 	});

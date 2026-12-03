@@ -2,18 +2,18 @@
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferStatus } from '@/features/offers/types/status';
 
-export const STATUS_PL: Record<OfferStatus, string> = {
-	interesting: 'Ciekawa',
-	applied: 'Aplikowałem',
-	interview: 'Rozmowa',
-	rejected: 'Odrzucona',
-	hidden: 'Ukryta',
-	new: 'Nowa',
+export const STATUS_LABEL: Record<OfferStatus, string> = {
+	interesting: 'Interesting',
+	applied: 'Applied',
+	interview: 'Interview',
+	rejected: 'Rejected',
+	hidden: 'Hidden',
+	new: 'New',
 };
-export const LEVEL_TXT = { 1: 'Junior / staż', 2: 'Mid', 3: 'wszystkie' } as const;
+export const LEVEL_TXT = { 1: 'Junior / internship', 2: 'Mid', 3: 'all' } as const;
 export const LEVEL_BADGE = { junior: 'Junior', mid: 'Mid', senior: 'Senior' } as const;
 
-const fmt = (n: NonNullable<Offer['salary_month_min']>) => Math.round(n).toLocaleString('pl-PL');
+const fmt = (n: NonNullable<Offer['salary_month_min']>) => Math.round(n).toLocaleString('en-GB');
 
 /** Salary range to display: `main` – converted to a month, `orig` – the original from the job board (in the tooltip). */
 export function salaryLabel(o: Offer): { main: string; orig: NonNullable<Offer['salary_text']> } {
@@ -23,7 +23,7 @@ export function salaryLabel(o: Offer): { main: string; orig: NonNullable<Offer['
 		const rng = hi && hi !== lo ? `${fmt(lo)}–${fmt(hi)}` : fmt(lo);
 		const cur = o.salary_currency || 'PLN';
 		const conv = o.salary_period && o.salary_period !== 'month' ? ' ≈' : '';
-		return { main: `${conv}${rng} ${cur}/mies.`, orig: conv ? (o.salary_text ?? '') : '' };
+		return { main: `${conv}${rng} ${cur}/month`, orig: conv ? (o.salary_text ?? '') : '' };
 	}
 	return { main: o.salary_text || '', orig: '' };
 }

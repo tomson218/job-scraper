@@ -45,10 +45,10 @@ def create_app(*, frontend_dist: Path | None = None) -> Flask:
 
     @app.errorhandler(404)
     def not_found(_e):
-        return jsonify({"error": "nie ma takiego zasobu"}), 404
+        return jsonify({"error": "no such resource"}), 404
 
     @app.errorhandler(405)
     def method_not_allowed(_e):
-        return jsonify({"error": "niedozwolona metoda"}), 405
+        return jsonify({"error": "method not allowed"}), 405
 
     return app

@@ -20,6 +20,7 @@ const isDialogOpen = () => !!document.querySelector('[role="dialog"],[role="aler
 const hasModifier = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey;
 const isIgnored = (e: KeyboardEvent) => hasModifier(e) || isTypingTarget(e.target) || isDialogOpen();
 
+const hasOffers = (offers: Offer[]) => offers.length > 0;
 const isPicked = (index: number) => index >= 0;
 const clamp = (i: number, length: number) => Math.min(Math.max(i, 0), length - 1);
 
@@ -39,11 +40,10 @@ interface Handlers {
  */
 export function useOfferShortcuts(offers: Offer[], { onAction, onPick, isSelected }: Handlers): Offer['uid'] | null {
 	const [index, setIndex] = useState<number>(-1);
-	const hasOffers = () => offers.length > 0;
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (isIgnored(e) || !hasOffers()) return;
+			if (isIgnored(e) || !hasOffers(offers)) return;
 			const current = offers[clamp(index, offers.length)];
 			const key = e.key.toLowerCase();
 			if (key in MOVE_KEYS) {
@@ -67,6 +67,6 @@ export function useOfferShortcuts(offers: Offer[], { onAction, onPick, isSelecte
 		return () => document.removeEventListener('keydown', onKey);
 	}, [offers, index, onAction, onPick, isSelected]);
 
-	const isActive = index >= 0 && hasOffers();
+	const isActive = isPicked(index) && hasOffers(offers);
 	return isActive ? offers[clamp(index, offers.length)].uid : null;
 }

@@ -19,7 +19,7 @@ class JustJoin(Source):
         try:
             return self._api(term)
         except Blocked as e:
-            self.log(f"API zablokowane ({e}) – próbuję przeglądarką")
+            self.log(f"API blocked ({e}) – trying the browser")
             return self._browser(term)
 
     def _api(self, term: str) -> list[Offer]:

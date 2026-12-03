@@ -12,7 +12,7 @@ from typing import Iterable, Iterator
 
 from .config import DATA_DIR
 from .models import Offer, canonical_url, detect_contracts, pack, unpack, CONTRACT_ORDER
-from . import geo, models
+from . import english, geo, models
 
 DB_PATH = DATA_DIR / "offers.db"
 #: WAL (default) is the fastest but needs shared memory (the -shm file). In Docker the database lives
@@ -21,7 +21,7 @@ JOURNAL_MODE = {"wal": "WAL", "delete": "DELETE", "truncate": "TRUNCATE"}.get(
     os.environ.get("JOBS_SQLITE_JOURNAL", "wal").lower(), "WAL")
 LEGACY_DB_NAME = "oferty.db"  # database name before v3 – moved automatically on start
 _lock = threading.Lock()
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
@@ -85,7 +85,7 @@ NEW_COLUMNS = {
     "alive_note": "TEXT",
     "req_years": "REAL",                  # required years of experience (from the offer page)
     "page_skills": "TEXT",                # technologies found in the offer content
-    "applied_cv": "TEXT",                 # id of the CV profile used to apply (the "Aplikuj z CV" button)
+    "applied_cv": "TEXT",                 # id of the CV profile used to apply (the "Apply with CV" button)
     # version 3
     "work_mode": "TEXT DEFAULT ''",       # remote / hybrid / office / ''
     "abroad": "INTEGER DEFAULT 0",        # 1 = location abroad only (e.g. 'Zdalnie, Lisbon')
@@ -101,6 +101,9 @@ NEW_COLUMNS = {
     # version 4
     "page_text": "TEXT",                  # visible text of the offer page, saved once the user applied (offers expire)
     "page_text_at": "TEXT",
+    # version 5
+    "english": "TEXT",                    # required English: a / b / c (A1-A2, B1-B2, C1-C2), '' = not stated,
+                                          # NULL = the offer page has not been read yet
 }
 
 #: offers whose page text is kept – so it can be read before an interview even after the offer expires
@@ -191,6 +194,8 @@ def init() -> None:
             _migrate_v3(con)
         if version < 4:
             _migrate_v4(con)
+        if version < 5:
+            _migrate_v5(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -266,6 +271,13 @@ def _migrate_v4(con: sqlite3.Connection) -> None:
     Already applied offers get their text on the next liveness check (offers_to_check picks them up).
     """
     con.execute("CREATE INDEX IF NOT EXISTS ix_offers_status_text ON offers(status, page_text_at)")
+
+
+def _migrate_v5(con: sqlite3.Connection) -> None:
+    """Required English level: read from the saved offer texts; the rest comes with the next liveness check."""
+    rows = con.execute("SELECT uid, page_text FROM offers WHERE page_text_at IS NOT NULL").fetchall()
+    con.executemany("UPDATE offers SET english=? WHERE uid=?",
+                    [(english.detect(r["page_text"]), r["uid"]) for r in rows])
 
 
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
@@ -394,6 +406,40 @@ def update_many(uids: list[str], **fields) -> int:
     return n
 
 
+#: longest note added to many offers at once (characters)
+MAX_NOTE_APPEND = 500
+
+
+def is_empty_line(line: str) -> bool:
+    return line == ""
+
+
+def is_empty_selection(uids: list[str]) -> bool:
+    return len(uids) == 0
+
+
+def append_note(uids: list[str], text: str) -> int:
+    """Adds `text` as a new line at the end of every offer's note – nothing already written is lost.
+
+    Offers whose note already contains the text (case-insensitive) are skipped, so clicking twice does not
+    repeat it. Returns the number of changed offers.
+    """
+    line = (text or "").strip()[:MAX_NOTE_APPEND]
+    if is_empty_line(line) or is_empty_selection(uids):
+        return 0
+    n = 0
+    with _lock, connect() as con:
+        for i in range(0, len(uids), 500):
+            chunk = uids[i:i + 500]
+            cur = con.execute(
+                "UPDATE offers SET note=CASE WHEN TRIM(COALESCE(note,''))='' THEN ? "
+                "ELSE RTRIM(note) || char(10) || ? END "
+                f"WHERE uid IN ({','.join('?' * len(chunk))}) AND INSTR(LOWER(COALESCE(note,'')), LOWER(?))=0",
+                (line, line, *chunk, line))
+            n += cur.rowcount
+    return n
+
+
 # ----------------------------------------------------------------- liveness
 _KEEP_TEXT_SQL = f"status IN ({','.join(repr(s) for s in KEEP_TEXT_STATUSES)})"
 
@@ -465,21 +511,37 @@ def save_travel(uid: str, origin: str, km: float | None, minutes: float | None, 
 
 
 def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None,
-               content_flags: list[str] | None = None, company_url: str = "") -> None:
-    """Liveness check result. content_flags=None -> content not read (the previous value stays)."""
+               content_flags: list[str] | None = None, company_url: str = "", english: str | None = None) -> None:
+    """Liveness check result. content_flags / english = None -> content not read (the previous value stays)."""
     with _lock, connect() as con:
         con.execute("UPDATE offers SET alive=?, alive_note=?, alive_checked=?, "
                     "req_years=COALESCE(?, req_years), page_skills=COALESCE(NULLIF(?, ''), page_skills), "
-                    "content_flags=COALESCE(?, content_flags), "
+                    "content_flags=COALESCE(?, content_flags), english=COALESCE(?, english), "
                     "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END WHERE uid=?",
                     (state, note, now(), req_years, ", ".join(page_skills or []),
-                     None if content_flags is None else ", ".join(content_flags), company_url or "", uid))
+                     None if content_flags is None else ", ".join(content_flags), english,
+                     company_url or "", uid))
 
 
 # ----------------------------------------------------------------- reading
 #: "remote from Poland": remote work is possible and the location is not abroad-only
 REMOTE_PL = "(remote=1 AND COALESCE(abroad,0)=0)"
+#: the "Remote" tab: remote offers without rejected / hidden (applied ones are hidden by the hide_applied filter)
+REMOTE_TAB = f"status NOT IN ('rejected','hidden') AND {REMOTE_PL}"
+#: offers already applied to (also those with an interview)
+APPLIED_SQL = "status IN ('applied','interview')"
+#: note phrases that mark an offer as reviewed: the panel's "Reviewed" preset and the older Polish "Przejrzane"
+REVIEWED_NOTES = ("%reviewed%", "%przejrzan%")
+_REVIEWED_SQL = "(" + " OR ".join("note LIKE ?" for _ in REVIEWED_NOTES) + ")"
 LEVEL_RANK = {"junior": 1, "mid": 2, "senior": 3}
+
+
+def is_reviewed_wanted(reviewed: str) -> bool:
+    return reviewed == "1"
+
+
+def is_unreviewed_wanted(reviewed: str) -> bool:
+    return reviewed == "0"
 
 
 def query_offers(*, q: str = "", sources: list[str] | None = None, status: str = "active",
@@ -489,13 +551,14 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
                  voivodeships: list[str] | None = None, with_remote: bool = False,
                  max_level: int = 0, level_unknown: bool = True, hide_dead: bool = False,
                  hybrid: bool = False, no_abroad: bool = False, exp: str = "", group: list[str] | None = None,
-                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0,
+                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0, reviewed: str = "",
+                 hide_applied: bool = False,
                  limit: int = 300, offset: int = 0) -> tuple[list[dict], int]:
     where, args = ["dup_of IS NULL"], []
     if status == "active":
         where.append("status NOT IN ('rejected','hidden')")
     elif status == "remote":
-        where.append(f"status NOT IN ('rejected','hidden') AND {REMOTE_PL}")
+        where.append(REMOTE_TAB)
     elif status == "starred":
         where.append("starred=1")
     elif status == "fresh":
@@ -544,6 +607,14 @@ def query_offers(*, q: str = "", sources: list[str] | None = None, status: str =
     if followup_only:
         where.append("status='applied' AND COALESCE(followup_at, status_changed, first_seen) < ?")
         args.append(_ago(followup_days))
+    if hide_applied:
+        where.append(f"NOT {APPLIED_SQL}")
+    if is_reviewed_wanted(reviewed):     # the note says "Reviewed" / "Przejrzane"
+        where.append(_REVIEWED_SQL)
+        args += REVIEWED_NOTES
+    elif is_unreviewed_wanted(reviewed):
+        where.append(f"NOT COALESCE({_REVIEWED_SQL}, 0)")
+        args += REVIEWED_NOTES
     if salary_only:
         where.append("salary_min IS NOT NULL")
     if keyword:
@@ -633,8 +704,7 @@ def stats() -> dict:
         dead = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND alive='dead' "
                            "AND status NOT IN ('rejected','hidden')").fetchone()[0]
         variants = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NOT NULL").fetchone()[0]
-        remote = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
-                             f"AND {REMOTE_PL}").fetchone()[0]
+        remote = con.execute(f"SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND {REMOTE_TAB} AND NOT {APPLIED_SQL}").fetchone()[0]
         by_voi: dict[str, int] = {}
         for (v,) in con.execute("SELECT voivodeship FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden')"):
             for x in unpack(v):

@@ -37,11 +37,11 @@ class Pracuj(Source):
                 if offers:
                     return offers
             except Blocked as e:
-                self.log(f"{e} – przełączam na przeglądarkę")
+                self.log(f"{e} – switching to the browser")
             self._use_browser = True
         res = self.ctx.browser.render(url, scrolls=3)
         if res["blocked"]:
-            raise Blocked("pracuj.pl pokazał ekran weryfikacji – ustaw \"headless\": false w ustawieniach")
+            raise Blocked("pracuj.pl showed a verification screen – set \"headless\": false in Settings")
         offers = self.parse_html(res["html"])
         if not offers:
             for j in res["json"]:

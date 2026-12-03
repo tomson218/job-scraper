@@ -16,9 +16,9 @@ interface Props {
 }
 
 const WORK_MODES: [AcceptedWorkMode, string][] = [
-	['remote', 'Zdalnie'],
-	['hybrid', 'Hybrydowo'],
-	['office', 'Stacjonarnie'],
+	['remote', 'Remote'],
+	['hybrid', 'Hybrid'],
+	['office', 'On-site'],
 ];
 
 /** Deal-breakers – offers that clearly break one get a ⚠ badge in the list (never rejected automatically). */
@@ -31,24 +31,24 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 	});
 
 	return (
-		<Section title='Twarde wymagania' hint='oferty, które ich wyraźnie nie spełniają, dostaną znaczek ⚠ na liście'>
+		<Section title='Hard requirements' hint='offers that clearly break them get a ⚠ badge in the list'>
 			<p className='flex flex-wrap items-end gap-4'>
-				<Field label='Minimum na UoP' hint='zł brutto / miesiąc'>
-					<Input placeholder='np. 8000' {...amount('min_salary_uop')} />
+				<Field label='Minimum on employment contract (UoP)' hint='PLN gross / month'>
+					<Input placeholder='e.g. 8000' {...amount('min_salary_uop')} />
 				</Field>
-				<Field label='Minimum na B2B' hint='zł netto / miesiąc (faktura)'>
-					<Input placeholder='np. 12000' {...amount('min_salary_b2b')} />
+				<Field label='Minimum on B2B' hint='PLN net / month (invoice)'>
+					<Input placeholder='e.g. 12000' {...amount('min_salary_b2b')} />
 				</Field>
-				<Field label='Dojazd maks.' hint='km samochodem z domu'>
-					<Input placeholder='np. 60' {...amount('max_km')} />
+				<Field label='Max commute' hint='km by car from home'>
+					<Input placeholder='e.g. 60' {...amount('max_km')} />
 				</Field>
-				<Field label='Czas dojazdu maks.' hint='minut'>
-					<Input placeholder='np. 45' {...amount('max_minutes')} />
+				<Field label='Max commute time' hint='minutes'>
+					<Input placeholder='e.g. 45' {...amount('max_minutes')} />
 				</Field>
 			</p>
 			<fieldset className='grid gap-2'>
-				<legend className='text-sm font-semibold'>Akceptowane umowy</legend>
-				<small className='text-xs text-muted-foreground'>nic nie zaznaczone = każda umowa</small>
+				<legend className='text-sm font-semibold'>Accepted contracts</legend>
+				<small className='text-xs text-muted-foreground'>nothing selected = any contract</small>
 				<p className='flex flex-wrap gap-4'>
 					{contractOptions.map(([key, label]) => (
 						<CheckField
@@ -61,8 +61,8 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 				</p>
 			</fieldset>
 			<fieldset className='grid gap-2'>
-				<legend className='text-sm font-semibold'>Akceptowany tryb pracy</legend>
-				<small className='text-xs text-muted-foreground'>nic nie zaznaczone = każdy tryb</small>
+				<legend className='text-sm font-semibold'>Accepted work mode</legend>
+				<small className='text-xs text-muted-foreground'>nothing selected = any mode</small>
 				<p className='flex flex-wrap gap-4'>
 					{WORK_MODES.map(([key, label]) => (
 						<CheckField
@@ -74,7 +74,7 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 					))}
 				</p>
 			</fieldset>
-			<Field label='Technologie, których unikam' hint='jedna w linii lub po przecinku, np. PHP, WordPress'>
+			<Field label='Technologies I avoid' hint='one per line or comma-separated, e.g. PHP, WordPress'>
 				<Textarea
 					rows={2}
 					className='max-w-xl'

@@ -57,23 +57,23 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 			{
 				onSuccess: r => {
 					update(prev => [...prev, { ...p, file: r.file, skills: r.skills }]);
-					toast.success(`Dodano profil „${p.name}”`, {
-						description: `Rozpoznane umiejętności: ${r.skills.join(', ') || 'brak'}`,
+					toast.success(`Added profile "${p.name}"`, {
+						description: `Recognised skills: ${r.skills.join(', ') || 'none'}`,
 					});
 				},
-				onError: e => toast.error('Nie wgrano pliku: ' + e.message),
+				onError: e => toast.error('File not uploaded: ' + e.message),
 			},
 		);
 	};
 
 	const runExtract = () => {
 		const p = profiles.find(x => x.id === targetId) ?? profiles[0];
-		if (!p) return void toast.warning('Najpierw dodaj profil');
+		if (!p) return void toast.warning('Add a profile first');
 		extract.mutate(cvText, {
 			onSuccess: r => {
 				const { skills, added } = mergeSkills(p.skills, r.skills);
 				upd(p.id, { skills });
-				toast(added.length ? `Dopisano: ${added.join(', ')}` : 'Nie znalazłem nowych umiejętności');
+				toast(added.length ? `Added: ${added.join(', ')}` : 'No new skills found');
 			},
 			onError: e => toast.error(e.message),
 		});
@@ -81,18 +81,18 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 
 	return (
 		<>
-			<ul className='grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]' aria-label='Profile CV'>
+			<ul className='grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]' aria-label='CV profiles'>
 				{profiles.map((p, i) => (
 					<li key={p.id}>
 						<fieldset className='grid content-start gap-2.5 rounded-xl border bg-muted/30 p-3'>
 							<legend className='sr-only'>
-								Profil CV {i + 1}: {p.name}
+								CV profile {i + 1}: {p.name}
 							</legend>
 							<p className='flex items-center gap-2'>
 								<Input
 									value={p.name}
-									placeholder='Nazwa profilu, np. Data Engineer'
-									aria-label='Nazwa profilu'
+									placeholder='Profile name, e.g. Data Engineer'
+									aria-label='Profile name'
 									className='font-semibold'
 									onChange={e => upd(p.id, { name: e.target.value })}
 								/>
@@ -101,8 +101,8 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 									variant='ghost'
 									size='icon-sm'
 									className='text-destructive'
-									aria-label={`Usuń profil ${p.name}`}
-									title='Usuń profil (jego plik CV zostanie usunięty po zapisaniu ustawień)'
+									aria-label={`Delete profile ${p.name}`}
+									title='Delete the profile (its CV file is removed when you save)'
 									onClick={() => update(prev => prev.filter(x => x.id !== p.id))}>
 									<Trash2 />
 								</Button>
@@ -120,20 +120,20 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 								onDeleted={() => upd(p.id, { file: null })}
 							/>
 							<ListArea
-								label='Stanowiska (jedno w linii – dopasowanie po tytule)'
+								label='Job titles (one per line – matched against the offer title)'
 								rows={3}
 								value={p.roles}
 								onChange={roles => upd(p.id, { roles })}
 							/>
 							<ListArea
-								label='Umiejętności / technologie (jedna w linii lub po przecinku)'
+								label='Skills / technologies (one per line or comma-separated)'
 								rows={4}
 								value={p.skills}
 								onChange={skills => upd(p.id, { skills })}
 							/>
 							<p className='flex gap-3'>
 								<label className='grid gap-1 text-xs text-muted-foreground'>
-									Lata doświadczenia
+									Years of experience
 									<Input
 										type='number'
 										min={0}
@@ -145,11 +145,11 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 									/>
 								</label>
 								<span className='grid flex-1 gap-1 text-xs text-muted-foreground'>
-									Twój poziom
+									Your level
 									<Select
 										value={p.level}
 										onValueChange={v => upd(p.id, { level: v as CvProfile['level'] })}>
-										<SelectTrigger className='w-full' aria-label='Twój poziom'>
+										<SelectTrigger className='w-full' aria-label='Your level'>
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
@@ -167,14 +167,14 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 				))}
 			</ul>
 
-			<menu className='flex flex-wrap items-start gap-2' aria-label='Dodawanie profili CV'>
+			<menu className='flex flex-wrap items-start gap-2' aria-label='Adding CV profiles'>
 				<li>
 					<Button type='button' variant='outline' size='sm' disabled={full} onClick={add}>
-						<Plus /> Dodaj profil
+						<Plus /> Add profile
 					</Button>
 				</li>
 				<li>
-					<FilePickButton label='Dodaj CV z pliku' busy={uploadNew.isPending} onPick={addFromFile} />
+					<FilePickButton label='Add a CV from a file' busy={uploadNew.isPending} onPick={addFromFile} />
 				</li>
 				<li className='self-center text-xs text-muted-foreground'>
 					{profiles.length}/{MAX_CV_PROFILES}
@@ -184,8 +184,8 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 			<Collapsible>
 				<CollapsibleTrigger asChild>
 					<Button type='button' variant='link' className='group px-0'>
-						<ChevronRight className='transition-transform group-data-[state=open]:rotate-90' /> Wyciągnij
-						umiejętności z wklejonej treści CV
+						<ChevronRight className='transition-transform group-data-[state=open]:rotate-90' /> Extract
+						skills from pasted CV text
 					</Button>
 				</CollapsibleTrigger>
 				<CollapsibleContent className='grid gap-2 pt-1'>
@@ -194,21 +194,21 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 						className='field-sizing-fixed'
 						value={cvText}
 						onChange={e => setCvText(e.target.value)}
-						aria-label='Treść CV'
-						placeholder='Wklej tutaj tekst swojego CV (zostaje u Ciebie na komputerze)…'
+						aria-label='CV text'
+						placeholder='Paste the text of your CV here (it stays on your computer)…'
 					/>
 					<p className='flex flex-wrap gap-2'>
 						<Select
 							value={(profiles.find(x => x.id === targetId) ?? profiles[0])?.id ?? ''}
 							onValueChange={setTargetId}
 							disabled={!profiles.length}>
-							<SelectTrigger aria-label='Do którego profilu'>
-								<SelectValue placeholder='brak profili' />
+							<SelectTrigger aria-label='Which profile'>
+								<SelectValue placeholder='no profiles' />
 							</SelectTrigger>
 							<SelectContent>
 								{profiles.map((p, i) => (
 									<SelectItem key={p.id} value={p.id}>
-										do profilu: {p.name || `CV ${i + 1}`}
+										to profile: {p.name || `CV ${i + 1}`}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -218,7 +218,7 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 							variant='outline'
 							disabled={extract.isPending || !cvText.trim()}
 							onClick={runExtract}>
-							{extract.isPending && <Loader2 className='animate-spin' />} Dopisz znalezione umiejętności
+							{extract.isPending && <Loader2 className='animate-spin' />} Add the skills found
 						</Button>
 					</p>
 				</CollapsibleContent>

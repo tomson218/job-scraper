@@ -58,9 +58,9 @@ class Http:
     @staticmethod
     def _check(r: requests.Response):
         if r.status_code in (401, 403, 429) or (r.status_code == 503 and "challenge" in r.text[:3000].lower()):
-            raise Blocked(f"HTTP {r.status_code} z {r.url.split('?')[0]}")
+            raise Blocked(f"HTTP {r.status_code} from {r.url.split('?')[0]}")
         if "text/html" in r.headers.get("content-type", "") and looks_like_challenge(r.text):
-            raise Blocked(f"Ochrona antybotowa na {r.url.split('?')[0]}")
+            raise Blocked(f"Anti-bot protection on {r.url.split('?')[0]}")
         r.raise_for_status()
 
 

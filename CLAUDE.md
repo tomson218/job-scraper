@@ -1,8 +1,9 @@
 # job-scraper – project rules
 
 Scraper of job offers from Polish job boards + a browser panel (Flask/Python backend, React/TypeScript frontend).
-The panel UI (labels, messages for the user) is in Polish. Everything else is in **English**: identifiers,
-**code comments and docstrings**, test descriptions, scripts and the README.
+Everything is in **English**: the panel UI (labels, messages for the user), identifiers,
+**code comments and docstrings**, test descriptions, scripts and the README. Polish stays only in data that
+matches the Polish job boards (expired-offer phrases, cookie buttons, regexes, place names).
 Every change ends with passing tests. These rules apply to every session and every agent working in this repository.
 
 ## Project structure
@@ -149,6 +150,12 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
   {hasSamples && <span>{samplesText}</span>}
   ```
 
+### No nested expressions
+
+- Never nest expressions (a ternary inside a ternary, logic inside an argument of another call) – extract a named
+  helper function or variable. ESLint rejects nested ternaries (`no-nested-ternary`).
+- ESLint (`npm run lint`) also runs the recommended JavaScript and React Hooks rules.
+
 ### Imports
 
 - **No barrel files** (ESLint warns: `npm run lint`, rules `barrel-files/*`) – do not create `index.ts` files that only re-export. Import directly from the source file:
@@ -193,7 +200,7 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 - Type hints everywhere, `from __future__ import annotations`.
 - Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` + a `_migrate_vN` function,
   a migration test. User data (statuses, notes, stars) must never be lost.
-- Messages for the user in Polish; logs understandable without knowing the code.
+- Messages for the user in English; logs understandable without knowing the code.
 - The scraper never logs into the user's accounts and keeps pauses between requests.
 
 ## Before handing work over

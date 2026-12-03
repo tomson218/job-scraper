@@ -1,4 +1,4 @@
-import { act, waitFor } from '@testing-library/react';
+﻿import { act, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { metaKeys } from '@/features/meta/api/keys';
@@ -86,7 +86,7 @@ describe('usePatchOffer – changing a single offer (TanStack Query)', () => {
 	});
 
 	it('server error: the change is rolled back and mutation.error has the message', async () => {
-		server.use(http.patch(api('/offers/:uid'), () => HttpResponse.json({ error: 'dysk pełny' }, { status: 500 })));
+		server.use(http.patch(api('/offers/:uid'), () => HttpResponse.json({ error: 'disk full' }, { status: 500 })));
 		const { hook, uids } = await setup();
 
 		act(() => hook.current.patch.mutate({ uid: 'b', patch: { status: 'hidden' } }));
@@ -97,7 +97,7 @@ describe('usePatchOffer – changing a single offer (TanStack Query)', () => {
 			uids: uids(),
 			total: hook.current.list.data!.total,
 		};
-		const expected = { message: 'dysk pełny', uids: ['a', 'b', 'c'], total: 3 };
+		const expected = { message: 'disk full', uids: ['a', 'b', 'c'], total: 3 };
 
 		expect(result).toEqual(expected);
 	});

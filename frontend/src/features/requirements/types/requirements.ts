@@ -14,7 +14,7 @@ export interface Requirements {
 	contracts: string[];
 	/** empty = any */
 	work_modes: AcceptedWorkMode[];
-	/** driving distance / time from home (Ustawienia → Dojazd); null = no limit */
+	/** driving distance / time from home (Settings → Commute); null = no limit */
 	max_km: number | null;
 	max_minutes: Requirements['max_km'];
 	avoid_skills: string[];

@@ -7,28 +7,29 @@ import { offersPath } from '@/features/offers/filters/url';
 import type { Filters } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
 import { cn } from '@/shared/lib/utils';
+import { countOf } from '@/shared/common/countOf';
 
 const TABS: [Tab, ReactNode][] = [
-	['fresh', 'Nowe'],
-	['active', 'Do przejrzenia'],
+	['fresh', 'New'],
+	['active', 'To review'],
 	[
 		'remote',
 		<>
-			<House className='size-3.5' aria-hidden='true' /> Zdalne
+			<House className='size-3.5' aria-hidden='true' /> Remote
 		</>,
 	],
 	[
 		'starred',
 		<>
-			<Star className='size-3.5' aria-hidden='true' /> Ulubione
+			<Star className='size-3.5' aria-hidden='true' /> Starred
 		</>,
 	],
-	['interesting', 'Ciekawe'],
-	['applied', 'Aplikowałem'],
-	['interview', 'Rozmowa'],
-	['rejected', 'Odrzucone'],
-	['hidden', 'Ukryte'],
-	['all', 'Wszystkie'],
+	['interesting', 'Interesting'],
+	['applied', 'Applied'],
+	['interview', 'Interview'],
+	['rejected', 'Rejected'],
+	['hidden', 'Hidden'],
+	['all', 'All'],
 ];
 
 const isAppliedTab = (tab: Tab) => tab === 'applied';
@@ -39,7 +40,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 	const fresh = useFreshCount().data;
 	const bs = st?.by_status ?? {};
 	const followupCount = st?.followup ?? 0;
-	const followupTitle = `${followupCount} ofert czeka na follow-up`;
+	const followupTitle = `${countOf(followupCount, 'offer')} waiting for a follow-up`;
 	const hasFollowupBadge = (tab: Tab) => isAppliedTab(tab) && followupCount > 0;
 	const counts: Record<Tab, number | undefined> = {
 		fresh,
@@ -54,7 +55,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		all: st?.total,
 	};
 	return (
-		<nav aria-label='Sekcje ofert' className='border-b'>
+		<nav aria-label='Offer sections' className='border-b'>
 			<ul className='flex gap-1 overflow-x-auto'>
 				{TABS.map(([tab, label]) => (
 					<li key={tab} className='flex-none'>

@@ -64,11 +64,11 @@ def save(profile_id: str, filename: str, data: bytes) -> tuple[dict, str]:
     name = safe_name(filename)
     ext = Path(name).suffix.lower()
     if ext not in ALLOWED:
-        raise CvFileError(f"nieobsługiwany typ pliku {ext or '(brak)'} – dozwolone: PDF, DOCX, TXT")
+        raise CvFileError(f"unsupported file type {ext or '(none)'} – allowed: PDF, DOCX, TXT")
     if not data:
-        raise CvFileError("plik jest pusty")
+        raise CvFileError("the file is empty")
     if len(data) > MAX_BYTES:
-        raise CvFileError("plik jest większy niż 10 MB")
+        raise CvFileError("the file is larger than 10 MB")
     text = extract_text(ext, data)
     d = _profile_dir(profile_id)
     if d.exists():
@@ -108,14 +108,14 @@ def extract_text(ext: str, data: bytes) -> str:
     except CvFileError:
         raise
     except Exception as e:  # corrupted file etc.
-        raise CvFileError(f"nie udało się odczytać pliku ({type(e).__name__})") from e
+        raise CvFileError(f"could not read the file ({type(e).__name__})") from e
 
 
 def _pdf_text(data: bytes) -> str:
     from pypdf import PdfReader
     reader = PdfReader(io.BytesIO(data))
     if reader.is_encrypted:
-        raise CvFileError("PDF jest zabezpieczony hasłem")
+        raise CvFileError("the PDF is password-protected")
     return "\n".join((page.extract_text() or "") for page in reader.pages[:20]).strip()
 
 

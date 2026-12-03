@@ -64,13 +64,13 @@ class Runner:
         started = db.now()
         self.state.update(running=True, done=0, total=len(enabled), started=started, finished="", stats={},
                           alive={}, phase="scrape")
-        self.log(f"Start: {len(enabled)} portali, {len(cfg.get('keywords', []))} fraz")
+        self.log(f"Start: {len(enabled)} job boards, {len(cfg.get('keywords', []))} phrases")
         ctx = Context(cfg, self.log, self._stop.is_set)
         stats: dict = {}
         try:
             for cls in enabled:
                 if self._stop.is_set():
-                    self.log("Zatrzymano na żądanie")
+                    self.log("Stopped on request")
                     break
                 self.state["current"] = cls.name
                 stats[cls.key] = self._run_source(cls, ctx, cfg)
@@ -80,7 +80,7 @@ class Runner:
             ctx.close()
             db.save_run(started, stats)
             new_total = sum(s.get("new", 0) for s in stats.values())
-            self.log(f"Pobieranie zakończone. Nowych ofert: {new_total}")
+            self.log(f"Fetching finished. New offers: {new_total}")
         if check_alive is None:
             check_alive = (cfg.get("alive_check") or {}).get("after_scrape", True)
         if check_alive and not self._stop.is_set():
@@ -92,7 +92,7 @@ class Runner:
         if not self._stop.is_set():
             self._notify(config.load(), started)
         self.state.update(current="", finished=db.now(), phase="")
-        self.log("Koniec.")
+        self.log("Done.")
         return stats
 
     def start_travel(self, uids: list[str] | None = None) -> bool:
@@ -110,11 +110,11 @@ class Runner:
 
     def _travel(self, cfg: dict, uids: list[str] | None) -> dict:
         from . import travel
-        self.state.update(phase="travel", current="liczę odległość i czas dojazdu", done=0, total=0)
+        self.state.update(phase="travel", current="computing distance and driving time", done=0, total=0)
         try:
             res = travel.run(cfg, self.log, self._stop.is_set, uids)
         except Exception as e:
-            self.log(f"Dojazd: błąd – {e}")
+            self.log(f"Commute: error – {e}")
             res = {"error": str(e)}
         self.state["travel"] = res
         return res
@@ -134,11 +134,11 @@ class Runner:
         def progress(done, total):
             self.state.update(done=done, total=total)
 
-        self.state.update(phase="alive", current="sprawdzam, czy oferty są aktualne", done=0, total=0)
+        self.state.update(phase="alive", current="checking whether offers are still online", done=0, total=0)
         try:
             res = run_check(cfg, self.log, self._stop.is_set, uids, progress)
         except Exception as e:
-            self.log(f"Aktualność: błąd – {e}")
+            self.log(f"Online check: error – {e}")
             res = {"error": str(e)}
         self.state["alive"] = res
         return res
@@ -149,14 +149,14 @@ class Runner:
         try:
             res = rules.apply(cfg)
         except Exception as e:
-            self.log(f"Reguły: błąd – {e}")
+            self.log(f"Rules: error – {e}")
             return {"error": str(e)}
         names = rules.rule_names(cfg)
         if res["total"]:
             parts = ", ".join(f"{names.get(k, k)}: {n}" for k, n in res["by_rule"].items())
-            self.log(f"Reguły: zmieniono {res['total']} ofert ({parts})")
+            self.log(f"Rules: changed {res['total']} offers ({parts})")
         else:
-            self.log("Reguły: nic do zmiany")
+            self.log("Rules: nothing to change")
         self.state["rules"] = res
         return res
 
@@ -166,7 +166,7 @@ class Runner:
         try:
             res = notify.run(cfg, since, self.log)
         except Exception as e:
-            self.log(f"Powiadomienia: błąd – {e}")
+            self.log(f"Notifications: error – {e}")
             res = {"error": str(e)}
         self.state["notify"] = res
         return res
@@ -179,7 +179,7 @@ class Runner:
         except Exception as e:
             from .sources.base import short_error
             msg = short_error(e)
-            self.log(f"[{cls.name}] BŁĄD: {msg}")
+            self.log(f"[{cls.name}] ERROR: {msg}")
             if not str(e):
                 self.log(traceback.format_exc(limit=3))
             return {"found": 0, "new": 0, "error": msg, "secs": round(time.time() - t0)}
@@ -202,7 +202,7 @@ class Runner:
                 unique[o.uid] = o
                 kept.append(o)
         new = db.upsert(kept)
-        self.log(f"[{cls.name}] znaleziono {len(kept)}, nowych {new} ({time.time() - t0:.0f} s)")
+        self.log(f"[{cls.name}] found {len(kept)}, new {new} ({time.time() - t0:.0f} s)")
         return {"found": len(kept), "new": new, "error": "", "secs": round(time.time() - t0)}
 
 

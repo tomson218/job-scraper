@@ -26,7 +26,7 @@ export function SettingsPage() {
 	const meta = useMeta();
 	return (
 		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
-			<PageHeader title='Ustawienia' description='Zapisują się do data/config.json na Twoim komputerze.' />
+			<PageHeader title='Settings' description='Saved to data/config.json on your computer.' />
 			{cfg.data && meta.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
 				// (the "Zapisano" notification) would be lost; "Cofnij zmiany" goes back to the last saved data
@@ -54,8 +54,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 	const submit = () =>
 		save.mutate(toConfigUpdate(d), {
-			onSuccess: () => toast.success('Zapisano ustawienia'),
-			onError: e => toast.error('Nie zapisano: ' + e.message),
+			onSuccess: () => toast.success('Settings saved'),
+			onError: e => toast.error('Not saved: ' + e.message),
 		});
 
 	return (
@@ -66,13 +66,13 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 				submit();
 			}}>
 			<fieldset className='grid gap-5 md:grid-cols-2'>
-				<legend className='sr-only'>Wyszukiwanie</legend>
+				<legend className='sr-only'>Search</legend>
 				<Field
-					label='Frazy (jedna w linii)'
+					label='Phrases (one per line)'
 					hint={
 						<>
-							Warianty oddzielaj „|” – pierwszy idzie do wyszukiwarek portali, pozostałe służą do
-							dopasowania, np. <code>C#|.NET</code>
+							Separate variants with "|" – the first goes to the job board searches, the rest are used for
+							matching, e.g. <code>C#|.NET</code>
 						</>
 					}>
 					<Textarea
@@ -83,12 +83,12 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 						onChange={e => set({ keywords: e.target.value })}
 					/>
 				</Field>
-				<section className='grid content-start gap-4' aria-label='Filtrowanie i pobieranie'>
+				<section className='grid content-start gap-4' aria-label='Filtering and fetching'>
 					<Field
-						label='Pomijaj oferty, których tytuł zawiera (jedna w linii)'
+						label='Skip offers whose title contains (one per line)'
 						hint={
 							<>
-								np. <code>senior</code>, <code>lead</code>, <code>principal</code>
+								e.g. <code>senior</code>, <code>lead</code>, <code>principal</code>
 							</>
 						}>
 						<Textarea
@@ -100,7 +100,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 						/>
 					</Field>
 					<p className='flex flex-wrap gap-4'>
-						<Field label='Stron na frazę'>
+						<Field label='Pages per phrase'>
 							<Input
 								type='number'
 								min={1}
@@ -110,22 +110,22 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 								onChange={e => set({ pages: +e.target.value })}
 							/>
 						</Field>
-						<Field label='Lokalizacja (LinkedIn)' className='flex-1'>
+						<Field label='Location (LinkedIn)' className='flex-1'>
 							<Input value={d.location} onChange={e => set({ location: e.target.value })} />
 						</Field>
 					</p>
 					<SwitchRow
 						checked={d.visible}
 						onChange={visible => set({ visible })}
-						label='Pokazuj okno przeglądarki podczas pobierania (pomaga, gdy portal blokuje)'
+						label='Show the browser window while fetching (helps when a job board blocks)'
 					/>
 				</section>
 			</fieldset>
 
-			<Section title='Moje regiony' hint='skrót „moje regiony” w filtrze województw'>
+			<Section title='My regions' hint='the "my regions" shortcut in the region filter'>
 				<fieldset
 					className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-2'
-					aria-label='Moje województwa'>
+					aria-label='My regions'>
 					{meta.voivodeships.map(([k, label]) => (
 						<CheckField
 							key={k}
@@ -138,28 +138,27 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			</Section>
 
 			<Section
-				title='Reguły automatyczne'
-				hint='porządkują nowe oferty; pierwsza pasująca reguła wygrywa, czarne listy działają przed nimi'>
+				title='Automatic rules'
+				hint='they sort new offers; the first matching rule wins, blacklists run before them'>
 				<SwitchRow
 					checked={d.rulesAuto}
 					onChange={rulesAuto => set({ rulesAuto })}
-					label='Stosuj automatycznie po każdym pobraniu (po sprawdzeniu aktualności)'
+					label='Apply automatically after every fetch (after the "still online" check)'
 				/>
 				<p className='text-xs text-muted-foreground'>
-					Reguły ruszają tylko oferty o statusie „nowa”, bez gwiazdki i niezmienione wcześniej przez regułę –
-					Twoich ręcznych zmian nie nadpisują. Ostatnie zastosowanie cofniesz przyciskiem „Cofnij reguły” nad
-					listą ofert.
+					Rules only touch offers with the status "new", not starred and not changed by a rule before – they
+					never overwrite your own changes. Undo the last run with "Undo rules" above the offer list.
 				</p>
 				<RulesEditor rules={d.rules} onChange={rules => set({ rules })} meta={meta} previewBody={previewBody} />
 			</Section>
 
-			<Section title='Czarne listy' hint='pasujące nowe oferty trafiają do Ukrytych'>
-				<fieldset className='grid gap-4 md:grid-cols-3' aria-label='Czarne listy'>
+			<Section title='Blacklists' hint='matching new offers go to Hidden'>
+				<fieldset className='grid gap-4 md:grid-cols-3' aria-label='Blacklists'>
 					<Field
-						label='Stanowisko zawiera (jedno w linii)'
+						label='Job title contains (one per line)'
 						hint={
 							<>
-								np. <code>magazynier</code>, <code>praca na produkcji</code>
+								e.g. <code>magazynier</code>, <code>praca na produkcji</code>
 							</>
 						}>
 						<Textarea
@@ -170,7 +169,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 							onChange={e => set({ blTitles: e.target.value })}
 						/>
 					</Field>
-					<Field label='Firma zawiera (jedna w linii)'>
+					<Field label='Company contains (one per line)'>
 						<Textarea
 							rows={5}
 							spellCheck={false}
@@ -180,8 +179,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 						/>
 					</Field>
 					<Field
-						label='Frazy wykluczające w treści oferty'
-						hint='sprawdzane przy „Sprawdź aktualność” (i w tytule / tagach)'>
+						label='Excluding phrases in the offer text'
+						hint='checked during "Check if still online" (and in the title / tags)'>
 						<Textarea
 							rows={5}
 							spellCheck={false}
@@ -193,13 +192,13 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 				</fieldset>
 			</Section>
 
-			<Section title='Grupy stanowisk' hint='zakładki „Stanowiska” nad listą ofert'>
+			<Section title='Job title groups' hint='the "Job titles" tabs above the offer list'>
 				<Field
-					label='Jedna grupa w linii: Nazwa: wzorzec | wzorzec'
+					label='One group per line: Name: pattern | pattern'
 					hint={
 						<>
-							wzorzec pasuje do początku słowa w tytule, bez wielkości liter i polskich znaków –{' '}
-							<code>magazyn</code> łapie „Magazynier”
+							a pattern matches the start of a word in the title, ignoring case and Polish characters –{' '}
+							<code>magazyn</code> catches "Magazynier"
 						</>
 					}>
 					<Textarea
@@ -216,8 +215,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 			<NotifySection draft={d} onChange={set} />
 
-			<Section title='Follow-up po aplikowaniu'>
-				<Field label='Przypomnij po (dniach bez odpowiedzi)'>
+			<Section title='Follow-up after applying'>
+				<Field label='Remind after (days without a reply)'>
 					<Input
 						type='number'
 						min={1}
@@ -229,14 +228,14 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 				</Field>
 			</Section>
 
-			<Section title='Aktualność ofert'>
+			<Section title='Offer liveness'>
 				<p className='flex flex-wrap items-end gap-6'>
 					<SwitchRow
 						checked={d.aliveAfter}
 						onChange={aliveAfter => set({ aliveAfter })}
-						label='Sprawdzaj automatycznie po każdym pobraniu'
+						label='Check automatically after every fetch'
 					/>
-					<Field label='Sprawdzaj ponownie po (godz.)'>
+					<Field label='Check again after (hours)'>
 						<Input
 							type='number'
 							min={1}
@@ -249,10 +248,10 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 				</p>
 			</Section>
 
-			<Section title='Portale'>
+			<Section title='Job boards'>
 				<fieldset
 					className='grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-2.5'
-					aria-label='Włączone portale'>
+					aria-label='Enabled job boards'>
 					{Object.entries(d.sources).map(([key, s]) => (
 						<SwitchRow
 							key={key}
@@ -267,7 +266,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 					.map(([key, s]) => (
 						<fieldset key={key} className='grid gap-1.5'>
 							<legend className='mb-1.5 text-sm font-semibold'>{s.name}</legend>
-							<Field label='Adresy list ofert' hint='jeden adres w linii, {kw} = fraza'>
+							<Field label='Offer list addresses' hint='one address per line, {kw} = phrase'>
 								<Textarea
 									rows={2}
 									spellCheck={false}
@@ -276,7 +275,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 									onChange={e => setSource(key, { list_urls: e.target.value.split('\n') })}
 								/>
 							</Field>
-							<Field label='Wzorzec linku oferty'>
+							<Field label='Offer link pattern'>
 								<Input
 									className='font-mono text-xs'
 									value={s.link_pattern ?? ''}
@@ -287,9 +286,9 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 					))}
 			</Section>
 
-			<Section title='Ostatnie pobrania'>
-				<ol className='grid max-h-48 gap-1 overflow-auto text-sm' aria-label='Ostatnie pobrania'>
-					{!meta.runs.length && <li className='text-muted-foreground'>Jeszcze nic nie pobierano.</li>}
+			<Section title='Recent fetches'>
+				<ol className='grid max-h-48 gap-1 overflow-auto text-sm' aria-label='Recent fetches'>
+					{!meta.runs.length && <li className='text-muted-foreground'>Nothing has been fetched yet.</li>}
 					{meta.runs.map(r => (
 						<li key={r.finished}>
 							<time dateTime={r.finished} className='font-semibold'>
@@ -300,7 +299,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 								<span key={k}>
 									{i > 0 && ' · '}
 									<span className={x.error ? 'text-destructive' : ''} title={x.error ?? ''}>
-										{sourceNames[k] ?? k}: {x.error ? 'błąd' : `${x.found} (+${x.new})`}
+										{sourceNames[k] ?? k}: {x.error ? 'error' : `${x.found} (+${x.new})`}
 									</span>
 								</span>
 							))}
@@ -311,10 +310,10 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
 				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>
-					<RotateCcw /> Cofnij zmiany
+					<RotateCcw /> Undo changes
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Zapisz
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
 				</Button>
 			</footer>
 		</form>

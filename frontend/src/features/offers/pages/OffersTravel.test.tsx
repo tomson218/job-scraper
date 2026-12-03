@@ -24,7 +24,7 @@ describe('driving distance', () => {
 		await waitForOffers();
 
 		const result = within(offerItem('Alfa')).getByText('80 km · 1 h 2 min').closest('[title]');
-		const expected = 'Dojazd samochodem z Jędrzejów do: Grzegórzki, Kraków';
+		const expected = 'Drive from Jędrzejów to: Grzegórzki, Kraków';
 
 		expect(result).toHaveAttribute('title', expected);
 	});
@@ -53,7 +53,7 @@ describe('driving distance', () => {
 
 	it('settings: "compute now" starts the travel job', async () => {
 		const { user } = renderRoute('/settings');
-		await user.click(await screen.findByRole('button', { name: /Policz dojazd teraz/ }));
+		await user.click(await screen.findByRole('button', { name: /Compute commute now/ }));
 
 		await waitFor(() => expect(db.job.phase).toBe('travel'));
 		const result = db.job.running;

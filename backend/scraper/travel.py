@@ -226,16 +226,16 @@ def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], 
     try:
         home = home_point(cfg, geocoder)
     except requests.RequestException as e:
-        log(f"Dojazd: brak połączenia z OpenStreetMap ({type(e).__name__}) – spróbuję następnym razem")
+        log(f"Commute: no connection to OpenStreetMap ({type(e).__name__}) – will try next time")
         return {**stats, "errors": 1}
     if home is None:
-        log(f"Dojazd: nie znalazłem miejsca startu „{(cfg.get('home') or {}).get('name')}” – popraw je w Ustawieniach")
+        log(f"Commute: starting place \"{(cfg.get('home') or {}).get('name')}\" not found – fix it in Settings")
         return {**stats, "errors": 1}
     offers = db.offers_for_travel(home.key, int(tc.get("max_per_run", 500)), uids)
     if not offers:
-        log("Dojazd: wszystko policzone")
+        log("Commute: everything computed")
         return stats
-    log(f"Dojazd: liczę dla {len(offers)} ofert…")
+    log(f"Commute: computing for {len(offers)} offers…")
     extra = cfg.get("extra_cities") or {}
     try:
         located: dict[str, list[tuple[Place, Point]]] = {}
@@ -245,7 +245,7 @@ def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], 
             located[o["uid"]] = [(p, pt) for p in places(o["location"], extra) if (pt := geocoder.place(p))]
         found = routes(session, home, [pt for pts in located.values() for _, pt in pts])
     except requests.RequestException as e:
-        log(f"Dojazd: przerwano – {type(e).__name__} (resztę policzę następnym razem)")
+        log(f"Commute: interrupted – {type(e).__name__} (the rest next time)")
         stats["errors"] += 1
         found = {}
         located = {uid: pts for uid, pts in located.items() if all(pt.key in found for _, pt in pts)}
@@ -255,5 +255,5 @@ def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], 
         db.save_travel(uid, home.key, km, minutes, label)
         stats["checked"] += 1
         stats["with_route"] += int(best is not None)
-    log(f"Dojazd: policzono {stats['checked']} ofert ({stats['with_route']} z trasą)")
+    log(f"Commute: computed {stats['checked']} offers ({stats['with_route']} with a route)")
     return stats

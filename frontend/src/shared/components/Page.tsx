@@ -28,10 +28,10 @@ export function PageState({ error }: { error?: Error | null }) {
 	return (
 		<p className='flex items-center gap-2 py-10 text-muted-foreground' role={error ? 'alert' : 'status'}>
 			{error ? (
-				`Nie udało się wczytać danych: ${error.message}`
+				`Could not load data: ${error.message}`
 			) : (
 				<>
-					<Loader2 className='size-4 animate-spin' /> ładowanie…
+					<Loader2 className='size-4 animate-spin' /> loading…
 				</>
 			)}
 		</p>

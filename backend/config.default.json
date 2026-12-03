@@ -224,7 +224,7 @@
     },
     {
       "id": "fav_near",
-      "name": "Zdalne / świętokrzyskie / małopolskie, do 2 lat doświadczenia → ulubione",
+      "name": "Remote / świętokrzyskie / małopolskie, up to 2 years of experience → favourites",
       "enabled": true,
       "when": {
         "remote": true,

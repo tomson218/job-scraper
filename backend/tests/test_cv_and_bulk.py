@@ -107,9 +107,9 @@ def test_new_upload_replaces_old_file(client, profiles):
 
 
 @pytest.mark.parametrize("pid, name, data, msg", [
-    ("data", "cv.exe", b"MZ", "nieobsługiwany typ"),
-    ("data", "cv.txt", b"", "pusty"),
-    ("data", "cv.pdf", b"to nie jest pdf", "nie udało się odczytać"),
+    ("data", "cv.exe", b"MZ", "unsupported file type"),
+    ("data", "cv.txt", b"", "the file is empty"),
+    ("data", "cv.pdf", b"to nie jest pdf", "could not read the file"),
     ("zly id!", "cv.txt", b"Python", "identyfikator"),
 ])
 def test_upload_validation(client, profiles, pid, name, data, msg):
@@ -233,7 +233,7 @@ def test_export_has_cv_columns(client, profiles, seed):
     ws = load_workbook(io.BytesIO(r.data)).active
     header = [c.value for c in ws[1]]
     row = dict(zip(header, [c.value for c in ws[2]]))
-    result = (row["Najlepsze CV"].startswith("Data ("), row["Wysłane CV"])
+    result = (row["Best CV"].startswith("Data ("), row["CV sent"])
     expected = (True, "Data")
     assert result == expected
 

@@ -11,4 +11,8 @@ export type BulkAction =
 	| { type: 'star' }
 	| { type: 'unstar' }
 	| { type: 'alive' }
+	/** open the selected offers in new browser tabs */
+	| { type: 'open' }
+	/** add a line to the notes of the selected offers */
+	| { type: 'note' }
 	| { type: 'clear' };

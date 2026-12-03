@@ -2,7 +2,7 @@
 // The rest of the app imports constants from here, never from import.meta.env directly.
 
 function required(name: keyof ImportMetaEnv, value: string | undefined): string {
-	if (!value?.trim()) throw new Error(`Brak zmiennej ${name} – uzupełnij frontend/.env`);
+	if (!value?.trim()) throw new Error(`Missing variable ${name} – fill in frontend/.env`);
 	return value.trim();
 }
 

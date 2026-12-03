@@ -1,7 +1,7 @@
 // List filters and page in the URL: /offers/:tab?q=python&sources=justjoin,pracuj&page=2
 // The URL holds only non-default values – the address is short, and a reload / link keeps the view.
 import { DEFAULT_FILTERS } from '@/features/offers/filters/model';
-import type { ExpFilter, Filters, MaxLevel, Paging, Sort } from '@/features/offers/types/filters';
+import type { ExpFilter, Filters, MaxLevel, Paging, ReviewedFilter, Sort } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
 
 export const TABS: readonly Tab[] = [
@@ -17,6 +17,8 @@ export const TABS: readonly Tab[] = [
 	'all',
 ];
 const EXPS: readonly ExpFilter[] = ['', '1', '2', '3', '5', 'unknown'];
+const REVIEWED: readonly ReviewedFilter[] = ['', '1', '0'];
+const isReviewedFilter = (v: string | null): v is ReviewedFilter => REVIEWED.includes(v as ReviewedFilter);
 export const PAGE_SIZES = [50, 100, 150, 300] as const;
 export const DEFAULT_PAGING: Paging = { page: 1, size: 150 };
 const SORTS: readonly Sort[] = ['newest', 'seen', 'fit', 'salary', 'company', 'distance'];
@@ -34,6 +36,7 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 	const d = DEFAULT_FILTERS;
 	const maxLevel = int(sp.get('max_level'), d.maxLevel);
 	const sort = sp.get('sort') as Sort | null;
+	const reviewed = sp.get('reviewed');
 	return {
 		status: tab,
 		q: sp.get('q') ?? d.q,
@@ -55,6 +58,8 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 		group: sp.get('group') ?? d.group,
 		followup: sp.get('followup') === '1',
 		maxKm: Math.max(0, int(sp.get('max_km'), d.maxKm)),
+		hideApplied: sp.get('hide_applied') !== '0',
+		reviewed: isReviewedFilter(reviewed) ? reviewed : d.reviewed,
 		salary: sp.get('salary') === '1',
 		days: Math.max(0, int(sp.get('days'), d.days)),
 		sort: sort && SORTS.includes(sort) ? sort : d.sort,
@@ -94,7 +99,9 @@ export function searchFromFilters(f: Filters, paging: Paging = DEFAULT_PAGING): 
 	set('exp', f.exp, !f.exp);
 	set('group', f.group, !f.group);
 	set('followup', 1, !f.followup);
+	set('hide_applied', 0, f.hideApplied === d.hideApplied);
 	set('max_km', f.maxKm, !f.maxKm);
+	set('reviewed', f.reviewed, !f.reviewed);
 	set('salary', 1, !f.salary);
 	set('days', f.days, !f.days);
 	set('sort', f.sort, f.sort === d.sort);

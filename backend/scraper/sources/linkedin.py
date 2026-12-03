@@ -25,7 +25,7 @@ class LinkedIn(Source):
             try:
                 html = self.ctx.http.get(API, params=params).text
             except Blocked as e:
-                raise FatalSourceError(f"LinkedIn ogranicza zapytania ({e}) – spróbuj później") from e
+                raise FatalSourceError(f"LinkedIn is rate-limiting ({e}) – try later") from e
             got = self.parse(html)
             if not got:
                 break

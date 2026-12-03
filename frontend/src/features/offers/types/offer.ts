@@ -1,4 +1,5 @@
 // A job offer returned by GET /api/offers.
+import type { EnglishLevel } from '@/features/offers/types/english';
 import type { CvMatch, Fit } from '@/features/offers/types/fit';
 import type { OfferStatus } from '@/features/offers/types/status';
 
@@ -57,7 +58,9 @@ export interface Offer {
 	abroad?: number | null;
 	/** required years of experience from the offer page (null = not given / not checked) */
 	req_years?: number | null;
-	/** the offer / applying on the employer's site */
+	/** required English from the offer page (null = page not read yet) */
+	english?: EnglishLevel | null;
+	/** the offer / applying on the employer’s site */
 	company_url?: string | null;
 	/** excluding phrases found in the offer text */
 	content_flags?: string[];
@@ -65,7 +68,7 @@ export interface Offer {
 	rule_applied?: string | null;
 	rule_name?: string | null;
 	status_changed?: string | null;
-	/** driving from home (Ustawienia → Dojazd) to the nearest workplace of the offer */
+	/** driving from home (Settings → Commute) to the nearest workplace of the offer */
 	travel_km?: number | null;
 	travel_min?: number | null;
 	/** where the drive was computed to, e.g. "Grzegórzki, Kraków" */

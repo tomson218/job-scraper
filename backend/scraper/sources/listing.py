@@ -29,10 +29,10 @@ class ListingSource(Source):
                                               click_more=["Pokaż więcej", "Załaduj więcej", "Więcej ofert",
                                                           "Load more", "Show more"])
                 if res["blocked"]:
-                    self.log(f"{url}: ekran weryfikacji – spróbuj \"headless\": false")
+                    self.log(f"{url}: verification screen – try \"headless\": false")
                     continue
                 got = offers_from_links(res["links"], self.key, pattern)
-                self.log(f"{url}: {len(got)} ofert na liście")
+                self.log(f"{url}: {len(got)} offers on the list")
                 for o in got:
                     found.setdefault(o.url, o)
         out = []
@@ -40,7 +40,7 @@ class ListingSource(Source):
             o.keywords = match_keywords(f"{o.title} {' '.join(o.tags)}", self.keywords)
             if o.keywords:
                 out.append(o.finalize())
-        self.log(f"{len(out)} pasuje do Twoich fraz")
+        self.log(f"{len(out)} match your phrases")
         return out
 
 

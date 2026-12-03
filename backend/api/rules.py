@@ -6,12 +6,16 @@ from scraper import config, rules
 bp = Blueprint("rules", __name__)
 
 
+def is_overridden(key: str, body: dict) -> bool:
+    return key in body
+
+
 def _cfg_with_overrides() -> dict:
     """Saved config + (optionally) unsaved rules from the form – so the preview works before saving."""
     cfg = dict(config.load())
     body = request.get_json(silent=True) or {}
     for key in ("rules", "blacklist", "title_groups", "my_voivodeships"):
-        if key in body:
+        if is_overridden(key, body):
             cfg[key] = body[key]
     return cfg
 

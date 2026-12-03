@@ -13,6 +13,16 @@ interface Props {
 	update: FiltersUpdate;
 }
 
+const isNothingPicked = (names: string[]) => names.length === 0;
+const isShortList = (names: string[]) => names.length <= 2;
+
+/** "all", "A, B" or "3 selected" – the text on the button. */
+function describeRegions(names: string[]): string {
+	if (isNothingPicked(names)) return 'all';
+	if (isShortList(names)) return names.join(', ');
+	return `${names.length} selected`;
+}
+
 /** Voivodeship filter: a popover with the list, a "my regions" shortcut. */
 export function VoivodeshipPicker({ filters: f, update }: Props) {
 	const { data: meta } = useMeta();
@@ -20,34 +30,33 @@ export function VoivodeshipPicker({ filters: f, update }: Props) {
 	const byVoi = meta?.stats.by_voivodeship ?? {};
 	const mine = meta?.my_voivodeships ?? [];
 	const sel = f.voi.map(v => names[v] ?? v);
+	const selectionText = describeRegions(sel);
 
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
 				<Button variant='outline' size='sm' className={cn('bg-card', sel.length && 'border-primary bg-accent')}>
-					<span className='font-semibold'>Województwo</span>
-					<span className='text-muted-foreground'>
-						{!sel.length ? 'wszystkie' : sel.length <= 2 ? sel.join(', ') : `${sel.length} wybrane`}
-					</span>
+					<span className='font-semibold'>Region</span>
+					<span className='text-muted-foreground'>{selectionText}</span>
 					<ChevronDown className='text-muted-foreground' />
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent align='start' className='w-[440px] max-w-[calc(100vw-2rem)]'>
-				<menu className='mb-2 flex gap-3' aria-label='Szybki wybór'>
+				<menu className='mb-2 flex gap-3' aria-label='Quick pick'>
 					<li>
 						<Button variant='link' size='sm' className='h-auto p-0' onClick={() => update({ voi: mine })}>
-							moje regiony
+							my regions
 						</Button>
 					</li>
 					<li>
 						<Button variant='link' size='sm' className='h-auto p-0' onClick={() => update({ voi: [] })}>
-							wyczyść
+							clear
 						</Button>
 					</li>
 				</menu>
 				<fieldset
 					className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-1.5'
-					aria-label='Województwa'>
+					aria-label='Regions'>
 					{meta?.voivodeships.map(([k, label]) => (
 						<CheckField
 							key={k}

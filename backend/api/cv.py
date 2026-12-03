@@ -2,6 +2,7 @@
 from flask import Blueprint, jsonify, request, send_file
 
 from scraper import cv_files, fit
+from scraper.common.predicates import is_none, is_present
 
 bp = Blueprint("cv", __name__)
 
@@ -19,8 +20,8 @@ def upload_file(profile_id):
     The profile does not have to be saved in the settings yet (e.g. "Dodaj CV z pliku").
     """
     f = request.files.get("file")
-    if f is None:
-        return jsonify({"error": "brak pliku (pole 'file')"}), 400
+    if is_none(f):
+        return jsonify({"error": "no file (field 'file')"}), 400
     try:
         info, text = cv_files.save(profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
     except cv_files.CvFileError as e:
@@ -32,8 +33,8 @@ def upload_file(profile_id):
 @bp.get("/cv/<profile_id>/file")
 def download_file(profile_id):
     path = cv_files.get(profile_id)
-    if not path:
-        return jsonify({"error": "ten profil nie ma wgranego pliku CV"}), 404
+    if not is_present(path):
+        return jsonify({"error": "this profile has no uploaded CV file"}), 404
     return send_file(path, as_attachment=True, download_name=path.name)
 
 

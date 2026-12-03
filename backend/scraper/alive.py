@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from . import db, skills
+from . import db, english, skills
 from .models import canonical_url
 from .net import BASE_HEADERS, looks_like_challenge
 
@@ -59,30 +59,31 @@ HOST_DELAY = {"www.linkedin.com": (4.0, 7.0), "pl.linkedin.com": (4.0, 7.0), "li
 def check_one(session: requests.Session, source: str, url: str, extra_markers: list[str] | None = None,
               phrases: list[str] | None = None) -> dict:
     """Returns {'state': ok|dead|unknown, 'note': str, 'req_years': float|None, 'skills': [...],
-    'flags': [excluding phrases from the content], 'company_url': link to apply at the employer or ''}"""
+    'flags': [excluding phrases from the content], 'company_url': link to apply at the employer or '',
+    'english': required English level a / b / c or '' (scraper/english.py)}"""
     try:
         r = session.get(url, timeout=20, allow_redirects=True)
     except requests.exceptions.Timeout:
-        return {"state": "unknown", "note": "przekroczony czas odpowiedzi"}
+        return {"state": "unknown", "note": "no answer in time"}
     except requests.exceptions.RequestException as e:
-        return {"state": "unknown", "note": f"brak połączenia ({type(e).__name__})"}
+        return {"state": "unknown", "note": f"no connection ({type(e).__name__})"}
 
     code = r.status_code
     if code in (404, 410):
-        return {"state": "dead", "note": f"HTTP {code} – oferta usunięta z portalu"}
+        return {"state": "dead", "note": f"HTTP {code} – offer removed from the job board"}
     if code in (401, 403, 429) or code >= 500:
-        return {"state": "unknown", "note": f"HTTP {code} – portal nie wpuścił, spróbuję później"}
+        return {"state": "unknown", "note": f"HTTP {code} – the job board refused, will try later"}
     if code >= 400:
         return {"state": "unknown", "note": f"HTTP {code}"}
 
     final = r.url or url
     if r.history and _redirected_away(source, url, final):
-        return {"state": "dead", "note": f"przekierowanie na {urlparse(final).path or '/'} – oferta zdjęta"}
+        return {"state": "dead", "note": f"redirect to {urlparse(final).path or '/'} – offer taken down"}
 
     ctype = r.headers.get("content-type", "")
     text = r.text[:600_000] if ("html" in ctype or "json" in ctype or not ctype) else ""
     if text and looks_like_challenge(text):
-        return {"state": "unknown", "note": "ekran weryfikacji antybotowej"}
+        return {"state": "unknown", "note": "anti-bot verification screen"}
     # We search texts only in the VISIBLE content (no scripts) – Next.js apps carry translations
     # like "Oferta wygasła" on every page. JSON markers ("expired":true) – in the raw source.
     visible = _plain_text(text, keep_json=False).lower()
@@ -90,13 +91,13 @@ def check_one(session: requests.Session, source: str, url: str, extra_markers: l
     for m in [*EXPIRED_MARKERS, *(x.lower() for x in extra_markers or [])]:
         hit = (m in raw) if m.startswith('"') else (m and m in visible)
         if hit:
-            return {"state": "dead", "note": f"strona mówi: „{m.strip(chr(34))}”"}
+            return {"state": "dead", "note": f"the page says: \"{m.strip(chr(34))}\""}
 
     plain = _plain_text(text, keep_json=True)
     return {"state": "ok", "note": "", "text": readable_text(text), "req_years": skills.required_years(plain),
             "skills": skills.extract(plain)[:40],
             "flags": [p for p in phrases or [] if db.text_has(plain, p)],
-            "company_url": find_employer_url(text, final)}
+            "company_url": find_employer_url(text, final), "english": english.detect(plain)}
 
 
 #: text of the link / button leading to applying on the employer's site
@@ -207,7 +208,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
     offers = db.offers_to_check(float(ac.get("hours", 24)), int(ac.get("max_per_run", 400)), uids)
     stats = {"checked": 0, "ok": 0, "dead": 0, "unknown": 0}
     if not offers:
-        log("Aktualność: nie ma nic do sprawdzenia (wszystko sprawdzone niedawno)")
+        log("Online check: nothing to check (everything was checked recently)")
         return stats
     by_host: dict[str, list[dict]] = defaultdict(list)
     for o in offers:
@@ -217,7 +218,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
     phrases = ((cfg.get("blacklist") or {}).get("phrases")) or []
     total = len(offers)
     lock = threading.Lock()
-    log(f"Aktualność: sprawdzam {total} ofert na {len(by_host)} serwisach…")
+    log(f"Online check: checking {total} offers on {len(by_host)} sites…")
     if progress:
         progress(0, total)
 
@@ -233,7 +234,8 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
                 time.sleep(random.uniform(lo, hi))
             res = check_one(s, o["source"], o["url"], markers, phrases)
             db.save_alive(o["uid"], res["state"], res.get("note", ""), res.get("req_years"), res.get("skills"),
-                          res.get("flags") if res["state"] == "ok" else None, res.get("company_url", ""))
+                          res.get("flags") if res["state"] == "ok" else None, res.get("company_url", ""),
+                          res.get("english"))
             if is_ok(res) and is_text_kept(o) and not has_saved_text(o):
                 db.save_page_text(o["uid"], res.get("text", ""))
             with lock:
@@ -245,7 +247,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
                 log(f"  ✕ {o['title'][:60]} – {res['note']}")
             blocked_in_row = blocked_in_row + 1 if res["state"] == "unknown" and "HTTP 4" in res.get("note", "") else 0
             if blocked_in_row >= 5:
-                log(f"  {host}: 5× z rzędu blokada – resztę sprawdzę następnym razem")
+                log(f"  {host}: blocked 5 times in a row – the rest will be checked next time")
                 return
 
     with ThreadPoolExecutor(max_workers=min(8, len(by_host))) as ex:
@@ -253,7 +255,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
             try:
                 f.result()
             except Exception as e:   # an error in one site does not stop the rest
-                log(f"  błąd sprawdzania: {e}")
-    log(f"Aktualność: sprawdzono {stats['checked']}, nieaktualnych {stats['dead']}, "
-        f"nie dało się sprawdzić {stats['unknown']}")
+                log(f"  check error: {e}")
+    log(f"Online check: checked {stats['checked']}, expired {stats['dead']}, "
+        f"could not check {stats['unknown']}")
     return stats

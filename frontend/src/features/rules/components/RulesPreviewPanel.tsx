@@ -6,12 +6,13 @@ import { cn } from '@/shared/lib/utils';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { usePreviewRules } from '@/features/rules/api/rules';
 import type { RulePreviewItem, RulesPreview, RulesPreviewBody } from '@/features/rules/types/rules';
+import { countOf } from '@/shared/common/countOf';
 
 const sampleText = (s: RulePreviewItem['samples'][number]) => (s.company ? `${s.title} (${s.company})` : s.title);
 const hasMore = (r: RulePreviewItem) => r.count > r.samples.length;
 const samplesText = (r: RulePreviewItem) => r.samples.map(sampleText).join(' · ') + (hasMore(r) ? ' …' : '');
 
-/** "Podgląd: co zrobią reguły?" – computed on the unsaved form, changes nothing in the offers. */
+/** "Preview: what will the rules do?" – computed on the unsaved form, changes nothing in the offers. */
 export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 	const preview = usePreviewRules();
 	const alive = useStartAlive();
@@ -25,37 +26,38 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 		alive.mutate(uncheckedUids, {
 			onSuccess: r =>
 				r.started
-					? toast(`Sprawdzam ${checkedNow} ofert – potem kliknij „Podgląd” jeszcze raz`)
-					: toast.warning('Trwa już inne zadanie – spróbuj za chwilę'),
+					? toast(`Checking ${countOf(checkedNow, 'offer')} – then click "Preview" again`)
+					: toast.warning('Another task is running – try again in a moment'),
 		});
 
 	return (
-		<section className='grid gap-2 rounded-xl border border-dashed p-3.5' aria-label='Podgląd reguł'>
+		<section className='grid gap-2 rounded-xl border border-dashed p-3.5' aria-label='Rules preview'>
 			<p className='flex flex-wrap items-center gap-2'>
 				<Button type='button' variant='secondary' size='sm' onClick={run} disabled={preview.isPending}>
-					{preview.isPending ? <Loader2 className='animate-spin' /> : <Eye />} Podgląd: co zrobią reguły?
+					{preview.isPending ? <Loader2 className='animate-spin' /> : <Eye />} Preview: what will the rules
+					do?
 				</Button>
 				<small className='text-xs text-muted-foreground'>
-					liczy na niezapisanym formularzu – nic nie zmienia w ofertach
+					computed from the unsaved form – nothing changes in the offers
 				</small>
 			</p>
 			{data && (
 				<>
 					<p className='text-sm'>
-						Reguły przejrzą <b>{data.candidates}</b> ofert (nowe, bez gwiazdki, nieruszane przez reguły) i
-						zmienią <b>{data.total}</b>.
+						The rules will look at <b>{data.candidates}</b> offers (new, not starred, not touched by rules)
+						and change <b>{data.total}</b>.
 					</p>
 					{hasUnchecked && (
 						<p className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
-							{uncheckedUids.length} z nich nie ma jeszcze sprawdzonej treści (lata doświadczenia, frazy
-							wykluczające).
+							{uncheckedUids.length} of them have no checked page content yet (years of experience,
+							excluding phrases).
 							<Button
 								type='button'
 								variant='outline'
 								size='sm'
 								onClick={checkFirst}
 								disabled={alive.isPending}>
-								<ScanSearch /> Sprawdź je najpierw
+								<ScanSearch /> Check them first
 							</Button>
 						</p>
 					)}

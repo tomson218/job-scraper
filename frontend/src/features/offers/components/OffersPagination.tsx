@@ -33,17 +33,17 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 
 	return (
 		<footer className='mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
-			<output className='text-muted-foreground'>{total ? `${from}–${to} z ${total}` : '0 ofert'}</output>
+			<output className='text-muted-foreground'>{total ? `${from}–${to} of ${total}` : '0 offers'}</output>
 			{pages > 1 && (
-				<Pagination className='mx-0 w-auto' aria-label='Strony ofert'>
+				<Pagination className='mx-0 w-auto' aria-label='Offer pages'>
 					<PaginationContent>
 						<PaginationItem>
 							<Link
 								to={href(Math.max(1, paging.page - 1))}
 								className={edge(paging.page <= 1)}
 								aria-disabled={paging.page <= 1}
-								aria-label='Poprzednia strona'>
-								<ChevronLeft /> <span className='hidden sm:inline'>Poprzednia</span>
+								aria-label='Previous page'>
+								<ChevronLeft /> <span className='hidden sm:inline'>Previous</span>
 							</Link>
 						</PaginationItem>
 						{pageNumbers(paging.page, pages).map((p, i) => (
@@ -53,7 +53,7 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 								) : (
 									<Link
 										to={href(p)}
-										aria-label={`Strona ${p}`}
+										aria-label={`Page ${p}`}
 										aria-current={p === paging.page ? 'page' : undefined}
 										className={buttonVariants({
 											variant: p === paging.page ? 'outline' : 'ghost',
@@ -69,17 +69,17 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 								to={href(Math.min(pages, paging.page + 1))}
 								className={edge(paging.page >= pages)}
 								aria-disabled={paging.page >= pages}
-								aria-label='Następna strona'>
-								<span className='hidden sm:inline'>Następna</span> <ChevronRight />
+								aria-label='Next page'>
+								<span className='hidden sm:inline'>Next</span> <ChevronRight />
 							</Link>
 						</PaginationItem>
 					</PaginationContent>
 				</Pagination>
 			)}
 			<label className='flex items-center gap-2 text-muted-foreground'>
-				Na stronie
+				Per page
 				<Select value={String(paging.size)} onValueChange={v => onSizeChange(Number(v))}>
-					<SelectTrigger size='sm' aria-label='Ofert na stronie' className='bg-card'>
+					<SelectTrigger size='sm' aria-label='Offers per page' className='bg-card'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

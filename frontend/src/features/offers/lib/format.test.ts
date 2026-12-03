@@ -3,7 +3,7 @@ import { makeOffer } from '@/test/fixtures';
 import { isContractTag, salaryLabel } from '@/features/offers/lib/format';
 
 // toLocaleString("pl-PL") uses a non-breaking space as the thousands separator
-const nb = (s: string) => s.replace(/ | /g, ' ');
+const nb = (s: string) => s.replace(/\u00a0|\u202f/g, ' ');
 
 describe('salaryLabel', () => {
 	it('monthly salary range', () => {
@@ -17,17 +17,17 @@ describe('salaryLabel', () => {
 		);
 
 		const result = { main: nb(l.main), orig: l.orig };
-		const expected = { main: '10 000–14 000 PLN/mies.', orig: '' };
+		const expected = { main: '10,000–14,000 PLN/month', orig: '' };
 
 		expect(result).toEqual(expected);
 	});
 
-	it('a single amount when min = max (pl-PL does not group 4-digit numbers)', () => {
+	it('a single amount when min = max (thousands separated with a comma)', () => {
 		const result = [
 			nb(salaryLabel(makeOffer({ salary_month_min: 8000, salary_month_max: 8000 })).main),
 			nb(salaryLabel(makeOffer({ salary_month_min: 12000, salary_month_max: 12000 })).main),
 		];
-		const expected = ['8000 PLN/mies.', '12 000 PLN/mies.'];
+		const expected = ['8,000 PLN/month', '12,000 PLN/month'];
 
 		expect(result).toEqual(expected);
 	});
@@ -44,7 +44,7 @@ describe('salaryLabel', () => {
 		);
 
 		const result = { main: nb(l.main), orig: l.orig };
-		const expected = { main: ' ≈16 800–25 200 PLN/mies.', orig: '100–150 PLN/h' };
+		const expected = { main: ' ≈16,800–25,200 PLN/month', orig: '100–150 PLN/h' };
 
 		expect(result).toEqual(expected);
 	});

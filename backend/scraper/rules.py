@@ -1,4 +1,4 @@
-"""Rules for automatically tidying offers (Ustawienia → Reguły) and blacklists.
+"""Rules for automatically tidying offers (Settings → Automatic rules) and blacklists.
 
 Rules only act on offers you have not touched yet: status "new", not starred
 and not previously changed by a rule. The first matching rule wins (blacklists are checked first).
@@ -12,7 +12,7 @@ A rule in config.json:
 
 Location conditions (remote / voi / my_voi) are joined with OR – one is enough; the other conditions with AND.
 max_years: when the offer states required years – they must be ≤ max_years; when it does not – the offer matches
-unless it is a senior position (the offer then gets the "? doświadczenie" badge).
+unless it is a senior position (the offer then gets the "? experience" badge).
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ from .models import unpack
 
 ACTION_STATUSES = ("interesting", "rejected", "hidden")
 BLACKLIST_RULES = {
-    "bl_title": "Czarna lista: stanowisko",
-    "bl_company": "Czarna lista: firma",
-    "bl_phrase": "Frazy wykluczające w treści",
+    "bl_title": "Blacklist: job title",
+    "bl_company": "Blacklist: company",
+    "bl_phrase": "Excluding phrases in the text",
 }
 _LIST_KEYS = ("voi", "contract_only", "contract_any", "levels", "title_any", "company_any", "sources")
 

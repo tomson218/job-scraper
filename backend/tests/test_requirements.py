@@ -45,10 +45,10 @@ def test_no_requirements_means_no_issues():
 
 @pytest.mark.parametrize("o,expected", [
     (offer(contract=",uop,", salary_month_max=7000, salary_currency="PLN"),
-     ["wynagrodzenie do 7 000 zł – poniżej Twojego minimum 8 000 zł"]),
+     ["salary up to 7,000 PLN – below your minimum 8,000 PLN"]),
     (offer(contract=",uop,", salary_month_max=9000, salary_currency="PLN"), []),
     (offer(contract=",b2b,", salary_month_max=12000, salary_currency="PLN"),
-     ["wynagrodzenie do 12 000 zł – poniżej Twojego minimum 15 000 zł"]),
+     ["salary up to 12,000 PLN – below your minimum 15,000 PLN"]),
     # unknown contract -> the lower minimum is enough
     (offer(salary_month_max=9000, salary_currency="PLN"), []),
     # no salary / another currency -> unknown, not a mismatch
@@ -61,7 +61,7 @@ def test_salary_is_checked_against_the_minimum_for_the_offer_contract(o, expecte
 
 
 @pytest.mark.parametrize("contract,expected", [
-    (",b2b,", ["umowa: B2B – nie akceptujesz"]),
+    (",b2b,", ["contract: B2B – not accepted"]),
     (",uop,b2b,", []),
     ("", []),
 ])
@@ -71,7 +71,7 @@ def test_contract_must_include_an_accepted_one(contract, expected):
 
 
 @pytest.mark.parametrize("o,expected", [
-    (offer(work_mode="office"), ["tryb pracy: stacjonarnie – nie akceptujesz"]),
+    (offer(work_mode="office"), ["work mode: on-site – not accepted"]),
     (offer(work_mode="hybrid"), []),
     (offer(remote=1, work_mode="remote"), []),
     (offer(work_mode=""), []),
@@ -98,7 +98,7 @@ def test_avoided_technologies_are_found_in_tags_and_offer_page():
 
     result = requirements.check(o, req(avoid_skills=["wordpress", "php", "Java"]))
 
-    expected = ["technologie, których unikasz: wordpress, php"]
+    expected = ["technologies you avoid: wordpress, php"]
     assert result == expected
 
 
@@ -107,8 +107,8 @@ def test_markdown_lists_hard_requirements_preferences_and_notes():
     r = req(min_salary_uop=9000, contracts=["uop", "zlecenie"], work_modes=["remote"], max_km=50,
             want_skills=["Python", "SQL"], notes="Bez pracy w nocy.")
 
-    wanted = ["# My job requirements", "- **Minimum salary – UoP (gross / month):** 9 000 zł",
-              "- **Accepted contracts:** UoP, Zlecenie", "- **Accepted work modes:** zdalnie",
+    wanted = ["# My job requirements", "- **Minimum salary – UoP (gross / month):** 9,000 PLN",
+              "- **Accepted contracts:** UoP, Mandate", "- **Accepted work modes:** remote",
               "- **Maximum commute by car:** 50 km", "- **Technologies I want to work with:** Python, SQL",
               "## Notes (in the user's own words)", "Bez pracy w nocy."]
 
@@ -135,7 +135,7 @@ def test_saving_requirements_writes_the_markdown_file_and_keeps_other_settings(c
         "status": saved.status_code,
         "saved": {k: saved.get_json()["requirements"][k] for k in ("min_salary_b2b", "contracts")},
         "keywords_kept": config.load()["keywords"] == before,
-        "file_has_salary": "15 000 zł" in (isolated_storage / "requirements.md").read_text(encoding="utf-8"),
+        "file_has_salary": "15,000 PLN" in (isolated_storage / "requirements.md").read_text(encoding="utf-8"),
     }
     expected = {"status": 200, "saved": {"min_salary_b2b": 15000, "contracts": ["b2b"]},
                 "keywords_kept": True, "file_has_salary": True}
@@ -174,5 +174,5 @@ def test_offers_carry_requirement_issues(client, seed):
     offers = client.get("/api/offers?status=all").get_json()["offers"]
 
     result = {o["url"]: o["req_issues"] for o in offers}
-    expected = {"https://p/1": ["umowa: B2B – nie akceptujesz"], "https://p/2": []}
+    expected = {"https://p/1": ["contract: B2B – not accepted"], "https://p/2": []}
     assert result == expected

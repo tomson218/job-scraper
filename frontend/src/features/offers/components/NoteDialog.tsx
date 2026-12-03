@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -26,8 +26,13 @@ export function NoteDialog({
 	onClose: () => void;
 }) {
 	const patch = usePatchOffer(filters, paging);
-	const [text, setText] = useState<NonNullable<Offer['note']>>('');
-	useEffect(() => setText(offer?.note ?? ''), [offer]);
+	const [text, setText] = useState<NonNullable<Offer['note']>>(offer?.note ?? '');
+	// another offer in the dialog -> its note (state adjusted during render, not in an effect)
+	const [shown, setShown] = useState<Offer | null>(offer);
+	if (offer !== shown) {
+		setShown(offer);
+		setText(offer?.note ?? '');
+	}
 
 	const save = () => {
 		if (!offer) return;
@@ -35,10 +40,10 @@ export function NoteDialog({
 			{ uid: offer.uid, patch: { note: text.trim() } },
 			{
 				onSuccess: () => {
-					toast.success('Notatka zapisana');
+					toast.success('Note saved');
 					onClose();
 				},
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onError: e => toast.error('Not saved: ' + e.message),
 			},
 		);
 	};
@@ -53,7 +58,7 @@ export function NoteDialog({
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Notatka</DialogTitle>
+						<DialogTitle>Note</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{offer?.title}</DialogDescription>
 					</DialogHeader>
 					<Textarea
@@ -62,14 +67,14 @@ export function NoteDialog({
 						autoFocus
 						value={text}
 						onChange={e => setText(e.target.value)}
-						placeholder='np. wysłane CV 05.11, rozmowa w piątek, kontakt: …'
+						placeholder='e.g. CV sent 05.11, interview on Friday, contact: …'
 					/>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Anuluj
+							Cancel
 						</Button>
 						<Button type='submit' disabled={patch.isPending}>
-							Zapisz
+							Save
 						</Button>
 					</DialogFooter>
 				</form>

@@ -11,7 +11,7 @@ import type { OfferText } from '@/features/offers/types/offerText';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
 import { idleJob, makeConfig, makeMeta, makeOffer, makeSkillGaps } from '@/test/fixtures';
 
-/** Ścieżka API zgodna z VITE_API_BASE_URL z .env (jsdom: http://localhost:3000). */
+/** API path matching VITE_API_BASE_URL from .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
 
 /** Backend mock state – tests can prepare it before rendering (e.g. 320 offers). */
@@ -70,30 +70,32 @@ const SKILLS = ['Python', 'SQL', 'Power BI', 'Docker', 'React', 'TypeScript'];
 /** Skill recognition in text (like scraper/skills.py, only a small dictionary). */
 export const extractSkills = (text: string) => SKILLS.filter(s => text.toLowerCase().includes(s.toLowerCase()));
 
+/** Whether the offer belongs to the tab (like the status filter in the backend). */
+function matchesTab(o: Offer, tab: string): boolean {
+	if (tab === 'all') return true;
+	if (tab === 'active') return !isClosed(o);
+	if (tab === 'fresh') return o.status === 'new' && (!db.lastSeenAt || o.first_seen > db.lastSeenAt);
+	if (tab === 'starred') return !!o.starred;
+	if (tab === 'remote') return isRemoteFromPoland(o) && !isClosed(o);
+	return o.status === tab;
+}
+
 function matching(sp: URLSearchParams): Offer[] {
 	const status = sp.get('status') ?? 'active';
 	const q = (sp.get('q') ?? '').toLowerCase();
 	const sources = (sp.get('sources') ?? '').split(',').filter(Boolean);
 	return db.offers.filter(
 		o =>
-			(status === 'all'
-				? true
-				: status === 'active'
-					? !['rejected', 'hidden'].includes(o.status)
-					: status === 'fresh'
-						? o.status === 'new' && (!db.lastSeenAt || o.first_seen > db.lastSeenAt)
-						: status === 'starred'
-							? !!o.starred
-							: status === 'remote'
-								? isRemoteFromPoland(o) && !isClosed(o)
-								: o.status === status) &&
+			matchesTab(o, status) &&
 			(!q || `${o.title} ${o.company}`.toLowerCase().includes(q)) &&
 			(!sources.length || sources.includes(o.source)) &&
 			(sp.get('remote') !== '1' || !!o.remote) &&
 			(sp.get('salary') !== '1' || !!o.salary_month_min) &&
 			matchesGroup(o, sp.get('group')) &&
 			isWithinKm(o, Number(sp.get('max_km') ?? 0)) &&
-			(sp.get('followup') !== '1' || o.followup_due != null),
+			(sp.get('followup') !== '1' || o.followup_due != null) &&
+			(sp.get('hide_applied') !== '1' || !isAppliedTo(o)) &&
+			matchesReviewed(o, sp.get('reviewed')),
 	);
 }
 
@@ -103,6 +105,16 @@ const byDistance = (a: Offer, b: Offer) => (a.travel_km ?? Infinity) - (b.travel
 const sorted = (rows: Offer[], sort: string | null) => (sort === 'distance' ? rows.toSorted(byDistance) : rows);
 
 const isClosed = (o: Offer) => ['rejected', 'hidden'].includes(o.status);
+/** hide_applied=1 leaves out offers already applied to (like APPLIED_SQL in the backend). */
+const isAppliedTo = (o: Offer) => ['applied', 'interview'].includes(o.status);
+/** Like REVIEWED_NOTES in the backend: the English preset or the older Polish one. */
+const isReviewed = (o: Offer) => /reviewed|przejrzan/i.test(o.note ?? '');
+/** reviewed=1: the note says "Reviewed" (or "Przejrzane"), reviewed=0: it does not, otherwise any. */
+function matchesReviewed(o: Offer, reviewed: string | null): boolean {
+	if (reviewed === '1') return isReviewed(o);
+	if (reviewed === '0') return !isReviewed(o);
+	return true;
+}
 const isRemoteFromPoland = (o: Offer) => !!o.remote && !o.abroad;
 /** Position group from the config: the title contains any of the patterns (like pnorm in the backend, without Polish diacritics). */
 function matchesGroup(o: Offer, group: string | null): boolean {
@@ -128,6 +140,23 @@ async function multipartFile(request: Request): Promise<{ name: string; size: nu
 	// part headers end with an empty line; the content lasts until the next "--granica" separator
 	const m = raw.match(/name="file"; filename="([^"]*)"\r?\n(?:[^\r\n]+\r?\n)*\r?\n([\s\S]*?)\r?\n--/);
 	return m ? { name: m[1], size: new TextEncoder().encode(m[2]).length, text: m[2] } : null;
+}
+
+/** Like db.append_note: a new line at the end of the note, offers that already have the text are skipped. */
+function appendNote(uids: Offer['uid'][], text: string) {
+	const line = text.trim();
+	if (!line) return HttpResponse.json({ error: 'give the note text' }, { status: 400 });
+	const hasLine = (o: Offer) => (o.note ?? '').toLowerCase().includes(line.toLowerCase());
+	const hit = db.offers.filter(o => uids.includes(o.uid) && !hasLine(o));
+	hit.forEach(o =>
+		Object.assign(o, {
+			note: o.note
+				? `${o.note}
+${line}`
+				: line,
+		}),
+	);
+	return HttpResponse.json({ updated: hit.length });
 }
 
 function startJob(job: JobStatus) {
@@ -160,8 +189,9 @@ export const handlers = [
 	}),
 	http.post(api('/offers/bulk'), async ({ request }) => {
 		const body = (await request.json()) as BulkUpdate;
+		if (body.note_append !== undefined) return appendNote(body.uids, body.note_append);
 		if (body.status === undefined && body.starred === undefined)
-			return HttpResponse.json({ error: 'podaj status albo starred' }, { status: 400 });
+			return HttpResponse.json({ error: 'give status, starred or note_append' }, { status: 400 });
 		const hit = db.offers.filter(o => body.uids.includes(o.uid));
 		hit.forEach(o =>
 			Object.assign(
@@ -174,11 +204,11 @@ export const handlers = [
 	}),
 	http.post(api('/offers/:uid/followup'), async ({ params, request }) => {
 		const o = db.offers.find(x => x.uid === params.uid);
-		if (!o) return HttpResponse.json({ error: 'nie ma takiej oferty' }, { status: 404 });
+		if (!o) return HttpResponse.json({ error: 'no such offer' }, { status: 404 });
 		const { action } = (await request.json()) as { action: FollowupAction };
 		const next: Record<FollowupAction, Partial<Offer>> = {
-			reminded: { followup_due: null, note: `${o.note ?? ''}\nwysłano przypomnienie`.trim() },
-			declined: { status: 'rejected', followup_due: null, note: `${o.note ?? ''}\nodmowa`.trim() },
+			reminded: { followup_due: null, note: `${o.note ?? ''}\nreminder sent`.trim() },
+			declined: { status: 'rejected', followup_due: null, note: `${o.note ?? ''}\ndeclined`.trim() },
 			interview: { status: 'interview', followup_due: null },
 		};
 		Object.assign(o, next[action]);
@@ -222,7 +252,7 @@ export const handlers = [
 		const saved = db.offerTexts[String(params.uid)];
 		return saved
 			? HttpResponse.json(saved)
-			: HttpResponse.json({ error: 'treść tej oferty nie została jeszcze zapisana' }, { status: 404 });
+			: HttpResponse.json({ error: 'the text of this offer has not been saved yet' }, { status: 404 });
 	}),
 
 	http.get(api('/config'), () => HttpResponse.json(configWithFiles())),
@@ -244,7 +274,7 @@ export const handlers = [
 	http.post(api('/notify/test'), () =>
 		db.config.notify.smtp_host
 			? HttpResponse.json({ sent: true, to: db.config.notify.to })
-			: HttpResponse.json({ error: 'uzupełnij serwer SMTP i adres odbiorcy' }, { status: 400 }),
+			: HttpResponse.json({ error: 'fill in the SMTP server and the recipient address' }, { status: 400 }),
 	),
 
 	http.post(api('/cv/extract'), async ({ request }) => {
@@ -253,9 +283,9 @@ export const handlers = [
 	}),
 	http.post(api('/cv/:id/file'), async ({ params, request }) => {
 		const file = await multipartFile(request);
-		if (!file) return HttpResponse.json({ error: "brak pliku (pole 'file')" }, { status: 400 });
+		if (!file) return HttpResponse.json({ error: "no file (field 'file')" }, { status: 400 });
 		if (!/\.(pdf|docx|txt|md)$/i.test(file.name))
-			return HttpResponse.json({ error: 'nieobsługiwany typ pliku' }, { status: 400 });
+			return HttpResponse.json({ error: 'unsupported file type' }, { status: 400 });
 		const info: CvFileInfo = { name: file.name, size: file.size, uploaded: '2026-11-11T12:00:00+00:00' };
 		db.cvFiles[String(params.id)] = info;
 		return HttpResponse.json({ file: info, skills: extractSkills(file.text), text_chars: file.text.length });

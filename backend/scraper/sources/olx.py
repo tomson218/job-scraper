@@ -41,7 +41,7 @@ class Olx(Source):
             try:
                 return self._api(term)
             except Blocked as e:
-                self.log(f"API zablokowane ({e}) – dalsze frazy przez przeglądarkę")
+                self.log(f"API blocked ({e}) – further phrases through the browser")
                 self._use_browser = True
         return self._browser(term)
 
@@ -59,7 +59,7 @@ class Olx(Source):
             except requests.HTTPError as e:
                 code = e.response.status_code if e.response is not None else 0
                 if code == 400 and page == 0 and not self._simple_params:
-                    self.log("API odrzuciło parametry sortowania – ponawiam w prostszej formie")
+                    self.log("the API rejected the sort parameters – retrying in a simpler form")
                     self._simple_params = True
                     return self._api(term)
                 if code in (400, 404) and page > 0:
@@ -80,7 +80,7 @@ class Olx(Source):
         slug = re.sub(r"\s+", "-", term.strip().lower())
         res = self.ctx.browser.render(f"https://www.olx.pl/praca/q-{quote(slug)}/", scrolls=3)
         if res["blocked"]:
-            raise Blocked("OLX pokazał ekran weryfikacji – włącz „Pokazuj okno przeglądarki” w ustawieniach")
+            raise Blocked("OLX showed a verification screen – turn on \"Show the browser window\" in Settings")
         rows = []
         state = prerendered_state(res["html"])
         if state:

@@ -110,7 +110,7 @@ def test_migration_v4_keeps_user_data(seed):
 
     row = db.get_offer(uid)
     result = (row["status"], row["note"], row["page_text"], db.get_meta("schema_version"))
-    expected = ("applied", "wysłane CV", None, 4)
+    expected = ("applied", "wysłane CV", None, db.SCHEMA_VERSION)
     assert result == expected
 
 

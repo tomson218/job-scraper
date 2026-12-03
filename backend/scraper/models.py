@@ -231,7 +231,7 @@ def match_keywords(text: str, keyword_entries: list[str]) -> list[str]:
 
 
 CONTRACT_ORDER = ["uop", "b2b", "zlecenie", "dzielo", "staz"]
-CONTRACT_LABELS = {"uop": "UoP", "b2b": "B2B", "zlecenie": "Zlecenie", "dzielo": "O dzieło", "staz": "Staż"}
+CONTRACT_LABELS = {"uop": "UoP", "b2b": "B2B", "zlecenie": "Mandate", "dzielo": "Specific-task", "staz": "Internship"}
 _CONTRACT_RX = [
     ("uop", re.compile(r"\buop\b|umow\w* o prac|permanent|contract of employment|employment contract", re.I)),
     ("b2b", re.compile(r"\bb2b\b|business[- ]to[- ]business", re.I)),

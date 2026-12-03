@@ -11,16 +11,16 @@ import type { Meta } from '@/features/meta/types/meta';
 import type { Rule, RuleAction, RuleWhen } from '@/features/settings/types/config';
 
 const ACTIONS: [key: string, label: string, action: RuleAction][] = [
-	['starred', '★ do Ulubionych', { starred: 1 }],
-	['interesting', 'do Ciekawych', { status: 'interesting' }],
-	['rejected', 'do Odrzuconych', { status: 'rejected' }],
-	['hidden', 'do Ukrytych', { status: 'hidden' }],
+	['starred', '★ to Starred', { starred: 1 }],
+	['interesting', 'to Interesting', { status: 'interesting' }],
+	['rejected', 'to Rejected', { status: 'rejected' }],
+	['hidden', 'to Hidden', { status: 'hidden' }],
 ];
 const LEVELS: [string, string][] = [
 	['junior', 'Junior'],
 	['mid', 'Mid'],
 	['senior', 'Senior'],
-	['unknown', 'bez poziomu'],
+	['unknown', 'no level'],
 ];
 const ANY_GROUP = 'none';
 
@@ -68,16 +68,16 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 				<Switch
 					checked={r.enabled}
 					onCheckedChange={enabled => onChange({ ...r, enabled })}
-					aria-label='Reguła włączona'
+					aria-label='Rule enabled'
 				/>
 				<Input
 					className='h-8 min-w-60 flex-1'
 					value={r.name}
-					aria-label='Nazwa reguły'
+					aria-label='Rule name'
 					onChange={e => onChange({ ...r, name: e.target.value })}
 				/>
 				<Select value={actionKey(r.action)} onValueChange={v => onChange({ ...r, action: actionByKey(v) })}>
-					<SelectTrigger size='sm' aria-label='Co zrobić' className='w-44'>
+					<SelectTrigger size='sm' aria-label='Action' className='w-44'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
@@ -94,7 +94,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					size='icon-sm'
 					disabled={isFirst}
 					onClick={() => onMove(-1)}
-					aria-label='W górę'>
+					aria-label='Move up'>
 					<ArrowUp />
 				</Button>
 				<Button
@@ -103,7 +103,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					size='icon-sm'
 					disabled={isLast}
 					onClick={() => onMove(1)}
-					aria-label='W dół'>
+					aria-label='Move down'>
 					<ArrowDown />
 				</Button>
 				<Button
@@ -111,17 +111,17 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					variant='ghost'
 					size='icon-sm'
 					onClick={onRemove}
-					aria-label='Usuń regułę'
+					aria-label='Delete rule'
 					className='text-destructive'>
 					<Trash2 />
 				</Button>
 			</header>
 
-			<Row label='Gdzie' hint='wystarczy jedno'>
-				<CheckField label='zdalne z Polski' checked={!!w.remote} onChange={remote => setWhen({ remote })} />
-				<CheckField label='moje regiony' checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
+			<Row label='Where' hint='any one is enough'>
+				<CheckField label='remote from Poland' checked={!!w.remote} onChange={remote => setWhen({ remote })} />
+				<CheckField label='my regions' checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
 				<label className='flex items-center gap-2 text-sm'>
-					dojazd do
+					commute up to
 					<Input
 						type='number'
 						min={1}
@@ -129,7 +129,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						className='h-8 w-20'
 						placeholder='—'
 						value={kmValue}
-						aria-label='Maksymalny dojazd z domu (km)'
+						aria-label='Maximum commute from home (km)'
 						onChange={e => setWhen({ max_km: kmFromInput(e.target.value) })}
 					/>
 					km
@@ -141,30 +141,31 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 				))}
 			</Row>
 
-			<Row label='Doświadczenie'>
+			<Row label='Experience'>
 				<label className='flex items-center gap-2 text-sm'>
-					najwyżej
+					at most
 					<Input
 						type='number'
 						min={0}
 						max={20}
 						className='h-8 w-20'
-						placeholder='dowolne'
+						placeholder='any'
 						value={yearsValue}
-						aria-label='Maksymalnie lat doświadczenia'
+						aria-label='Maximum years of experience'
 						onChange={e => setWhen({ max_years: yearsFromInput(e.target.value) })}
 					/>
-					lat
+					years
 				</label>
 				{showYearsHint && (
 					<small className='text-xs text-muted-foreground'>
-						gdy oferta nie podaje lat – pasuje, jeśli nie jest „senior” (plakietka „? doświadczenie”)
+						when the offer does not state the years – it matches unless it is "senior" ("? experience"
+						badge)
 					</small>
 				)}
 			</Row>
 
-			<Row label='Umowa'>
-				<span className='text-sm text-muted-foreground'>tylko:</span>
+			<Row label='Contract'>
+				<span className='text-sm text-muted-foreground'>only:</span>
 				{meta.contracts.map(([k, label]) => (
 					<Chip
 						key={k}
@@ -173,7 +174,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						{label}
 					</Chip>
 				))}
-				<span className='ml-2 text-sm text-muted-foreground'>zawiera:</span>
+				<span className='ml-2 text-sm text-muted-foreground'>contains:</span>
 				{meta.contracts.map(([k, label]) => (
 					<Chip
 						key={k}
@@ -184,47 +185,47 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 				))}
 			</Row>
 
-			<Row label='Poziom'>
+			<Row label='Level'>
 				{LEVELS.map(([k, label]) => (
 					<Chip key={k} on={isIn(w.levels, k)} onClick={() => setWhen({ levels: toggled(w.levels, k) })}>
 						{label}
 					</Chip>
 				))}
 				<Select value={groupValue} onValueChange={v => setWhen({ group: v === ANY_GROUP ? '' : v })}>
-					<SelectTrigger size='sm' aria-label='Grupa stanowisk' className='ml-2'>
+					<SelectTrigger size='sm' aria-label='Job title group' className='ml-2'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value={ANY_GROUP}>dowolna grupa stanowisk</SelectItem>
+						<SelectItem value={ANY_GROUP}>any job title group</SelectItem>
 						{meta.title_groups.map(g => (
 							<SelectItem key={g.name} value={g.name}>
-								grupa: {g.name}
+								group: {g.name}
 							</SelectItem>
 						))}
 					</SelectContent>
 				</Select>
 			</Row>
 
-			<Row label='Tekst'>
-				<ListInput label='tytuł zawiera' value={w.title_any} onChange={title_any => setWhen({ title_any })} />
+			<Row label='Text'>
+				<ListInput label='title contains' value={w.title_any} onChange={title_any => setWhen({ title_any })} />
 				<ListInput
-					label='firma zawiera'
+					label='company contains'
 					value={w.company_any}
 					onChange={company_any => setWhen({ company_any })}
 				/>
 				<label className='flex items-center gap-2 text-sm'>
-					widełki od
+					salary from
 					<Input
 						type='number'
 						min={0}
 						step={500}
 						className='h-8 w-28'
-						placeholder='dowolne'
+						placeholder='any'
 						value={salaryValue}
-						aria-label='Minimalne widełki (PLN/mies.)'
+						aria-label='Minimum salary (PLN/month)'
 						onChange={e => setWhen({ min_salary: Math.max(0, +e.target.value || 0) })}
 					/>
-					PLN/mies.
+					PLN/month
 				</label>
 			</Row>
 		</li>
@@ -264,7 +265,7 @@ function ListInput({ label, value, onChange }: { label: string; value?: string[]
 			{label}
 			<Input
 				className='h-8 w-56'
-				placeholder='np. analityk, data'
+				placeholder='e.g. analityk, data'
 				value={text}
 				onChange={e => setText(e.target.value)}
 				onBlur={() => onChange(toList(text))}

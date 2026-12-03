@@ -44,7 +44,7 @@ class TheProtocol(Source):
                 if offers:
                     return offers
             except Blocked as e:
-                self.log(f"{e} – przełączam na przeglądarkę")
+                self.log(f"{e} – switching to the browser")
             self._use_browser = True
         res = self.ctx.browser.render(url, scrolls=3)
         offers = self.parse_html(res["html"])
