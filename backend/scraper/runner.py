@@ -8,7 +8,7 @@ from collections import deque
 from datetime import datetime
 
 from . import config, db, models
-from .models import match_keywords, is_excluded
+from .detect import match_keywords, is_excluded
 from .sources import ALL
 from .sources.base import Context
 

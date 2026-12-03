@@ -8,7 +8,9 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
-from .models import Offer, clean, parse_salary_text, to_float, iso
+from .models import Offer
+from .salary import parse_salary_text, to_float
+from .textutil import clean, iso
 
 _SALARY_RE = re.compile(r"\d[\d\s.,]*\s*(zł|pln|eur|€|usd|\$|chf|gbp|£)", re.I)
 _NOISE = re.compile(r"^(nowa|nowość|new|super ?oferta|zdalnie|hybrydowo|stacjonarnie|remote|hybrid|on-?site|"

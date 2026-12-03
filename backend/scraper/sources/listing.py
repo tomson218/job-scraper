@@ -7,7 +7,8 @@ A URL may contain {kw} – then it is opened separately for every phrase."""
 from urllib.parse import quote
 
 from ..generic import offers_from_links
-from ..models import Offer, match_keywords
+from ..models import Offer
+from ..detect import match_keywords
 from .base import Source
 
 

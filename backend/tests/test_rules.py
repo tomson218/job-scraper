@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from scraper import detect
 from scraper import config, db, geo, models, rules
 from scraper.alive import find_employer_url
 
@@ -37,9 +38,9 @@ def test_is_abroad(loc, expected):
 
 def test_work_mode_detection():
     result = (
-        models.work_mode_from("praca hybrydowa (2 dni w tyg. stacjonarnie)", False),
-        models.work_mode_from("praca stacjonarna", False),
-        models.work_mode_from("praca zdalna praca hybrydowa", True),
+        detect.work_mode_from("praca hybrydowa (2 dni w tyg. stacjonarnie)", False),
+        detect.work_mode_from("praca stacjonarna", False),
+        detect.work_mode_from("praca zdalna praca hybrydowa", True),
         O("Analityk (praca hybrydowa)", 1, location="Kraków").finalize().work_mode,
     )
     expected = ("hybrid", "office", "remote", "hybrid")

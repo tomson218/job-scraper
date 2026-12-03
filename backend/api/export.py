@@ -5,7 +5,7 @@ from flask import Blueprint, send_file
 
 from api.common import ALL_ROWS, cv_profiles, query_offers
 from scraper import fit, geo
-from scraper.models import CONTRACT_LABELS
+from scraper.detect import CONTRACT_LABELS
 from scraper.common.predicates import is_present
 
 bp = Blueprint("export", __name__)

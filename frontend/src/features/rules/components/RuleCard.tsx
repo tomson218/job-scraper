@@ -1,43 +1,28 @@
-import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { Switch } from '@/shared/components/ui/switch';
-import { Toggle } from '@/shared/components/ui/toggle';
 import { CheckField } from '@/shared/components/CheckField';
 import { cn } from '@/shared/lib/utils';
 import type { Meta } from '@/features/meta/types/meta';
-import type { Rule, RuleAction, RuleWhen } from '@/features/settings/types/config';
+import type { Rule, RuleWhen } from '@/features/settings/types/config';
 
-const ACTIONS: [key: string, label: string, action: RuleAction][] = [
-	['starred', '★ to Starred', { starred: 1 }],
-	['interesting', 'to Interesting', { status: 'interesting' }],
-	['rejected', 'to Rejected', { status: 'rejected' }],
-	['hidden', 'to Hidden', { status: 'hidden' }],
-];
-const LEVELS: [string, string][] = [
-	['junior', 'Junior'],
-	['mid', 'Mid'],
-	['senior', 'Senior'],
-	['unknown', 'no level'],
-];
-const ANY_GROUP = 'none';
-
-const isStatusAction = (a: RuleAction): a is { status: 'interesting' | 'rejected' | 'hidden' } => 'status' in a;
-const actionKey = (a: RuleAction) => (isStatusAction(a) ? a.status : 'starred');
-const actionByKey = (key: string) => ACTIONS.find(([k]) => k === key)?.[2] ?? ACTIONS[0][2];
-const isIn = (list: string[] | undefined, v: string) => (list ?? []).includes(v);
-const toggled = (list: string[] | undefined, v: string) =>
-	isIn(list, v) ? (list ?? []).filter(x => x !== v) : [...(list ?? []), v];
-const toList = (s: string) =>
-	s
-		.split(',')
-		.map(x => x.trim())
-		.filter(Boolean);
-const hasYearsLimit = (w: RuleWhen) => w.max_years != null;
-const kmFromInput = (v: string) => (v === '' ? null : Math.max(1, +v));
-const yearsFromInput = (v: string) => (v === '' ? null : Math.max(0, +v));
+import {
+	ACTIONS,
+	ANY_GROUP,
+	LEVELS,
+	actionByKey,
+	actionKey,
+	hasYearsLimit,
+	isIn,
+	kmFromInput,
+	toggled,
+	yearsFromInput,
+} from '@/features/rules/lib/ruleCard';
+import { RuleRow } from '@/features/rules/components/RuleRow';
+import { RuleChip } from '@/features/rules/components/RuleChip';
+import { RuleListInput } from '@/features/rules/components/RuleListInput';
 
 interface Props {
 	rule: Rule;
@@ -117,7 +102,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 				</Button>
 			</header>
 
-			<Row label='Where' hint='any one is enough'>
+			<RuleRow label='Where' hint='any one is enough'>
 				<CheckField label='remote from Poland' checked={!!w.remote} onChange={remote => setWhen({ remote })} />
 				<CheckField label='my regions' checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
 				<label className='flex items-center gap-2 text-sm'>
@@ -135,13 +120,13 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					km
 				</label>
 				{meta.voivodeships.map(([k, label]) => (
-					<Chip key={k} on={isIn(w.voi, k)} onClick={() => setWhen({ voi: toggled(w.voi, k) })}>
+					<RuleChip key={k} on={isIn(w.voi, k)} onClick={() => setWhen({ voi: toggled(w.voi, k) })}>
 						{label}
-					</Chip>
+					</RuleChip>
 				))}
-			</Row>
+			</RuleRow>
 
-			<Row label='Experience'>
+			<RuleRow label='Experience'>
 				<label className='flex items-center gap-2 text-sm'>
 					at most
 					<Input
@@ -162,34 +147,34 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						badge)
 					</small>
 				)}
-			</Row>
+			</RuleRow>
 
-			<Row label='Contract'>
+			<RuleRow label='Contract'>
 				<span className='text-sm text-muted-foreground'>only:</span>
 				{meta.contracts.map(([k, label]) => (
-					<Chip
+					<RuleChip
 						key={k}
 						on={isIn(w.contract_only, k)}
 						onClick={() => setWhen({ contract_only: toggled(w.contract_only, k) })}>
 						{label}
-					</Chip>
+					</RuleChip>
 				))}
 				<span className='ml-2 text-sm text-muted-foreground'>contains:</span>
 				{meta.contracts.map(([k, label]) => (
-					<Chip
+					<RuleChip
 						key={k}
 						on={isIn(w.contract_any, k)}
 						onClick={() => setWhen({ contract_any: toggled(w.contract_any, k) })}>
 						{label}
-					</Chip>
+					</RuleChip>
 				))}
-			</Row>
+			</RuleRow>
 
-			<Row label='Level'>
+			<RuleRow label='Level'>
 				{LEVELS.map(([k, label]) => (
-					<Chip key={k} on={isIn(w.levels, k)} onClick={() => setWhen({ levels: toggled(w.levels, k) })}>
+					<RuleChip key={k} on={isIn(w.levels, k)} onClick={() => setWhen({ levels: toggled(w.levels, k) })}>
 						{label}
-					</Chip>
+					</RuleChip>
 				))}
 				<Select value={groupValue} onValueChange={v => setWhen({ group: v === ANY_GROUP ? '' : v })}>
 					<SelectTrigger size='sm' aria-label='Job title group' className='ml-2'>
@@ -204,11 +189,15 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						))}
 					</SelectContent>
 				</Select>
-			</Row>
+			</RuleRow>
 
-			<Row label='Text'>
-				<ListInput label='title contains' value={w.title_any} onChange={title_any => setWhen({ title_any })} />
-				<ListInput
+			<RuleRow label='Text'>
+				<RuleListInput
+					label='title contains'
+					value={w.title_any}
+					onChange={title_any => setWhen({ title_any })}
+				/>
+				<RuleListInput
 					label='company contains'
 					value={w.company_any}
 					onChange={company_any => setWhen({ company_any })}
@@ -227,49 +216,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					/>
 					PLN/month
 				</label>
-			</Row>
+			</RuleRow>
 		</li>
-	);
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-	return (
-		<fieldset className='flex flex-wrap items-center gap-1.5'>
-			<legend className='float-left mr-2 w-28 text-sm font-semibold'>
-				{label}
-				{hint && <small className='block text-xs font-normal text-muted-foreground'>{hint}</small>}
-			</legend>
-			{children}
-		</fieldset>
-	);
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-	return (
-		<Toggle
-			size='sm'
-			variant='outline'
-			pressed={on}
-			onPressedChange={onClick}
-			className='h-7 rounded-full px-2.5 text-xs data-[state=on]:border-primary data-[state=on]:bg-accent data-[state=on]:font-semibold'>
-			{children}
-		</Toggle>
-	);
-}
-
-/** Word list as comma-separated text (edited locally, saved when the field loses focus). */
-function ListInput({ label, value, onChange }: { label: string; value?: string[]; onChange: (v: string[]) => void }) {
-	const [text, setText] = useState((value ?? []).join(', '));
-	return (
-		<label className='flex items-center gap-2 text-sm'>
-			{label}
-			<Input
-				className='h-8 w-56'
-				placeholder='e.g. analityk, data'
-				value={text}
-				onChange={e => setText(e.target.value)}
-				onBlur={() => onChange(toList(text))}
-			/>
-		</label>
 	);
 }

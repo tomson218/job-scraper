@@ -10,7 +10,7 @@ Components (only those with data are counted – the rest does not lower the sco
 from __future__ import annotations
 
 from . import skills
-from .models import match_keywords, detect_level
+from .detect import match_keywords, detect_level
 
 LEVEL_RANK = {"junior": 1, "mid": 2, "senior": 3}
 WEIGHTS = {"skills": 0.5, "role": 0.25, "level": 0.15, "years": 0.10}

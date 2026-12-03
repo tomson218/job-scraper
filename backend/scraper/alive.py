@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 import requests
 
 from . import db, english, skills
-from .models import canonical_url
+from .textutil import canonical_url
 from .net import BASE_HEADERS, looks_like_challenge
 
 #: what the URL of a SINGLE offer looks like on a given board (redirect elsewhere = offer taken down)

@@ -2,7 +2,7 @@
 
 What was fixed compared to the first version (why refreshing "fell apart"):
 * the same ad came once as /d/oferta/..., once as /oferta/... (+ ";promoted") – every
-  refresh added it as a NEW offer; the URL is now normalised (models.canonical_url),
+  refresh added it as a NEW offer; the URL is now normalised (textutil.canonical_url),
 * the publication date is taken from created_time – last_refresh_time changes on every "bump"
   of the ad and old offers jumped to the top as the newest,
 * HTTP 400 on a later page (end of results / offset limit) ends pagination instead of
@@ -18,7 +18,9 @@ from urllib.parse import quote
 import requests
 
 from ..generic import offers_from_links, walk
-from ..models import Offer, iso, to_float, clean
+from ..models import Offer
+from ..salary import to_float
+from ..textutil import iso, clean
 from ..net import Blocked
 from .base import Source
 

@@ -12,7 +12,9 @@ Automatic rules and blacklists: preview, apply, undo.
 Backend (`backend/`):
 
 - api/rules.py
-- scraper/rules.py
+- scraper/rules.py (database: preview, apply, undo)
+- scraper/rules_match.py (conditions)
+- scraper/rules_config.py (cleaning the config)
 
 Frontend: `frontend/src/features/rules/`
 
@@ -22,7 +24,7 @@ Frontend: `frontend/src/features/rules/`
 
 ## Watch out
 
-- A new condition is a new predicate appended to `rules.CONDITIONS` – do not rewrite existing ones.
+- A new condition is a new predicate appended to `rules_match.CONDITIONS` – do not rewrite existing ones.
 - Rules touch only offers the user has not changed (status new, not starred).
 
 ## Rules

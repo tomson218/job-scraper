@@ -4,7 +4,7 @@ from flask import Blueprint, jsonify
 from api.common import followup_days
 from scraper import config, cv_files, db, fit, geo, rules
 from scraper.config import keyword_label
-from scraper.models import CONTRACT_LABELS
+from scraper.detect import CONTRACT_LABELS
 from scraper.sources import ALL
 
 bp = Blueprint("meta", __name__)

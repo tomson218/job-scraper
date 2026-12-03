@@ -11,7 +11,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from scraper.models import CONTRACT_LABELS, CONTRACT_ORDER, unpack
+from scraper.detect import CONTRACT_LABELS, CONTRACT_ORDER
+from scraper.textutil import unpack
 
 WORK_MODES = ("remote", "hybrid", "office")
 WORK_MODE_LABELS = {"remote": "remote", "hybrid": "hybrid", "office": "on-site"}

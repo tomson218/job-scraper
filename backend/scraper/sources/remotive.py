@@ -4,7 +4,10 @@ request and filter locally; the next fetch only after min_hours_between_runs."""
 from datetime import datetime, timezone
 
 from .. import db
-from ..models import Offer, iso, parse_salary_text, match_keywords
+from ..models import Offer
+from ..detect import match_keywords
+from ..salary import parse_salary_text
+from ..textutil import iso
 from .base import Source
 
 API = "https://remotive.com/api/remote-jobs"

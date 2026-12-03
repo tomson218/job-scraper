@@ -2,7 +2,10 @@
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, soup_links, walk
-from ..models import Offer, iso, normalize_level, to_float, work_mode_from
+from ..models import Offer
+from ..detect import normalize_level, work_mode_from
+from ..salary import to_float
+from ..textutil import iso
 from ..net import Blocked, next_data
 from .base import Source
 

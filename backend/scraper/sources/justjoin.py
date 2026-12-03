@@ -3,7 +3,10 @@
 from urllib.parse import quote
 
 from ..generic import offers_from_links, walk
-from ..models import Offer, to_float, iso, normalize_level, detect_contracts, CONTRACT_LABELS
+from ..models import Offer
+from ..detect import normalize_level, detect_contracts, CONTRACT_LABELS
+from ..salary import to_float
+from ..textutil import iso
 from ..net import Blocked
 from .base import Source
 

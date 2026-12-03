@@ -5,9 +5,9 @@ from flask import request
 
 from datetime import datetime, timezone
 
-from scraper import config, cv_files, db, fit, requirements, rules
+from scraper import config, cv_files, db, fit, requirements, rules, rules_match
 from scraper.common.predicates import is_none, is_present
-from scraper.models import unpack
+from scraper.textutil import unpack
 
 STATUSES = ("new", "interesting", "applied", "interview", "rejected", "hidden")
 MAX_PAGE_SIZE = 1000
@@ -115,7 +115,7 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
             r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
         r["contracts"] = unpack(r.get("contract"))
         r["voivodeships"] = unpack(r.get("voivodeship"))
-        r["content_flags"] = rules.unpack_flags(r.get("content_flags"))
+        r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))
         r["rule_name"] = rule_names.get(r["rule_applied"], r["rule_applied"]) if is_present(r.get("rule_applied")) else None
         # follow-up: days without a reply after applying (only once the threshold has passed)
         waited = _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))

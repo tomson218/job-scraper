@@ -3,7 +3,10 @@ Pracuj often puts up bot protection – then we switch to the browser."""
 from urllib.parse import quote
 
 from ..generic import offers_from_json, offers_from_links, walk
-from ..models import Offer, iso, parse_salary_text, normalize_level, work_mode_from
+from ..models import Offer
+from ..detect import normalize_level, work_mode_from
+from ..salary import parse_salary_text
+from ..textutil import iso
 from ..net import Blocked, next_data
 from .base import Source
 
