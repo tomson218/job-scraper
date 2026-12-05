@@ -1,10 +1,24 @@
-import { Check, ExternalLink, EyeOff, FileText, Link2, NotebookPen, Search, Star, ThumbsUp, X } from 'lucide-react';
+import {
+	CalendarClock,
+	Check,
+	ExternalLink,
+	EyeOff,
+	FileText,
+	History,
+	Link2,
+	NotebookPen,
+	Search,
+	Star,
+	ThumbsUp,
+	X,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ActionButton } from '@/features/offers/components/ActionButton';
 import { ApplyWithCv } from '@/features/offers/components/ApplyWithCv';
 import { FitBadge } from '@/features/offers/components/FitBadge';
 import { MissingSkills } from '@/features/offers/components/MissingSkills';
 import { BlockCompanyButton } from '@/features/offers/components/BlockCompanyButton';
+import { SalaryComparison } from '@/features/offers/components/SalaryComparison';
 import { salaryLabel } from '@/features/offers/lib/format';
 import { ago, dateTime } from '@/shared/lib/format';
 import type { OfferAction } from '@/features/offers/types/actions';
@@ -19,6 +33,8 @@ interface Props {
 }
 
 const hasSavedText = (o: Offer) => !!o.has_text;
+const hasHistory = (o: Offer) => !!o.status_changed;
+const canPlanInterview = (o: Offer) => ['applied', 'interview'].includes(o.status);
 const hasCompany = (o: Offer) => !!o.company;
 const isCheckFailed = (o: Offer) => o.alive === 'unknown';
 
@@ -39,6 +55,8 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 	const shownDate = o.published_at || o.first_seen;
 	const whenTitle = describeDates(o);
 	const showText = hasSavedText(o);
+	const showInterview = canPlanInterview(o);
+	const showHistory = hasHistory(o);
 	const hasEmployerUrl = !!o.company_url;
 	const canSearchEmployer = hasCompany(o) && !hasEmployerUrl;
 	return (
@@ -57,6 +75,7 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 			) : (
 				<span className='text-sm text-muted-foreground'>no salary</span>
 			)}
+			{o.salary_compare && <SalaryComparison compare={o.salary_compare} />}
 			<span className='text-xs text-muted-foreground' title={whenTitle}>
 				{o.published_at ? 'published ' : 'found '}
 				<time dateTime={shownDate}>{ago(shownDate)}</time>
@@ -133,6 +152,20 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 						<NotebookPen />
 					</ActionButton>
 				</li>
+				{showInterview && (
+					<li>
+						<ActionButton on={!!o.interview_at} label='Interview date' onClick={act('interview_date')}>
+							<CalendarClock />
+						</ActionButton>
+					</li>
+				)}
+				{showHistory && (
+					<li>
+						<ActionButton on={false} label='History' onClick={act('history')}>
+							<History />
+						</ActionButton>
+					</li>
+				)}
 				{showText && (
 					<li>
 						<ActionButton on={false} label='Offer text (saved)' onClick={act('text')}>

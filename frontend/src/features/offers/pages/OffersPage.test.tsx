@@ -49,7 +49,7 @@ describe('follow-up and employer link', () => {
 		const item = offerItem('Alfa');
 		const badgeShown = hasText(item, /16 days without a reply/);
 
-		await user.click(within(item).getByRole('button', { name: /Interview/ }));
+		await user.click(within(item).getByRole('button', { name: 'Interview' }));
 		await waitFor(() => expect(findOffer('a').status).toBe('interview'));
 
 		const result = { badgeShown, status: findOffer('a').status };

@@ -2,10 +2,10 @@
 import re
 from datetime import datetime
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, Response, jsonify, request
 
 from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, query_offers, to_int
-from scraper import db
+from scraper import db, db_history, ics
 from scraper.common.predicates import is_none, is_present, is_string
 
 bp = Blueprint("offers", __name__)
@@ -47,6 +47,14 @@ def has_company_url(body: dict) -> bool:
     return "company_url" in body
 
 
+def has_interview_at(body: dict) -> bool:
+    return "interview_at" in body
+
+
+def is_date_time(value: object) -> bool:
+    return is_string(value) and is_present(ics.parse(value))
+
+
 def is_known_status(status: object) -> bool:
     return status in STATUSES
 
@@ -70,14 +78,36 @@ def patch_offer(uid):
         return jsonify({"error": "invalid status"}), 400
     if has_applied_cv(body) and not (is_none(body["applied_cv"]) or is_profile_id(body["applied_cv"])):
         return jsonify({"error": "invalid CV profile"}), 400
+    if has_interview_at(body) and not (is_none(body["interview_at"]) or is_date_time(body["interview_at"])):
+        return jsonify({"error": "the interview date must look like 2026-12-31T14:30"}), 400
     if has_company_url(body):
         u = body["company_url"] or ""
         if not is_string(u) or is_too_long_url(u) or (is_present(u) and not is_web_link(u)):
             return jsonify({"error": "the link must start with http:// or https://"}), 400
         body["company_url"] = u.strip()
-    ok = db.update_offer(uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv", "company_url")
+    ok = db.update_offer(uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv", "company_url",
+                                                     "interview_at")
                                  if is_sent(k, body)})
     return jsonify({"ok": ok})
+
+
+@bp.get("/offers/<uid>/interview.ics")
+def interview_calendar(uid):
+    """The saved interview as a calendar file."""
+    offer = db.get_offer(uid)
+    start = ics.parse((offer or {}).get("interview_at") or "")
+    if not is_present(start):
+        return jsonify({"error": "this offer has no interview date"}), 404
+    return Response(ics.interview_event(offer, start), mimetype="text/calendar",
+                    headers={"Content-Disposition": "attachment; filename=interview.ics"})
+
+
+@bp.get("/offers/<uid>/history")
+def offer_history(uid):
+    """Application timeline, oldest first."""
+    if not is_present(db.get_offer(uid)):
+        return jsonify({"error": "no such offer"}), 404
+    return jsonify({"events": db_history.of_offer(uid)})
 
 
 @bp.get("/offers/<uid>/text")
@@ -87,6 +117,10 @@ def offer_text(uid):
     if not is_present(saved):
         return jsonify({"error": "the text of this offer has not been saved yet"}), 404
     return jsonify(saved)
+
+
+def is_reply(action: object) -> bool:
+    return action == "replied"
 
 
 def is_reminder(action: object) -> bool:
@@ -103,9 +137,10 @@ def is_interview(action: object) -> bool:
 
 @bp.post("/offers/<uid>/followup")
 def followup(uid):
-    """Follow-up after applying: {"action": "reminded" | "declined" | "interview"}.
+    """Follow-up after applying: {"action": "reminded" | "replied" | "declined" | "interview"}.
 
     reminded  – I sent a reminder: counter restarts + date in the note
+    replied   – they answered, no decision yet: counter restarts + "the company replied" in the note
     declined  – they turned me down: status "rejected" + "declined" in the note
     interview – invited to an interview: status "interview"
     """
@@ -117,12 +152,16 @@ def followup(uid):
     note = (offer.get("note") or "").rstrip()
     if is_reminder(action):
         ok = db.update_offer(uid, followup_at=db.now(), note=f"{note}\n{today}: reminder sent".strip())
+        db_history.add(uid, "reminded")
+    elif is_reply(action):
+        ok = db.update_offer(uid, followup_at=db.now(), note=f"{note}\n{today}: the company replied".strip())
+        db_history.add(uid, "replied")
     elif is_decline(action):
         ok = db.update_offer(uid, status="rejected", note=f"{note}\n{today}: declined".strip())
     elif is_interview(action):
         ok = db.update_offer(uid, status="interview", note=f"{note}\n{today}: invited to an interview".strip())
     else:
-        return jsonify({"error": "action: reminded / declined / interview"}), 400
+        return jsonify({"error": "action: reminded / replied / declined / interview"}), 400
     return jsonify({"ok": ok})
 
 

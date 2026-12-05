@@ -56,6 +56,7 @@ class Runner:
 
     # ----------------------------------------------------------- the actual work
     def run(self, only: list[str] | None = None, check_alive: bool | None = None) -> dict:
+        self._backup()  # first: before the settings are loaded and the database is migrated
         cfg = config.load()
         models.EXTRA_CITIES = cfg.get("extra_cities") or {}
         db.init()
@@ -95,7 +96,18 @@ class Runner:
         self.log("Done.")
         return stats
 
-    def start_travel(self, uids: list[str] | None = None) -> bool:
+    def _backup(self) -> None:
+        """A failed backup is reported, but does not stop the fetch."""
+        from . import backup
+        try:
+            folder = backup.create()
+        except Exception as e:
+            self.log(f"Backup: error – {e}")
+            return
+        if folder:
+            self.log(f"Backup: saved to {folder}")
+
+    def start_travel(self,uids: list[str] | None = None) -> bool:
         """Commute computation only (button in the panel)."""
         return self._start(self.run_travel, uids)
 

@@ -20,6 +20,7 @@ const DONE_MSG: Partial<Record<OfferStatus, string>> = {
 };
 const FOLLOWUP_MSG: Record<FollowupAction, string> = {
 	reminded: 'Reminder saved – the counter restarts',
+	replied: 'Reply saved – the counter restarts',
 	declined: 'Moved to rejected',
 	interview: 'Moved to "Interview"',
 };
@@ -31,13 +32,15 @@ export interface OfferDialogs {
 	setNoteFor: (offer: Offer) => void;
 	setLinkFor: (offer: Offer) => void;
 	setTextFor: (offer: Offer) => void;
+	setHistoryFor: (offer: Offer) => void;
+	setInterviewFor: (offer: Offer) => void;
 }
 
 /** Actions on a single offer: status, star, follow-up and applying with a chosen CV. */
 export function useOfferActions(
 	filters: Filters,
 	paging: Paging,
-	{ setNoteFor, setLinkFor, setTextFor }: OfferDialogs,
+	{ setNoteFor, setLinkFor, setTextFor, setHistoryFor, setInterviewFor }: OfferDialogs,
 ) {
 	const patch = usePatchOffer(filters, paging);
 	const followup = useFollowup();
@@ -49,6 +52,8 @@ export function useOfferActions(
 			if (act === 'note') return setNoteFor(o);
 			if (act === 'company_link') return setLinkFor(o);
 			if (act === 'text') return setTextFor(o);
+			if (act === 'history') return setHistoryFor(o);
+			if (act === 'interview_date') return setInterviewFor(o);
 			if (isFollowupAction(act)) {
 				const action = act.slice('followup:'.length) as FollowupAction;
 				return followupMutate(
@@ -73,7 +78,7 @@ export function useOfferActions(
 				},
 			);
 		},
-		[patchMutate, followupMutate, keepText, setNoteFor, setLinkFor, setTextFor],
+		[patchMutate, followupMutate, keepText, setNoteFor, setLinkFor, setTextFor, setHistoryFor, setInterviewFor],
 	);
 
 	const onApply = useCallback(

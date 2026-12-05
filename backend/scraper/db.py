@@ -11,8 +11,10 @@ from typing import Iterable, Iterator
 from .config import DATA_DIR
 from . import models
 from . import geo
+from . import reposts
 from .db_filters import APPLIED_SQL, REMOTE_TAB, build_query
-from .db_migrations import _migrate_v2, _migrate_v3, _migrate_v4, _migrate_v5, merge_locations
+from .db_migrations import (_migrate_v2, _migrate_v3, _migrate_v4, _migrate_v5, _migrate_v6, _migrate_v7,
+                            merge_locations)
 from .db_schema import NEW_COLUMNS, SCHEMA, SCHEMA_VERSION
 from .detect import CONTRACT_ORDER
 from .db_time import ago as _ago, now
@@ -110,6 +112,10 @@ def init() -> None:
             _migrate_v4(con)
         if version < 5:
             _migrate_v5(con)
+        if version < 6:
+            _migrate_v6(con)
+        if version < 7:
+            _migrate_v7(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -198,7 +204,7 @@ def get_offer(uid: str) -> dict | None:
 
 def update_offer(uid: str, **fields) -> bool:
     allowed = {k: v for k, v in fields.items()
-               if k in ("status", "starred", "note", "applied_cv", "company_url", "followup_at")}
+               if k in ("status", "starred", "note", "applied_cv", "company_url", "followup_at", "interview_at")}
     if not allowed:
         return False
     if "status" in allowed:
@@ -366,9 +372,9 @@ def _attach_related(con, offers: list[dict]) -> None:
     dups: dict[str, list] = {}
     for i in range(0, len(keys), 500):
         chunk = keys[i:i + 500]
-        for r in con.execute(f"SELECT dup_key, source, url FROM offers WHERE dup_of IS NULL AND "
-                             f"dup_key IN ({','.join('?' * len(chunk))})", chunk):
-            dups.setdefault(r["dup_key"], []).append({"source": r["source"], "url": r["url"]})
+        for r in con.execute(f"SELECT dup_key, source, url, location, status, applied_cv, alive, first_seen, last_seen "
+                             f"FROM offers WHERE dup_of IS NULL AND dup_key IN ({','.join('?' * len(chunk))})", chunk):
+            dups.setdefault(r["dup_key"], []).append(dict(r))
     uids = [o["uid"] for o in offers]
     variants: dict[str, int] = {}
     for i in range(0, len(uids), 500):
@@ -381,8 +387,9 @@ def _attach_related(con, offers: list[dict]) -> None:
         for d in dups.get(o["dup_key"], []):
             if d["source"] != o["source"] and d["source"] not in seen:
                 seen.add(d["source"])
-                also.append(d)
+                also.append({"source": d["source"], "url": d["url"]})
         o["also_on"] = also
+        o["repost"] = reposts.find(o, dups.get(o["dup_key"], []))
         o["variants"] = variants.get(o["uid"], 0)
 
 

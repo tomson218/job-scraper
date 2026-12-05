@@ -3,6 +3,8 @@ import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/utils';
 import { chip } from '@/features/offers/common/chip';
 import { BadgeItem } from '@/features/offers/components/BadgeItem';
+import { InterviewBadge } from '@/features/offers/components/InterviewBadge';
+import { RepostBadge } from '@/features/offers/components/RepostBadge';
 import { StarredBadge, StatusBadge } from '@/features/offers/components/StatusBadge';
 import { countOf } from '@/shared/common/countOf';
 import type { CvNames, SourceNames } from '@/features/offers/types/ui';
@@ -19,6 +21,8 @@ interface Props {
 export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames }: Props) {
 	const dead = o.alive === 'dead';
 	const starred = !!o.starred;
+	// the date is kept after a rejection, but there is nothing to remind about any more
+	const interviewAt = o.status === 'interview' ? o.interview_at : null;
 	const variantsText = countOf(o.variants ?? 0, 'variant');
 	return (
 		<>
@@ -40,9 +44,19 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 			<BadgeItem>
 				<StatusBadge status={o.status} />
 			</BadgeItem>
+			{interviewAt && (
+				<BadgeItem>
+					<InterviewBadge uid={o.uid} at={interviewAt} />
+				</BadgeItem>
+			)}
 			{starred && (
 				<BadgeItem>
 					<StarredBadge />
+				</BadgeItem>
+			)}
+			{o.repost && (
+				<BadgeItem>
+					<RepostBadge repost={o.repost} sourceName={names[o.repost.source] ?? o.repost.source} />
 				</BadgeItem>
 			)}
 			{o.applied_cv && (

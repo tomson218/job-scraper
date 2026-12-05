@@ -11,6 +11,8 @@ import { BulkBar } from '@/features/offers/components/BulkBar';
 import { BulkNoteDialog } from '@/features/offers/components/BulkNoteDialog';
 import { NoteDialog } from '@/features/offers/components/NoteDialog';
 import { OfferTextDialog } from '@/features/offers/components/OfferTextDialog';
+import { InterviewDialog } from '@/features/offers/components/InterviewDialog';
+import { OfferHistoryDialog } from '@/features/offers/components/OfferHistoryDialog';
 import { CompanyLinkDialog } from '@/features/offers/components/CompanyLinkDialog';
 import { useOfferShortcuts } from '@/features/offers/hooks/useOfferShortcuts';
 import { OfferItem } from '@/features/offers/components/OfferItem';
@@ -64,9 +66,17 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	const [noteFor, setNoteFor] = useState<Offer | null>(null);
 	const [linkFor, setLinkFor] = useState<Offer | null>(null);
 	const [textFor, setTextFor] = useState<Offer | null>(null);
+	const [historyFor, setHistoryFor] = useState<Offer | null>(null);
+	const [interviewFor, setInterviewFor] = useState<Offer | null>(null);
 	/** the selected offers the bulk note dialog is open for (empty = closed) */
 	const [noteForMany, setNoteForMany] = useState<Offer['uid'][]>([]);
-	const { onAction, onApply } = useOfferActions(filters, paging, { setNoteFor, setLinkFor, setTextFor });
+	const { onAction, onApply } = useOfferActions(filters, paging, {
+		setNoteFor,
+		setLinkFor,
+		setTextFor,
+		setHistoryFor,
+		setInterviewFor,
+	});
 	const isSelected = useCallback((uid: Offer['uid']) => selected.has(uid), [selected]);
 	const activeUid = useOfferShortcuts(offers, { onAction, onPick, isSelected });
 	const { onBulk, busy } = useBulkActions({ offers, selected, allMatching, clearSelection, setNoteForMany });
@@ -176,6 +186,13 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 			{n > 0 && <BulkBar count={n} allMatching={allMatching} busy={busy} onAction={onBulk} />}
 			<NoteDialog offer={noteFor} filters={filters} paging={paging} onClose={() => setNoteFor(null)} />
 			<OfferTextDialog offer={textFor} onClose={() => setTextFor(null)} />
+			<OfferHistoryDialog offer={historyFor} cvNames={cvNames} onClose={() => setHistoryFor(null)} />
+			<InterviewDialog
+				offer={interviewFor}
+				filters={filters}
+				paging={paging}
+				onClose={() => setInterviewFor(null)}
+			/>
 			<BulkNoteDialog uids={noteForMany} onClose={() => setNoteForMany([])} onDone={clearSelection} />
 			<CompanyLinkDialog offer={linkFor} filters={filters} paging={paging} onClose={() => setLinkFor(null)} />
 		</>
