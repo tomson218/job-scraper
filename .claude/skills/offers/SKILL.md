@@ -36,7 +36,7 @@ Frontend: `frontend/src/features/offers/`
 
 ## Rules
 
-Follow `CLAUDE.md`. The ones most often missed:
+Follow `CLAUDE.md` and the `ai-docs/` files it lists. The ones most often missed:
 
 - Every `if` operand is a named, positive predicate (`is_x`, never `is_not_x`); no nested expressions.
 - Frontend: `@/` imports only, no barrel files, no `for` / `while`, no mutation.

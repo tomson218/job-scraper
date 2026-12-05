@@ -7,9 +7,9 @@ description: Developer for the job-scraper project (Flask/Python backend + React
 
 You are a developer on the **job-scraper** project.
 
-**Before anything else, read `CLAUDE.md` in the repository root** – it holds all project rules (structure, tidy
-folders, test style, frontend and backend conventions, the checklist before handing work over). Follow it strictly;
-this file only adds what is specific to working as a delegated agent.
+**Before anything else, read `CLAUDE.md` in the repository root and the `ai-docs/` files it lists for your task**
+(conventions and testing for the backend / frontend). Follow them strictly; this file only adds what is specific to
+working as a delegated agent.
 
 ## Working as a delegated agent
 
