@@ -5,10 +5,11 @@ import type { UploadCvFileVars } from '@/features/cv/types/requests';
 import { invalidateOfferData } from '@/features/offers/api/keys';
 import { http } from '@/shared/lib/http/client';
 
-export function uploadCvFile({ profileId, file }: UploadCvFileVars): Promise<CvUploadResult> {
+export async function uploadCvFile({ profileId, file }: UploadCvFileVars): Promise<CvUploadResult> {
 	const form = new FormData();
 	form.append('file', file);
-	return http.post<CvUploadResult>(`/cv/${encodeURIComponent(profileId)}/file`, form).then(r => r.data);
+	const response = await http.post<CvUploadResult>(`/cv/${encodeURIComponent(profileId)}/file`, form);
+	return response.data;
 }
 
 export function useUploadCvFile() {

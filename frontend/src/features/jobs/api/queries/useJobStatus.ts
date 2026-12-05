@@ -6,8 +6,9 @@ import { http } from '@/shared/lib/http/client';
 
 export const POLL_MS = 1200;
 
-export function fetchJobStatus(signal?: AbortSignal): Promise<JobStatus> {
-	return http.get<JobStatus>('/scrape/status', { signal }).then(r => r.data);
+export async function fetchJobStatus(signal?: AbortSignal): Promise<JobStatus> {
+	const response = await http.get<JobStatus>('/scrape/status', { signal });
+	return response.data;
 }
 
 export const jobStatusQueryOptions = () =>

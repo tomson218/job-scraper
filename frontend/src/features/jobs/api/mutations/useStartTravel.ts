@@ -6,9 +6,10 @@ import type { JobStartResult } from '@/features/jobs/types/jobStatus';
 import type { Offer } from '@/features/offers/types/offer';
 import { http } from '@/shared/lib/http/client';
 
-export function startTravel(uids?: Offer['uid'][]): Promise<JobStartResult> {
+export async function startTravel(uids?: Offer['uid'][]): Promise<JobStartResult> {
 	const body = uids ? { uids: uids.slice(0, MAX_ALIVE_UIDS) } : {};
-	return http.post<JobStartResult>('/travel', body).then(r => r.data);
+	const response = await http.post<JobStartResult>('/travel', body);
+	return response.data;
 }
 
 export function useStartTravel() {

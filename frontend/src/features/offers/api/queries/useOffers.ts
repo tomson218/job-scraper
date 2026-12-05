@@ -6,8 +6,9 @@ import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { OffersPage } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function fetchOffers(params: URLSearchParams, signal?: AbortSignal): Promise<OffersPage> {
-	return http.get<OffersPage>('/offers', { params, signal }).then(r => r.data);
+export async function fetchOffers(params: URLSearchParams, signal?: AbortSignal): Promise<OffersPage> {
+	const response = await http.get<OffersPage>('/offers', { params, signal });
+	return response.data;
 }
 
 /** API parameters for a page: filters + limit/offset computed from the page number. */

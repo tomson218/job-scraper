@@ -4,8 +4,9 @@ import { invalidateOfferData } from '@/features/offers/api/keys';
 import type { BulkUpdate, BulkUpdateResult } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function bulkUpdate(body: BulkUpdate): Promise<BulkUpdateResult> {
-	return http.post<BulkUpdateResult>('/offers/bulk', body).then(r => r.data);
+export async function bulkUpdate(body: BulkUpdate): Promise<BulkUpdateResult> {
+	const response = await http.post<BulkUpdateResult>('/offers/bulk', body);
+	return response.data;
 }
 
 export function useBulkUpdate() {
