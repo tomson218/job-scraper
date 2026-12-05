@@ -4,8 +4,9 @@ import { metaKeys } from '@/features/meta/api/keys';
 import type { Meta } from '@/features/meta/types/meta';
 import { http } from '@/shared/lib/http/client';
 
-export function fetchMeta(signal?: AbortSignal): Promise<Meta> {
-	return http.get<Meta>('/meta', { signal }).then(r => r.data);
+export async function fetchMeta(signal?: AbortSignal): Promise<Meta> {
+	const response = await http.get<Meta>('/meta', { signal });
+	return response.data;
 }
 
 export const metaQueryOptions = () =>

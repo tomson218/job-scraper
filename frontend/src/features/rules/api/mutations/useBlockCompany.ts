@@ -5,8 +5,10 @@ import type { BlockCompanyResult } from '@/features/rules/types/blockCompany';
 import { configKeys } from '@/features/settings/api/keys';
 import { http } from '@/shared/lib/http/client';
 
-export const blockCompany = (company: string) =>
-	http.post<BlockCompanyResult>('/rules/block-company', { company }).then(r => r.data);
+export const blockCompany = async (company: string) => {
+	const response = await http.post<BlockCompanyResult>('/rules/block-company', { company });
+	return response.data;
+};
 
 export function useBlockCompany() {
 	const qc = useQueryClient();

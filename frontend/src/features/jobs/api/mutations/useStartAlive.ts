@@ -7,8 +7,9 @@ import { http } from '@/shared/lib/http/client';
 
 export const MAX_ALIVE_UIDS = 2000;
 
-export function startAlive(uids?: Offer['uid'][]): Promise<JobStartResult> {
-	return http.post<JobStartResult>('/alive', uids ? { uids: uids.slice(0, MAX_ALIVE_UIDS) } : {}).then(r => r.data);
+export async function startAlive(uids?: Offer['uid'][]): Promise<JobStartResult> {
+	const response = await http.post<JobStartResult>('/alive', uids ? { uids: uids.slice(0, MAX_ALIVE_UIDS) } : {});
+	return response.data;
 }
 
 export function useStartAlive() {

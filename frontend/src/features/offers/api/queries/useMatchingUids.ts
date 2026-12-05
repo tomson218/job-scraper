@@ -7,8 +7,9 @@ import type { Filters } from '@/features/offers/types/filters';
 import type { MatchingUids } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function fetchMatchingUids(params: URLSearchParams, signal?: AbortSignal): Promise<MatchingUids> {
-	return http.get<MatchingUids>('/offers/uids', { params, signal }).then(r => r.data);
+export async function fetchMatchingUids(params: URLSearchParams, signal?: AbortSignal): Promise<MatchingUids> {
+	const response = await http.get<MatchingUids>('/offers/uids', { params, signal });
+	return response.data;
 }
 
 export function matchingUidsQueryOptions(filters: Filters) {

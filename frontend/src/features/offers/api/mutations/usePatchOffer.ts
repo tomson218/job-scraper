@@ -9,8 +9,9 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { OfferPatch, OffersPage, PatchOfferResult } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function patchOffer(uid: Offer['uid'], patch: OfferPatch): Promise<PatchOfferResult> {
-	return http.patch<PatchOfferResult>(`/offers/${encodeURIComponent(uid)}`, patch).then(r => r.data);
+export async function patchOffer(uid: Offer['uid'], patch: OfferPatch): Promise<PatchOfferResult> {
+	const response = await http.patch<PatchOfferResult>(`/offers/${encodeURIComponent(uid)}`, patch);
+	return response.data;
 }
 
 /** Changes an offer shown on the current page – immediately in the list (it disappears if it no longer fits the tab). */

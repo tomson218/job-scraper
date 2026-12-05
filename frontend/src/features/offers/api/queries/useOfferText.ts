@@ -5,8 +5,9 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { OfferText } from '@/features/offers/types/offerText';
 import { http } from '@/shared/lib/http/client';
 
-export function fetchOfferText(uid: Offer['uid'], signal?: AbortSignal): Promise<OfferText> {
-	return http.get<OfferText>(`/offers/${encodeURIComponent(uid)}/text`, { signal }).then(r => r.data);
+export async function fetchOfferText(uid: Offer['uid'], signal?: AbortSignal): Promise<OfferText> {
+	const response = await http.get<OfferText>(`/offers/${encodeURIComponent(uid)}/text`, { signal });
+	return response.data;
 }
 
 /** The text does not change once saved – no refetching. */

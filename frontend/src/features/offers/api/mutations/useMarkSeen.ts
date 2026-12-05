@@ -4,8 +4,9 @@ import { invalidateOfferData } from '@/features/offers/api/keys';
 import type { MarkSeenResult } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function markSeen(): Promise<MarkSeenResult> {
-	return http.post<MarkSeenResult>('/seen').then(r => r.data);
+export async function markSeen(): Promise<MarkSeenResult> {
+	const response = await http.post<MarkSeenResult>('/seen');
+	return response.data;
 }
 
 export function useMarkSeen() {

@@ -5,8 +5,9 @@ import type { JobStartResult } from '@/features/jobs/types/jobStatus';
 import type { StartScrapeBody } from '@/features/jobs/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function startScrape(body: StartScrapeBody = {}): Promise<JobStartResult> {
-	return http.post<JobStartResult>('/scrape', body).then(r => r.data);
+export async function startScrape(body: StartScrapeBody = {}): Promise<JobStartResult> {
+	const response = await http.post<JobStartResult>('/scrape', body);
+	return response.data;
 }
 
 export function useStartScrape() {

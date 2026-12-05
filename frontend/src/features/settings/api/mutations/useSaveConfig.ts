@@ -5,8 +5,9 @@ import { configKeys } from '@/features/settings/api/keys';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
 import { http } from '@/shared/lib/http/client';
 
-export function saveConfig(update: ConfigUpdate): Promise<Config> {
-	return http.put<Config>('/config', update).then(r => r.data);
+export async function saveConfig(update: ConfigUpdate): Promise<Config> {
+	const response = await http.put<Config>('/config', update);
+	return response.data;
 }
 
 export function useSaveConfig() {

@@ -16,7 +16,10 @@ WORKDIR /app/backend
 # Przeglądarka dla Playwright (portale z ochroną antybotową): w kontenerze zawsze działa bez okna,
 # więc wystarczy sam „chromium headless shell” (--only-shell) zamiast pełnego Chromium – dużo mniejszy obraz.
 COPY requirements.txt .
-RUN pip install -r requirements.txt "gunicorn>=23" \
+# libatomic1: needed by the Node.js bundled with Playwright (missing in the slim image – "playwright install" crashes).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && pip install -r requirements.txt "gunicorn>=23" \
  && playwright install --with-deps --only-shell chromium \
  && rm -rf /var/lib/apt/lists/* /root/.cache /tmp/*
 

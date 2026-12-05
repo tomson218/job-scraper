@@ -5,8 +5,9 @@ import { toSkillGapParams } from '@/features/market/model/params';
 import type { SkillGapFilters, SkillGaps } from '@/features/market/types/skillGaps';
 import { http } from '@/shared/lib/http/client';
 
-export function fetchSkillGaps(params: URLSearchParams, signal?: AbortSignal): Promise<SkillGaps> {
-	return http.get<SkillGaps>('/market/skills', { params, signal }).then(r => r.data);
+export async function fetchSkillGaps(params: URLSearchParams, signal?: AbortSignal): Promise<SkillGaps> {
+	const response = await http.get<SkillGaps>('/market/skills', { params, signal });
+	return response.data;
 }
 
 export function skillGapsQueryOptions(filters: SkillGapFilters) {
