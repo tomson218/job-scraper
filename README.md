@@ -27,6 +27,40 @@ Keep the console window open while you use the panel.
 > Both happen automatically on the first start (statuses, notes, favourites and settings are kept). If the old database
 > is locked by another program, the app keeps using the old name and tells you so in the console.
 
+## Screenshots
+
+All screenshots show made-up demo offers and companies.
+
+**The list** – status badges, CV match with the skills it lacks, required English, salary compared with the typical
+pay, and a *You rejected this before* badge on a reposted ad:
+
+![The offer list](screenshots/01-offers.png)
+
+**Applied offers** – the CV you sent, days without a reply and the follow-up buttons:
+
+![Applied offers](screenshots/02-applied.png)
+
+**History** of an application (the **History** button on an offer):
+
+![History of an application](screenshots/03-history.png)
+
+**Interview calendar** – set the date, and the offer shows a reminder that downloads an `.ics` file:
+
+![Setting the interview date](screenshots/04-interview.png)
+![Interview reminders](screenshots/05-interview-reminder.png)
+
+**Statistics** – replies, interviews and rejections by job board and CV profile:
+
+![Application statistics](screenshots/06-statistics.png)
+
+**Market** – the skills offers ask for, the ones your CV lacks, and the typical pay:
+
+![The Market view](screenshots/07-market.png)
+
+**Selecting many offers** – open them in tabs, move them, star them or add a note to all:
+
+![Bulk actions](screenshots/08-bulk-actions.png)
+
 ## Job boards and how they are fetched
 
 | Job board | Method | Notes |
