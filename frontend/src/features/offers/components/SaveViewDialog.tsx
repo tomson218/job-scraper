@@ -23,7 +23,7 @@ export function SaveViewDialog({ onSave, onClose }: Props) {
 		<Dialog open onOpenChange={onClose}>
 			<DialogContent>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						if (value) onSave(value);

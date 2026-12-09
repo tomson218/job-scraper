@@ -59,10 +59,10 @@ export function JobProgress() {
 	const pct = s.total ? Math.round(((s.done ?? 0) / s.total) * 100) : 4;
 
 	return (
-		<section className='mx-auto max-w-6xl px-4 pb-3 sm:px-7' aria-live='polite' aria-label='Task progress'>
+		<section className='page-width pb-3' aria-live='polite' aria-label='Task progress'>
 			<header className='flex flex-wrap items-baseline gap-3'>
 				<h2 className='text-sm font-semibold'>{title}</h2>
-				<output className='text-sm text-muted-foreground'>{count}</output>
+				<output className='text-subtle'>{count}</output>
 				<Button variant='link' size='sm' className='h-auto p-0' onClick={() => setShowLog(v => !v)}>
 					{showLog ? 'hide log' : 'show log'}
 				</Button>

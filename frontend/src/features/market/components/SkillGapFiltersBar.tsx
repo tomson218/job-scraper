@@ -32,7 +32,7 @@ export function SkillGapFiltersBar({
 	keywords,
 }: Props) {
 	return (
-		<p className='flex flex-wrap items-end gap-4'>
+		<fieldset className='field-row'>
 			<Field label='Compare with CV'>
 				<select className={selectClass} value={f.cv} onChange={e => onChange({ cv: e.target.value })}>
 					<option value=''>all profiles</option>
@@ -71,6 +71,6 @@ export function SkillGapFiltersBar({
 				checked={onlyMissing}
 				onChange={onOnlyMissingChange}
 			/>
-		</p>
+		</fieldset>
 	);
 }

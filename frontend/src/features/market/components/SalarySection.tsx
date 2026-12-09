@@ -5,13 +5,11 @@ import type { Salaries, SalaryRow } from '@/features/market/types/salaries';
 function Row({ row }: { row: SalaryRow }) {
 	const typical = row.typical.toLocaleString('en-GB');
 	return (
-		<tr className='border-b'>
-			<th scope='row' className='py-1.5 pr-3 text-left font-medium'>
-				{row.group}
-			</th>
-			<td className='py-1.5 pr-3'>{row.region}</td>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{typical} PLN</td>
-			<td className='py-1.5 text-right tabular-nums'>{row.count}</td>
+		<tr>
+			<th scope='row'>{row.group}</th>
+			<td>{row.region}</td>
+			<td className='num'>{typical} PLN</td>
+			<td className='num'>{row.count}</td>
 		</tr>
 	);
 }
@@ -28,19 +26,15 @@ function SalaryTable({ salaries }: { salaries: Salaries }) {
 		return <p className='text-muted-foreground'>{text}</p>;
 	}
 	return (
-		<table className='w-full text-sm' aria-label='Typical pay'>
+		<table className='data-table' aria-label='Typical pay'>
 			<thead>
-				<tr className='border-b text-xs text-muted-foreground'>
-					<th scope='col' className='py-1.5 pr-3 text-left font-normal'>
-						Job title group
-					</th>
-					<th scope='col' className='py-1.5 pr-3 text-left font-normal'>
-						Region
-					</th>
-					<th scope='col' className='py-1.5 pr-3 text-right font-normal'>
+				<tr>
+					<th scope='col'>Job title group</th>
+					<th scope='col'>Region</th>
+					<th scope='col' className='num'>
 						Typical per month
 					</th>
-					<th scope='col' className='py-1.5 text-right font-normal'>
+					<th scope='col' className='num'>
 						Offers
 					</th>
 				</tr>
@@ -62,7 +56,7 @@ export function SalarySection() {
 			<h3 id='salaries-heading' className='font-semibold'>
 				Typical pay
 			</h3>
-			<p className='text-sm text-muted-foreground'>
+			<p className='text-subtle'>
 				Median of the monthly PLN salaries of all offers in the database. All levels and contract types together
 				– the filters above do not apply.
 			</p>

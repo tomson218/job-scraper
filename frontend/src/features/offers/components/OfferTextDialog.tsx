@@ -11,8 +11,12 @@ export function OfferTextDialog({ offer, onClose }: { offer: Offer | null; onClo
 	const isLoading = text.isPending;
 	const errorText = text.error ? `Could not load the text: ${text.error.message}` : '';
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={!!offer} onOpenChange={open => !open && onClose()}>
+		<Dialog open={!!offer} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-3xl'>
 				<DialogHeader>
 					<DialogTitle className='line-clamp-2'>{offer?.title}</DialogTitle>

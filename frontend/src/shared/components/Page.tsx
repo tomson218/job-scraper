@@ -16,7 +16,7 @@ export function PageHeader({
 		<header className='flex flex-wrap items-end justify-between gap-3 py-5'>
 			<hgroup>
 				<h2 className='text-lg font-semibold tracking-tight'>{title}</h2>
-				{description && <p className='text-sm text-muted-foreground'>{description}</p>}
+				{description && <p className='text-subtle'>{description}</p>}
 			</hgroup>
 			{actions}
 		</header>

@@ -38,6 +38,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 	const act = (a: OfferAction) => () => p.onAction(o, a);
 	const titleId = `offer-${o.uid}-title`;
 	const showFollowup = isApplied(o);
+	const hasCompanyAndLocation = !!o.company && !!o.location;
 
 	return (
 		<li data-uid={o.uid}>
@@ -73,7 +74,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 					</h3>
 					<p className='flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground'>
 						{o.company && <span className='text-foreground'>{o.company}</span>}
-						{o.company && o.location && <span aria-hidden='true'>·</span>}
+						{hasCompanyAndLocation && <span aria-hidden='true'>·</span>}
 						{o.location && (
 							<span className='max-w-[520px] truncate' title={o.location}>
 								{o.location}

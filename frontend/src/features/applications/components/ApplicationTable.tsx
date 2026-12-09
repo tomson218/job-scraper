@@ -10,15 +10,13 @@ function GroupRow({ group }: { group: ApplicationGroup }) {
 	const rejections = countWithShare(group.rejections, total);
 	const waiting = countWithShare(group.waiting, total);
 	return (
-		<tr className='border-b'>
-			<th scope='row' className='py-1.5 pr-3 text-left font-medium'>
-				{group.name}
-			</th>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{total}</td>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{replies}</td>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{interviews}</td>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{rejections}</td>
-			<td className='py-1.5 text-right tabular-nums'>{waiting}</td>
+		<tr>
+			<th scope='row'>{group.name}</th>
+			<td className='num'>{total}</td>
+			<td className='num'>{replies}</td>
+			<td className='num'>{interviews}</td>
+			<td className='num'>{rejections}</td>
+			<td className='num'>{waiting}</td>
 		</tr>
 	);
 }
@@ -26,15 +24,13 @@ function GroupRow({ group }: { group: ApplicationGroup }) {
 /** Outcomes of the applications, one row per job board or CV profile. */
 export function ApplicationTable({ title, groups }: { title: string; groups: ApplicationGroup[] }) {
 	return (
-		<table className='w-full text-sm'>
-			<caption className='py-2 text-left font-semibold'>{title}</caption>
+		<table className='data-table'>
+			<caption>{title}</caption>
 			<thead>
-				<tr className='border-b text-xs text-muted-foreground'>
-					<th scope='col' className='py-1.5 pr-3 text-left font-normal'>
-						Name
-					</th>
+				<tr>
+					<th scope='col'>Name</th>
 					{COLUMNS.map(column => (
-						<th key={column} scope='col' className='py-1.5 pr-3 text-right font-normal'>
+						<th key={column} scope='col' className='num'>
 							{column}
 						</th>
 					))}

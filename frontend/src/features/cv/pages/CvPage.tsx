@@ -12,7 +12,7 @@ import { useConfig } from '@/features/settings/api/queries/useConfig';
 export function CvPage() {
 	const cfg = useConfig();
 	return (
-		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
+		<main className='page'>
 			<PageHeader
 				title='My CVs'
 				description='Up to 20 profiles with CV files (PDF, DOCX, TXT). Every offer shows which CV fits it best – the "Apply" button.'
@@ -44,13 +44,13 @@ function CvForm({ initial }: { initial: CvProfile[] }) {
 
 	return (
 		<form
-			className='grid gap-5'
+			className='stack-lg'
 			onSubmit={e => {
 				e.preventDefault();
 				submit();
 			}}>
 			<CvEditor profiles={profiles} update={fn => setProfiles(fn)} />
-			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
+			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setProfiles(structuredClone(initial))}>
 					<RotateCcw /> Undo changes
 				</Button>

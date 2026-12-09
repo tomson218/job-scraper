@@ -17,6 +17,27 @@ interface Props {
 
 const NO_CV = 'none'; // Radix Select does not allow an empty value
 
+const MIN_FIT_OPTIONS = [
+	{ value: 0, label: 'any match' },
+	...[40, 55, 70].map(percent => ({ value: percent, label: `match ≥ ${percent}%` })),
+];
+
+const PERIOD_OPTIONS = [
+	{ value: 0, label: 'Any time' },
+	{ value: 1, label: 'Found: 24 h' },
+	{ value: 3, label: 'Found: 3 days' },
+	{ value: 7, label: 'Found: 7 days' },
+	{ value: 30, label: 'Found: 30 days' },
+];
+
+const SORT_OPTIONS: { value: Sort; label: string }[] = [
+	{ value: 'newest', label: 'Newest' },
+	{ value: 'seen', label: 'Recently found' },
+	{ value: 'fit', label: 'Best CV match' },
+	{ value: 'salary', label: 'Highest salary' },
+	{ value: 'company', label: 'Company A–Z' },
+];
+
 /** The last filter row: work mode, hiding, CV match, period, sorting and "clear". */
 export function ViewFilters({ filters: f, update, clear }: Props) {
 	const { data: meta } = useMeta();
@@ -24,42 +45,54 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 	const isRemoteTab = f.status === 'remote';
 	const followupLabel = `Waiting for a follow-up (> ${meta?.followup_days ?? 14} days)`;
 	const nearestLabel = `Nearest (drive from ${meta?.home ?? 'Jędrzejów'})`;
+	const sortOptions = [...SORT_OPTIONS, { value: 'distance' as Sort, label: nearestLabel }];
+
+	const handleRemoteChange = (remote: boolean) => update({ remote });
+	const handleHybridChange = (hybrid: boolean) => update({ hybrid });
+	const handleNoAbroadChange = (noAbroad: boolean) => update({ noAbroad });
+	const handleSalaryChange = (salary: boolean) => update({ salary });
+	const handleFollowupChange = (followup: boolean) => update({ followup });
+	const handleHideAppliedChange = (hideApplied: boolean) => update({ hideApplied });
+	const handleHideDeadChange = (hideDead: boolean) => update({ hideDead });
+	const handleCvChange = (value: string) => update({ cv: value === NO_CV ? '' : value });
+	const handleMinFitChange = (value: string) => update({ minFit: Number(value) });
+	const handleDaysChange = (value: string) => update({ days: Number(value) });
+	const handleSortChange = (value: string) => update({ sort: value as Sort });
+
 	return (
 		<FilterRow aria-label='Other filters and sorting'>
-			<CheckField label='Remote' checked={f.remote} onChange={remote => update({ remote })} />
+			<CheckField label='Remote' checked={f.remote} onChange={handleRemoteChange} />
 			<CheckField
 				label='Hybrid'
 				title='With "Remote": remote OR hybrid'
 				checked={f.hybrid}
-				onChange={hybrid => update({ hybrid })}
+				onChange={handleHybridChange}
 			/>
 			<CheckField
 				label='No abroad-only'
 				title='Hides offers located only abroad (e.g. "Remote, Lisbon")'
 				checked={f.noAbroad}
-				onChange={noAbroad => update({ noAbroad })}
+				onChange={handleNoAbroadChange}
 			/>
-			<CheckField label='With salary' checked={f.salary} onChange={salary => update({ salary })} />
-			{isAppliedTab && (
-				<CheckField label={followupLabel} checked={f.followup} onChange={followup => update({ followup })} />
-			)}
+			<CheckField label='With salary' checked={f.salary} onChange={handleSalaryChange} />
+			{isAppliedTab && <CheckField label={followupLabel} checked={f.followup} onChange={handleFollowupChange} />}
 			{isRemoteTab && (
 				<CheckField
 					label='Hide applied'
 					title='Leaves out offers you already applied to or have an interview for'
 					checked={f.hideApplied}
-					onChange={hideApplied => update({ hideApplied })}
+					onChange={handleHideAppliedChange}
 				/>
 			)}
 			<CheckField
 				label='Hide expired'
 				title='Hides offers whose check returned 404 / a redirect / "offer expired"'
 				checked={f.hideDead}
-				onChange={hideDead => update({ hideDead })}
+				onChange={handleHideDeadChange}
 			/>
 			<ReviewedFilter filters={f} update={update} />
 			<FilterSeparator />
-			<Select value={f.cv || NO_CV} onValueChange={v => update({ cv: v === NO_CV ? '' : v })}>
+			<Select value={f.cv || NO_CV} onValueChange={handleCvChange}>
 				<SelectTrigger size='sm' aria-label='CV match' className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
@@ -73,43 +106,41 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 					))}
 				</SelectContent>
 			</Select>
-			<Select value={String(f.minFit)} onValueChange={v => update({ minFit: +v })} disabled={!f.cv}>
+			<Select value={String(f.minFit)} onValueChange={handleMinFitChange} disabled={!f.cv}>
 				<SelectTrigger size='sm' aria-label='Minimum match' className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value='0'>any match</SelectItem>
-					{[40, 55, 70].map(n => (
-						<SelectItem key={n} value={String(n)}>
-							match ≥ {n}%
+					{MIN_FIT_OPTIONS.map(({ value, label }) => (
+						<SelectItem key={value} value={String(value)}>
+							{label}
 						</SelectItem>
 					))}
 				</SelectContent>
 			</Select>
 			<FilterSeparator />
-			<Select value={String(f.days)} onValueChange={v => update({ days: +v })}>
+			<Select value={String(f.days)} onValueChange={handleDaysChange}>
 				<SelectTrigger size='sm' aria-label='Period' className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value='0'>Any time</SelectItem>
-					<SelectItem value='1'>Found: 24 h</SelectItem>
-					<SelectItem value='3'>Found: 3 days</SelectItem>
-					<SelectItem value='7'>Found: 7 days</SelectItem>
-					<SelectItem value='30'>Found: 30 days</SelectItem>
+					{PERIOD_OPTIONS.map(({ value, label }) => (
+						<SelectItem key={value} value={String(value)}>
+							{label}
+						</SelectItem>
+					))}
 				</SelectContent>
 			</Select>
-			<Select value={f.sort} onValueChange={v => update({ sort: v as Sort })}>
+			<Select value={f.sort} onValueChange={handleSortChange}>
 				<SelectTrigger size='sm' aria-label='Sorting' className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value='newest'>Newest</SelectItem>
-					<SelectItem value='seen'>Recently found</SelectItem>
-					<SelectItem value='fit'>Best CV match</SelectItem>
-					<SelectItem value='salary'>Highest salary</SelectItem>
-					<SelectItem value='company'>Company A–Z</SelectItem>
-					<SelectItem value='distance'>{nearestLabel}</SelectItem>
+					{sortOptions.map(({ value, label }) => (
+						<SelectItem key={value} value={value}>
+							{label}
+						</SelectItem>
+					))}
 				</SelectContent>
 			</Select>
 			<Button variant='ghost' size='sm' onClick={clear}>

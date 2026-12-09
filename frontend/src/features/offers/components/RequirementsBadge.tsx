@@ -4,9 +4,13 @@ import { countOf } from '@/shared/common/countOf';
 
 const isSingle = (issues: string[]) => issues.length === 1;
 
+/** The one issue itself, or "breaks N requirements". */
+const describeIssues = (issues: string[]) =>
+	isSingle(issues) ? issues[0] : `breaks ${countOf(issues.length, 'requirement')}`;
+
 /** "Requirements" the offer clearly breaks (e.g. salary below my minimum) – a warning only, the offer is not rejected. */
 export function RequirementsBadge({ issues }: { issues: string[] }) {
-	const label = isSingle(issues) ? issues[0] : `breaks ${countOf(issues.length, 'requirement')}`;
+	const label = describeIssues(issues);
 	const details = `Breaks your requirements:\n• ${issues.join('\n• ')}`;
 	return (
 		<Badge

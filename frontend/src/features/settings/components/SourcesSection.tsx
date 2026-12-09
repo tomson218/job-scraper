@@ -28,13 +28,13 @@ export function SourcesSection({ draft: d, setSource }: Props) {
 			{Object.entries(d.sources)
 				.filter(([, s]) => s.list_urls)
 				.map(([key, s]) => (
-					<fieldset key={key} className='grid gap-1.5'>
+					<fieldset key={key} className='stack-xs'>
 						<legend className='mb-1.5 text-sm font-semibold'>{s.name}</legend>
 						<Field label='Offer list addresses' hint='one address per line, {kw} = phrase'>
 							<Textarea
 								rows={2}
 								spellCheck={false}
-								className='field-sizing-fixed font-mono text-xs'
+								className='code-field'
 								value={(s.list_urls ?? []).join('\n')}
 								onChange={e => setSource(key, { list_urls: e.target.value.split('\n') })}
 							/>

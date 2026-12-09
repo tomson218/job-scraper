@@ -13,7 +13,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 	return (
 		<>
 			<Section title='Preferences' hint='they do not block offers – they help the AI agent judge what suits you'>
-				<p className='flex flex-wrap items-end gap-4'>
+				<fieldset className='field-row'>
 					<Field label='Expected salary' hint='PLN gross / month'>
 						<Input
 							inputMode='numeric'
@@ -39,7 +39,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 							onChange={e => onChange({ languages: e.target.value })}
 						/>
 					</Field>
-				</p>
+				</fieldset>
 				<p className='grid gap-4 sm:grid-cols-2'>
 					<Field label='Technologies I want to work with' hint='one per line or comma-separated'>
 						<Textarea

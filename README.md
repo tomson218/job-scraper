@@ -7,7 +7,7 @@ Everything runs on your own computer (database: `data/offers.db`); nothing is se
 
 ## Quick start (Windows)
 
-1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
+1. Install **Python 3.13** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
 2. Install **Node.js 20+ (LTS)** from [nodejs.org](https://nodejs.org/) – needed only once, to build the panel (React).
 3. Unpack the folder anywhere and double-click **`start.bat`**.
    The first run installs the Python packages, the Chromium browser and builds the panel (2–4 minutes).
@@ -407,8 +407,8 @@ and resource leaks (unclosed files / database connections) fail the test run.
 
 ### CI/CD (GitHub Actions)
 
-- **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.10 and 3.13, frontend tests +
-  type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
+- **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.13, frontend Prettier check +
+  ESLint + tests + type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
   the API and /api/docs must respond, and the database must be created in the mounted `data/` folder).
 - **`release.yml`** – on a version tag (`git tag v1.0.0 && git push origin v1.0.0`): runs the full CI and then publishes
   the images to GitHub Container Registry as `ghcr.io/<owner>/<repo>-backend` and `-frontend`.

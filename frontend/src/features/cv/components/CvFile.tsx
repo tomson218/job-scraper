@@ -83,12 +83,12 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 	return (
 		<section aria-label={`CV file: ${profileName}`} className='grid gap-1.5 rounded-lg border border-dashed p-2'>
 			{file ? (
-				<p className='flex items-center gap-2 text-sm'>
+				<fieldset className='field-row flex-nowrap items-center gap-2 text-sm'>
 					<FileText className='size-4 shrink-0 text-primary' aria-hidden='true' />
 					<span className='min-w-0 flex-1 truncate' title={file.name}>
 						{file.name}
 					</span>
-					<small className='text-xs text-muted-foreground'>{kb(file.size)}</small>
+					<small className='text-hint'>{kb(file.size)}</small>
 					<Button type='button' variant='ghost' size='icon-sm' asChild>
 						<a href={cvFileUrl(profileId)} download aria-label={`Download ${file.name}`}>
 							<Download />
@@ -112,9 +112,9 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 						}>
 						<Trash2 />
 					</Button>
-				</p>
+				</fieldset>
 			) : (
-				<p className='text-xs text-muted-foreground'>
+				<p className='text-hint'>
 					No file – upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).
 				</p>
 			)}

@@ -66,8 +66,8 @@ function DialogContent({
 	);
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-	return <div data-slot='dialog-header' className={cn('flex flex-col gap-2', className)} {...props} />;
+function DialogHeader({ className, ...props }: React.ComponentProps<'header'>) {
+	return <header data-slot='dialog-header' className={cn('flex flex-col gap-2', className)} {...props} />;
 }
 
 function DialogFooter({
@@ -75,11 +75,11 @@ function DialogFooter({
 	showCloseButton = false,
 	children,
 	...props
-}: React.ComponentProps<'div'> & {
+}: React.ComponentProps<'footer'> & {
 	showCloseButton?: boolean;
 }) {
 	return (
-		<div
+		<footer
 			data-slot='dialog-footer'
 			className={cn(
 				'-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end',
@@ -92,7 +92,7 @@ function DialogFooter({
 					<Button variant='outline'>Close</Button>
 				</DialogPrimitive.Close>
 			)}
-		</div>
+		</footer>
 	);
 }
 

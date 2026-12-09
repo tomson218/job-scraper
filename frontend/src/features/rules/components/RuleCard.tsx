@@ -23,6 +23,7 @@ import {
 import { RuleRow } from '@/features/rules/components/RuleRow';
 import { RuleChip } from '@/features/rules/components/RuleChip';
 import { RuleListInput } from '@/features/rules/components/RuleListInput';
+import { Label } from '@/shared/components/ui/label';
 
 interface Props {
 	rule: Rule;
@@ -48,7 +49,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 
 	return (
 		<li className={cn('grid gap-3 rounded-xl border bg-card p-3.5', !r.enabled && 'opacity-60')}>
-			<header className='flex flex-wrap items-center gap-2'>
+			<header className='cluster'>
 				<span className='w-6 text-sm font-semibold text-muted-foreground tabular-nums'>{position}.</span>
 				<Switch
 					checked={r.enabled}
@@ -105,7 +106,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 			<RuleRow label='Where' hint='any one is enough'>
 				<CheckField label='remote from Poland' checked={!!w.remote} onChange={remote => setWhen({ remote })} />
 				<CheckField label='my regions' checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
-				<label className='flex items-center gap-2 text-sm'>
+				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
 					commute up to
 					<Input
 						type='number'
@@ -118,7 +119,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						onChange={e => setWhen({ max_km: kmFromInput(e.target.value) })}
 					/>
 					km
-				</label>
+				</Label>
 				{meta.voivodeships.map(([k, label]) => (
 					<RuleChip key={k} on={isIn(w.voi, k)} onClick={() => setWhen({ voi: toggled(w.voi, k) })}>
 						{label}
@@ -127,7 +128,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 			</RuleRow>
 
 			<RuleRow label='Experience'>
-				<label className='flex items-center gap-2 text-sm'>
+				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
 					at most
 					<Input
 						type='number'
@@ -140,9 +141,9 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						onChange={e => setWhen({ max_years: yearsFromInput(e.target.value) })}
 					/>
 					years
-				</label>
+				</Label>
 				{showYearsHint && (
-					<small className='text-xs text-muted-foreground'>
+					<small className='text-hint'>
 						when the offer does not state the years – it matches unless it is "senior" ("? experience"
 						badge)
 					</small>
@@ -150,7 +151,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 			</RuleRow>
 
 			<RuleRow label='Contract'>
-				<span className='text-sm text-muted-foreground'>only:</span>
+				<span className='text-subtle'>only:</span>
 				{meta.contracts.map(([k, label]) => (
 					<RuleChip
 						key={k}
@@ -202,7 +203,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					value={w.company_any}
 					onChange={company_any => setWhen({ company_any })}
 				/>
-				<label className='flex items-center gap-2 text-sm'>
+				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
 					salary from
 					<Input
 						type='number'
@@ -215,7 +216,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						onChange={e => setWhen({ min_salary: Math.max(0, +e.target.value || 0) })}
 					/>
 					PLN/month
-				</label>
+				</Label>
 			</RuleRow>
 		</li>
 	);

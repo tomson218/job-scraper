@@ -48,11 +48,15 @@ export function NoteDialog({
 		);
 	};
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={!!offer} onOpenChange={open => !open && onClose()}>
+		<Dialog open={!!offer} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						save();

@@ -91,12 +91,12 @@ function matchesTab(o: Offer, tab: string): boolean {
 
 function matching(sp: URLSearchParams): Offer[] {
 	const status = sp.get('status') ?? 'active';
-	const q = (sp.get('q') ?? '').toLowerCase();
+	const searchText = (sp.get('q') ?? '').toLowerCase();
 	const sources = (sp.get('sources') ?? '').split(',').filter(Boolean);
 	return db.offers.filter(
 		o =>
 			matchesTab(o, status) &&
-			(!q || `${o.title} ${o.company}`.toLowerCase().includes(q)) &&
+			(!searchText || `${o.title} ${o.company}`.toLowerCase().includes(searchText)) &&
 			(!sources.length || sources.includes(o.source)) &&
 			(sp.get('remote') !== '1' || !!o.remote) &&
 			(sp.get('salary') !== '1' || !!o.salary_month_min) &&

@@ -7,6 +7,7 @@ import { offersPath, PAGE_SIZES } from '@/features/offers/filters/url';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { OffersPage } from '@/features/offers/types/requests';
 import { cn } from '@/shared/lib/utils';
+import { Label } from '@/shared/components/ui/label';
 
 /** Page numbers to show: 1 … (current ±1) … last. */
 export function pageNumbers(page: Paging['page'], pages: Paging['page']): (Paging['page'] | '…')[] {
@@ -76,7 +77,7 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 					</PaginationContent>
 				</Pagination>
 			)}
-			<label className='flex items-center gap-2 text-muted-foreground'>
+			<Label className='font-normal leading-normal flex items-center gap-2 text-muted-foreground'>
 				Per page
 				<Select value={String(paging.size)} onValueChange={v => onSizeChange(Number(v))}>
 					<SelectTrigger size='sm' aria-label='Offers per page' className='bg-card'>
@@ -90,7 +91,7 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 						))}
 					</SelectContent>
 				</Select>
-			</label>
+			</Label>
 		</footer>
 	);
 }

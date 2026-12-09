@@ -25,7 +25,7 @@ export function SearchSection({ draft: d, onChange: set }: Props) {
 					<Textarea
 						rows={12}
 						spellCheck={false}
-						className='field-sizing-fixed font-mono text-xs'
+						className='code-field'
 						value={d.keywords}
 						onChange={e => set({ keywords: e.target.value })}
 					/>
@@ -41,12 +41,12 @@ export function SearchSection({ draft: d, onChange: set }: Props) {
 						<Textarea
 							rows={5}
 							spellCheck={false}
-							className='field-sizing-fixed font-mono text-xs'
+							className='code-field'
 							value={d.exclude}
 							onChange={e => set({ exclude: e.target.value })}
 						/>
 					</Field>
-					<p className='flex flex-wrap gap-4'>
+					<fieldset className='field-row items-stretch'>
 						<Field label='Pages per phrase'>
 							<Input
 								type='number'
@@ -60,7 +60,7 @@ export function SearchSection({ draft: d, onChange: set }: Props) {
 						<Field label='Location (LinkedIn)' className='flex-1'>
 							<Input value={d.location} onChange={e => set({ location: e.target.value })} />
 						</Field>
-					</p>
+					</fieldset>
 					<SwitchRow
 						checked={d.visible}
 						onChange={visible => set({ visible })}

@@ -29,7 +29,7 @@ export function SettingsPage() {
 	const cfg = useConfig();
 	const meta = useMeta();
 	return (
-		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
+		<main className='page'>
 			<PageHeader title='Settings' description='Saved to data/config.json on your computer.' />
 			{cfg.data && meta.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
@@ -62,7 +62,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 	return (
 		<form
-			className='grid gap-5'
+			className='stack-lg'
 			onSubmit={e => {
 				e.preventDefault();
 				submit();
@@ -92,7 +92,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 					onChange={rulesAuto => set({ rulesAuto })}
 					label='Apply automatically after every fetch (after the "still online" check)'
 				/>
-				<p className='text-xs text-muted-foreground'>
+				<p className='text-hint'>
 					Rules only touch offers with the status "new", not starred and not changed by a rule before – they
 					never overwrite your own changes. Undo the last run with "Undo rules" above the offer list.
 				</p>
@@ -111,7 +111,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 			<RunsSection meta={meta} />
 
-			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
+			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>
 					<RotateCcw /> Undo changes
 				</Button>

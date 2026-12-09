@@ -35,8 +35,8 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 	const body: RulesPreviewBody = { ...previewBody, rules };
 
 	return (
-		<div className='grid gap-3'>
-			<ol className='grid gap-3'>
+		<section className='stack-md'>
+			<ol className='stack-md'>
 				{rules.map((r, i) => (
 					<RuleCard
 						key={r.id}
@@ -57,6 +57,6 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 				</Button>
 			</p>
 			<RulesPreviewPanel body={body} />
-		</div>
+		</section>
 	);
 }

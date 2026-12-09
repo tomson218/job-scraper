@@ -15,7 +15,7 @@ export const jobStatusQueryOptions = () =>
 	queryOptions({
 		queryKey: jobKeys.status,
 		queryFn: ({ signal }) => fetchJobStatus(signal),
-		refetchInterval: q => (q.state.data?.running ? POLL_MS : false),
+		refetchInterval: query => (query.state.data?.running ? POLL_MS : false),
 		refetchOnWindowFocus: false,
 	});
 

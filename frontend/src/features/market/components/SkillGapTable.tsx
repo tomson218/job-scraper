@@ -10,16 +10,14 @@ function SkillRow({ s }: { s: SkillDemand }) {
 	const offersText = `${s.count} (${s.share}%)`;
 	return (
 		<tr className={cn('border-b', missing && 'bg-warn/5')}>
-			<th scope='row' className='py-1.5 pr-3 text-left font-medium'>
-				{s.skill}
-			</th>
-			<td className='w-1/2 py-1.5 pr-3'>
+			<th scope='row'>{s.skill}</th>
+			<td className='w-1/2'>
 				<span className='block h-2 rounded bg-muted' aria-hidden='true'>
 					<span className={cn('block h-2 rounded', missing ? 'bg-warn' : 'bg-primary')} style={barStyle} />
 				</span>
 			</td>
-			<td className='py-1.5 pr-3 text-right tabular-nums'>{offersText}</td>
-			<td className='py-1.5'>
+			<td className='num'>{offersText}</td>
+			<td>
 				{missing ? (
 					<span className='inline-flex items-center gap-1 text-warn'>
 						<CircleAlert className='size-4' /> not in CV
@@ -37,21 +35,15 @@ function SkillRow({ s }: { s: SkillDemand }) {
 /** Skills from the most demanded, with a share bar; skills missing from the CV are highlighted. */
 export function SkillGapTable({ skills }: { skills: SkillDemand[] }) {
 	return (
-		<table className='w-full text-sm'>
+		<table className='data-table'>
 			<thead>
 				<tr className='border-b text-left text-xs text-muted-foreground'>
-					<th scope='col' className='py-1.5 pr-3 font-normal'>
-						Skill
-					</th>
-					<th scope='col' className='py-1.5 pr-3 font-normal'>
-						How often
-					</th>
-					<th scope='col' className='py-1.5 pr-3 text-right font-normal'>
+					<th scope='col'>Skill</th>
+					<th scope='col'>How often</th>
+					<th scope='col' className='num'>
 						Offers
 					</th>
-					<th scope='col' className='py-1.5 font-normal'>
-						In CV
-					</th>
+					<th scope='col'>In CV</th>
 				</tr>
 			</thead>
 			<tbody>

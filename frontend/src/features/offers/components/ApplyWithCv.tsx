@@ -39,9 +39,9 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 			<PopoverContent align='end' className='w-80'>
 				<header className='mb-2'>
 					<h4 className='text-sm font-semibold'>Which CV to send?</h4>
-					<p className='text-xs text-muted-foreground'>From the best match for this offer</p>
+					<p className='text-hint'>From the best match for this offer</p>
 				</header>
-				<ol className='grid gap-1.5' aria-label='CV profiles from the best'>
+				<ol className='stack-xs' aria-label='CV profiles from the best'>
 					{ranking.map((cv, i) => (
 						<li
 							key={cv.profile}
@@ -52,7 +52,7 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 							<FileText className='size-4 shrink-0 text-muted-foreground' />
 							<span className='min-w-0 flex-1'>
 								<span className='block truncate text-sm font-medium'>{cv.profile_name}</span>
-								<span className='text-xs text-muted-foreground'>
+								<span className='text-hint'>
 									match{' '}
 									<data value={cv.score} className={cn('font-semibold tabular-nums', tone(cv.score))}>
 										{cv.score}%

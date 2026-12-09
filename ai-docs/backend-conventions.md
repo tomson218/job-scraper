@@ -3,7 +3,7 @@
 ## Folders
 
 ```
-backend/                  Python 3.10+, Flask, SQLite (data/offers.db), Playwright
+backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwright
   app.py                  entry point
   api/                    HTTP API – one module (Blueprint) per entity: offers.py, meta.py, rules.py, settings.py…
     openapi.yaml          documentation of EVERY endpoint (a test checks code and docs match)

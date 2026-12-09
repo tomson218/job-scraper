@@ -6,6 +6,7 @@ import { CvFile } from '@/features/cv/components/CvFile';
 import { ListArea } from '@/features/cv/components/ListArea';
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
+import { Label } from '@/shared/components/ui/label';
 
 interface Props {
 	profile: CvProfile;
@@ -22,7 +23,7 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 			<legend className='sr-only'>
 				CV profile {i + 1}: {p.name}
 			</legend>
-			<p className='flex items-center gap-2'>
+			<fieldset className='field-row flex-nowrap items-center gap-2'>
 				<Input
 					value={p.name}
 					placeholder='Profile name, e.g. Data Engineer'
@@ -40,7 +41,7 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 					onClick={onRemove}>
 					<Trash2 />
 				</Button>
-			</p>
+			</fieldset>
 			<CvFile
 				profileId={p.id}
 				profileName={p.name}
@@ -65,8 +66,8 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 				value={p.skills}
 				onChange={skills => onChange({ skills })}
 			/>
-			<p className='flex gap-3'>
-				<label className='grid gap-1 text-xs text-muted-foreground'>
+			<fieldset className='field-row flex-nowrap items-stretch gap-3'>
+				<Label className='font-normal leading-normal grid gap-1 text-xs text-muted-foreground'>
 					Years of experience
 					<Input
 						type='number'
@@ -77,7 +78,7 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 						value={p.years ?? 0}
 						onChange={e => onChange({ years: +e.target.value || 0 })}
 					/>
-				</label>
+				</Label>
 				<span className='grid flex-1 gap-1 text-xs text-muted-foreground'>
 					Your level
 					<Select value={p.level} onValueChange={v => onChange({ level: v as CvProfile['level'] })}>
@@ -93,7 +94,7 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 						</SelectContent>
 					</Select>
 				</span>
-			</p>
+			</fieldset>
 		</fieldset>
 	);
 }

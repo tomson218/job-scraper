@@ -22,6 +22,7 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 	const fetchUids = useFetchMatchingUids();
 	const groups = meta?.title_groups ?? [];
 	if (!groups.length) return null;
+	const canRejectGroup = !!f.group && !['rejected', 'hidden'].includes(f.status);
 
 	const rejectGroup = async () => {
 		try {
@@ -63,7 +64,7 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 					<span className='font-normal text-muted-foreground'>{g.count}</span>
 				</GroupChip>
 			))}
-			{f.group && !['rejected', 'hidden'].includes(f.status) && (
+			{canRejectGroup && (
 				<Button
 					variant='ghost'
 					size='sm'

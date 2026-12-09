@@ -23,7 +23,7 @@ function Report({ stats }: { stats: ApplicationStats }) {
 export function StatisticsPage() {
 	const report = useApplicationStats();
 	return (
-		<main className='mx-auto grid max-w-6xl gap-4 px-4 pb-24 sm:px-7'>
+		<main className='page stack'>
 			<PageHeader
 				title='Statistics'
 				description='How many applications got a reply (including interviews and rejections), by job board and CV profile. Percentages are of the applications in that row.'
