@@ -19,6 +19,8 @@ Keep the console window open while you use the panel.
 |---|---|
 | `start.bat` | starts the panel |
 | `refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
+| `check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone |
+| `check-interesting.bat` | the same for offers with the **Interesting** status |
 | `diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
 | `scripts/setup-env.bat` | shared first-run setup used by the three files above (Python venv, packages, Chromium) |
 
