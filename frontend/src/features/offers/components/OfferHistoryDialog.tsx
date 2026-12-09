@@ -46,8 +46,12 @@ export function OfferHistoryDialog({ offer, cvNames, onClose }: Props) {
 		cv: cvText(e.cv, cvNames),
 	}));
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle className='line-clamp-2'>{offer?.title}</DialogTitle>

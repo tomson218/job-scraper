@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Input } from '@/shared/components/ui/input';
+import { Label } from '@/shared/components/ui/label';
 
 const toList = (s: string) =>
 	s
@@ -19,7 +20,7 @@ export function RuleListInput({
 }) {
 	const [text, setText] = useState((value ?? []).join(', '));
 	return (
-		<label className='flex items-center gap-2 text-sm'>
+		<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
 			{label}
 			<Input
 				className='h-8 w-56'
@@ -28,6 +29,6 @@ export function RuleListInput({
 				onChange={e => setText(e.target.value)}
 				onBlur={() => onChange(toList(text))}
 			/>
-		</label>
+		</Label>
 	);
 }

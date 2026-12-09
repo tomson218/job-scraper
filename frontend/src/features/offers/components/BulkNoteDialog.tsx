@@ -62,11 +62,15 @@ export function BulkNoteDialog({ uids, onClose, onDone }: Props) {
 		);
 	};
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						save();

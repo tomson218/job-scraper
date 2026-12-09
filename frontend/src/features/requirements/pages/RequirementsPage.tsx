@@ -27,7 +27,7 @@ export function RequirementsPage() {
 		</>
 	);
 	return (
-		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
+		<main className='page'>
 			<PageHeader title='My requirements' description={description} />
 			{cfg.data ? <RequirementsForm initial={cfg.data.requirements} /> : <PageState error={cfg.error} />}
 		</main>
@@ -55,14 +55,14 @@ function RequirementsForm({ initial }: { initial: Requirements }) {
 
 	return (
 		<form
-			className='grid gap-5'
+			className='stack-lg'
 			onSubmit={e => {
 				e.preventDefault();
 				submit();
 			}}>
 			<HardRequirements draft={draft} contractOptions={contractOptions} onChange={update} />
 			<Preferences draft={draft} onChange={update} />
-			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
+			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setDraft(toRequirementsDraft(initial))}>
 					<RotateCcw /> Undo changes
 				</Button>

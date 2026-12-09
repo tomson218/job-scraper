@@ -33,7 +33,7 @@ export function MarketPage() {
 	const showTable = hasSkills(skills);
 
 	return (
-		<main className='mx-auto grid max-w-6xl gap-4 px-4 pb-24 sm:px-7'>
+		<main className='page stack'>
 			<PageHeader
 				title='Market'
 				description='Skills your offers ask for most often (without rejected and hidden ones) – and which your CV lacks. The list fills in from the offer pages during the "still online" check.'
@@ -48,7 +48,7 @@ export function MarketPage() {
 			/>
 			{report.data ? (
 				<>
-					<p className='text-sm text-muted-foreground' aria-live='polite'>
+					<p className='text-subtle' aria-live='polite'>
 						{summary}
 					</p>
 					{showTable ? (

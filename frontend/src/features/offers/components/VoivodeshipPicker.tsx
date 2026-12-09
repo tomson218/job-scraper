@@ -24,18 +24,28 @@ function describeRegions(names: string[]): string {
 }
 
 /** Voivodeship filter: a popover with the list, a "my regions" shortcut. */
-export function VoivodeshipPicker({ filters: f, update }: Props) {
+export function VoivodeshipPicker({ filters, update }: Props) {
 	const { data: meta } = useMeta();
-	const names = Object.fromEntries(meta?.voivodeships ?? []);
-	const byVoi = meta?.stats.by_voivodeship ?? {};
-	const mine = meta?.my_voivodeships ?? [];
-	const sel = f.voi.map(v => names[v] ?? v);
-	const selectionText = describeRegions(sel);
+	const regionNameByKey = Object.fromEntries(meta?.voivodeships ?? []);
+	const offerCountByRegion = meta?.stats.by_voivodeship ?? {};
+	const myRegionKeys = meta?.my_voivodeships ?? [];
+	const selectedNames = filters.voi.map(key => regionNameByKey[key] ?? key);
+	const selectionText = describeRegions(selectedNames);
+	const quickPicks = [
+		{ label: 'my regions', regions: myRegionKeys },
+		{ label: 'clear', regions: [] },
+	];
+
+	const handleQuickPick = (regions: string[]) => update({ voi: regions });
+	const handleRegionToggle = (key: string) => update({ voi: toggle(filters.voi, key) });
 
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
-				<Button variant='outline' size='sm' className={cn('bg-card', sel.length && 'border-primary bg-accent')}>
+				<Button
+					variant='outline'
+					size='sm'
+					className={cn('bg-card', selectedNames.length && 'border-primary bg-accent')}>
 					<span className='font-semibold'>Region</span>
 					<span className='text-muted-foreground'>{selectionText}</span>
 					<ChevronDown className='text-muted-foreground' />
@@ -43,30 +53,31 @@ export function VoivodeshipPicker({ filters: f, update }: Props) {
 			</PopoverTrigger>
 			<PopoverContent align='start' className='w-[440px] max-w-[calc(100vw-2rem)]'>
 				<menu className='mb-2 flex gap-3' aria-label='Quick pick'>
-					<li>
-						<Button variant='link' size='sm' className='h-auto p-0' onClick={() => update({ voi: mine })}>
-							my regions
-						</Button>
-					</li>
-					<li>
-						<Button variant='link' size='sm' className='h-auto p-0' onClick={() => update({ voi: [] })}>
-							clear
-						</Button>
-					</li>
+					{quickPicks.map(({ label, regions }) => (
+						<li key={label}>
+							<Button
+								variant='link'
+								size='sm'
+								className='h-auto p-0'
+								onClick={() => handleQuickPick(regions)}>
+								{label}
+							</Button>
+						</li>
+					))}
 				</menu>
 				<fieldset
 					className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-1.5'
 					aria-label='Regions'>
-					{meta?.voivodeships.map(([k, label]) => (
+					{meta?.voivodeships.map(([key, name]) => (
 						<CheckField
-							key={k}
-							checked={f.voi.includes(k)}
-							onChange={() => update({ voi: toggle(f.voi, k) })}
+							key={key}
+							checked={filters.voi.includes(key)}
+							onChange={() => handleRegionToggle(key)}
 							label={
 								<>
-									<span className={cn(mine.includes(k) && 'font-semibold')}>{label}</span>
-									{byVoi[k] ? (
-										<span className='text-xs text-muted-foreground'>{byVoi[k]}</span>
+									<span className={cn(myRegionKeys.includes(key) && 'font-semibold')}>{name}</span>
+									{offerCountByRegion[key] ? (
+										<span className='text-hint'>{offerCountByRegion[key]}</span>
 									) : null}
 								</>
 							}

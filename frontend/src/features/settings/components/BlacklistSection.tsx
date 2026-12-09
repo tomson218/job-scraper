@@ -23,7 +23,7 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 						<Textarea
 							rows={5}
 							spellCheck={false}
-							className='field-sizing-fixed font-mono text-xs'
+							className='code-field'
 							value={d.blTitles}
 							onChange={e => set({ blTitles: e.target.value })}
 						/>
@@ -32,7 +32,7 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 						<Textarea
 							rows={5}
 							spellCheck={false}
-							className='field-sizing-fixed font-mono text-xs'
+							className='code-field'
 							value={d.blCompanies}
 							onChange={e => set({ blCompanies: e.target.value })}
 						/>
@@ -43,7 +43,7 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 						<Textarea
 							rows={5}
 							spellCheck={false}
-							className='field-sizing-fixed font-mono text-xs'
+							className='code-field'
 							value={d.blPhrases}
 							onChange={e => set({ blPhrases: e.target.value })}
 						/>
@@ -63,7 +63,7 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 					<Textarea
 						rows={6}
 						spellCheck={false}
-						className='field-sizing-fixed font-mono text-xs'
+						className='code-field'
 						value={d.groups}
 						onChange={e => set({ groups: e.target.value })}
 					/>

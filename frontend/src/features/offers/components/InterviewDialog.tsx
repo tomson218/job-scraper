@@ -51,11 +51,15 @@ export function InterviewDialog({ offer, filters, paging, onClose }: Props) {
 		);
 	};
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={isOpen} onOpenChange={open => !open && onClose()}>
+		<Dialog open={isOpen} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-md'>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						save({ interview_at: at, status: 'interview' }, 'Interview saved – good luck!');
@@ -64,11 +68,11 @@ export function InterviewDialog({ offer, filters, paging, onClose }: Props) {
 						<DialogTitle>Interview</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{offer?.title}</DialogDescription>
 					</DialogHeader>
-					<Label className='grid gap-1.5'>
+					<Label className='stack-xs'>
 						Date and time
 						<Input type='datetime-local' value={at} onChange={e => setAt(e.target.value)} />
 					</Label>
-					<p className='text-xs text-muted-foreground'>
+					<p className='text-hint'>
 						The offer moves to the Interview status. Click the reminder on the offer to add it to your
 						calendar.
 					</p>

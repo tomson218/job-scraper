@@ -11,7 +11,7 @@ export function FilterRow({
 	'aria-label'?: string;
 }) {
 	return (
-		<fieldset className='flex flex-wrap items-center gap-2' aria-label={legend ? undefined : label}>
+		<fieldset className='cluster' aria-label={legend ? undefined : label}>
 			{legend && <legend className='float-left mr-2 text-sm font-semibold'>{legend}</legend>}
 			{children}
 		</fieldset>

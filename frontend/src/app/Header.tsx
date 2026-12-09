@@ -56,7 +56,7 @@ export function Header() {
 	const subtitle = describeDatabase(isError, st, run);
 
 	return (
-		<header className='mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-3 sm:px-7'>
+		<header className='page-width flex flex-wrap items-center justify-between gap-4 pt-5 pb-3'>
 			<hgroup className='flex items-center gap-3'>
 				<span
 					className='grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm'
@@ -65,7 +65,7 @@ export function Header() {
 				</span>
 				<span>
 					<h1 className='text-xl font-semibold tracking-tight'>Job offers</h1>
-					<p className='text-sm text-muted-foreground' aria-live='polite'>
+					<p className='text-subtle' aria-live='polite'>
 						{subtitle}
 					</p>
 				</span>

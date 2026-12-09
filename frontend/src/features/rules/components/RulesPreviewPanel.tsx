@@ -32,14 +32,12 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 
 	return (
 		<section className='grid gap-2 rounded-xl border border-dashed p-3.5' aria-label='Rules preview'>
-			<p className='flex flex-wrap items-center gap-2'>
+			<p className='cluster'>
 				<Button type='button' variant='secondary' size='sm' onClick={run} disabled={preview.isPending}>
 					{preview.isPending ? <Loader2 className='animate-spin' /> : <Eye />} Preview: what will the rules
 					do?
 				</Button>
-				<small className='text-xs text-muted-foreground'>
-					computed from the unsaved form – nothing changes in the offers
-				</small>
+				<small className='text-hint'>computed from the unsaved form – nothing changes in the offers</small>
 			</p>
 			{data && (
 				<>

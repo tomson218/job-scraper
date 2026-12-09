@@ -25,7 +25,7 @@ export function ChecksSection({ draft: d, onChange: set }: Props) {
 			</Section>
 
 			<Section title='Offer liveness'>
-				<p className='flex flex-wrap items-end gap-6'>
+				<fieldset className='field-row gap-6'>
 					<SwitchRow
 						checked={d.aliveAfter}
 						onChange={aliveAfter => set({ aliveAfter })}
@@ -41,7 +41,7 @@ export function ChecksSection({ draft: d, onChange: set }: Props) {
 							onChange={e => set({ aliveHours: +e.target.value })}
 						/>
 					</Field>
-				</p>
+				</fieldset>
 			</Section>
 		</>
 	);

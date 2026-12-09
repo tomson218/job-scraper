@@ -25,7 +25,8 @@ interface Props {
 const ANY_EXP = 'any';
 const EXP_YEARS = ['1', '2', '3', '5'] as const;
 const KM_OPTIONS = [20, 40, 60, 80, 120, 200] as const;
-const expLabel = (n: (typeof EXP_YEARS)[number]) => `Experience: up to ${n} ${n === '1' ? 'year' : 'years'}`;
+const expLabel = (years: (typeof EXP_YEARS)[number]) =>
+	`Experience: up to ${years} ${years === '1' ? 'year' : 'years'}`;
 
 /** The search box and all filters of the offer list. */
 export function OfferFilters({ filters: f, update, clear }: Props) {
@@ -36,18 +37,18 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 	const anyDistanceLabel = `Commute from ${home}: any`;
 
 	// search box debounced by 250 ms
-	const [q, setQ] = useState<F['q']>(f.q);
+	const [searchText, setSearchText] = useState<F['q']>(f.q);
 	// the address changed (Back button, "clear") -> show its phrase
-	const [urlQ, setUrlQ] = useState<F['q']>(f.q);
-	if (f.q !== urlQ) {
-		setUrlQ(f.q);
-		setQ(f.q);
+	const [urlSearchText, setUrlSearchText] = useState<F['q']>(f.q);
+	if (f.q !== urlSearchText) {
+		setUrlSearchText(f.q);
+		setSearchText(f.q);
 	}
 	useEffect(() => {
-		if (q.trim() === f.q) return;
-		const t = setTimeout(() => update({ q: q.trim() }), 250);
-		return () => clearTimeout(t);
-	}, [q, f.q, update]);
+		if (searchText.trim() === f.q) return;
+		const timer = setTimeout(() => update({ q: searchText.trim() }), 250);
+		return () => clearTimeout(timer);
+	}, [searchText, f.q, update]);
 
 	// a CV profile that has disappeared from the settings
 	useEffect(() => {
@@ -64,23 +65,25 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					className='h-10 bg-card pl-9'
 					autoComplete='off'
 					placeholder='Search: job title, company, city, technology…'
-					value={q}
-					onChange={e => setQ(e.target.value)}
+					value={searchText}
+					onChange={e => setSearchText(e.target.value)}
 					aria-label='Search offers'
 				/>
 			</p>
 
 			<FilterRow aria-label='Job boards'>
 				{meta?.sources.map(s => {
-					const n = st?.by_source?.[s.key] ?? 0;
-					if (!s.enabled && !n) return null;
+					const offerCount = st?.by_source?.[s.key] ?? 0;
+					if (!s.enabled && !offerCount) return null;
 					return (
 						<FilterChip
 							key={s.key}
 							on={f.sources.includes(s.key)}
 							onClick={() => update({ sources: toggle(f.sources, s.key) })}>
 							{s.name}
-							{n ? <span className='font-normal text-muted-foreground'>{n}</span> : null}
+							{offerCount ? (
+								<span className='font-normal text-muted-foreground'>{offerCount}</span>
+							) : null}
 						</FilterChip>
 					);
 				})}
@@ -150,9 +153,9 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value={ANY_EXP}>Experience: any</SelectItem>
-						{EXP_YEARS.map(n => (
-							<SelectItem key={n} value={n}>
-								{expLabel(n)}
+						{EXP_YEARS.map(years => (
+							<SelectItem key={years} value={years}>
+								{expLabel(years)}
 							</SelectItem>
 						))}
 						<SelectItem value='unknown'>Experience: not stated</SelectItem>

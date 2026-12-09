@@ -4,13 +4,21 @@ import type { FiltersUpdate } from '@/features/offers/types/ui';
 
 const ANY = 'any'; // Radix Select does not allow an empty value
 
+const OPTIONS = [
+	{ value: ANY, label: 'Note: any' },
+	{ value: '1', label: 'Note: reviewed' },
+	{ value: '0', label: 'Note: not reviewed' },
+];
+
 const toValue = (reviewed: Reviewed) => reviewed || ANY;
 const fromValue = (value: string) => (value === ANY ? '' : value) as Reviewed;
 
 /** Offers marked "Reviewed" in their note: any / only those / without them. */
 export function ReviewedFilter({ filters, update }: { filters: Filters; update: FiltersUpdate }) {
+	const handleReviewedChange = (value: string) => update({ reviewed: fromValue(value) });
+
 	return (
-		<Select value={toValue(filters.reviewed)} onValueChange={v => update({ reviewed: fromValue(v) })}>
+		<Select value={toValue(filters.reviewed)} onValueChange={handleReviewedChange}>
 			<SelectTrigger
 				size='sm'
 				aria-label='Note "Reviewed"'
@@ -19,9 +27,11 @@ export function ReviewedFilter({ filters, update }: { filters: Filters; update: 
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
-				<SelectItem value={ANY}>Note: any</SelectItem>
-				<SelectItem value='1'>Note: reviewed</SelectItem>
-				<SelectItem value='0'>Note: not reviewed</SelectItem>
+				{OPTIONS.map(({ value, label }) => (
+					<SelectItem key={value} value={value}>
+						{label}
+					</SelectItem>
+				))}
 			</SelectContent>
 		</Select>
 	);

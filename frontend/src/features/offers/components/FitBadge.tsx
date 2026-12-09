@@ -7,6 +7,7 @@ import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
 export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileName: boolean }) {
 	const tone = scoreTone(f.score);
 	const toneClass = TONE_CLASS[tone];
+	const hasTechnologyList = f.matched.length > 0 || f.missing.length > 0;
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>
@@ -37,7 +38,7 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 							<dd>{f.missing.join(', ')}</dd>
 						</>
 					)}
-					{!f.matched.length && !f.missing.length && (
+					{!hasTechnologyList && (
 						<dd className='col-span-2'>no technology list – scored from the title and level</dd>
 					)}
 					{f.level && (

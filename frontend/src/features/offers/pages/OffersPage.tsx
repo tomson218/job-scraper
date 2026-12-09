@@ -62,7 +62,7 @@ function OffersView() {
 			<SavedViews filters={filters} />
 			<GroupBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
-			<p className='text-xs text-muted-foreground'>
+			<p className='text-hint'>
 				Shortcuts: <kbd>j</kbd>/<kbd>k</kbd> next/previous · <kbd>s</kbd> star · <kbd>i</kbd> interesting ·{' '}
 				<kbd>r</kbd> reject · <kbd>h</kbd> hide · <kbd>a</kbd> applied · <kbd>o</kbd> open · <kbd>x</kbd> select
 			</p>

@@ -24,6 +24,7 @@ import { useOfferSelection } from '@/features/offers/hooks/useOfferSelection';
 import { useOfferActions } from '@/features/offers/hooks/useOfferActions';
 import { useBulkActions } from '@/features/offers/hooks/useBulkActions';
 import { EmptyState } from '@/features/offers/components/EmptyState';
+import { Label } from '@/shared/components/ui/label';
 
 interface Props {
 	filters: Filters;
@@ -41,16 +42,16 @@ function checkboxState(isAllSelected: boolean, selectedCount: number): boolean |
 /** A page of offers + selection (also "all matching" – from all pages) and bulk actions. */
 export function OfferList({ filters, paging, setPaging }: Props) {
 	const { data: meta } = useMeta();
-	const q = useOffers(filters, paging);
+	const offersQuery = useOffers(filters, paging);
 
-	const offers = useMemo<Offer[]>(() => q.data?.offers ?? [], [q.data]);
-	const total: OffersPage['total'] = q.data?.total ?? 0;
+	const offers = useMemo<Offer[]>(() => offersQuery.data?.offers ?? [], [offersQuery.data]);
+	const total: OffersPage['total'] = offersQuery.data?.total ?? 0;
 	const pages: Paging['page'] = Math.max(1, Math.ceil(total / paging.size));
 
 	// page out of range (e.g. after moving the offers from the last page) -> the last existing one
 	useEffect(() => {
-		if (q.isSuccess && !q.isPlaceholderData && paging.page > pages) setPaging({ page: pages });
-	}, [q.isSuccess, q.isPlaceholderData, paging.page, pages, setPaging]);
+		if (offersQuery.isSuccess && !offersQuery.isPlaceholderData && paging.page > pages) setPaging({ page: pages });
+	}, [offersQuery.isSuccess, offersQuery.isPlaceholderData, paging.page, pages, setPaging]);
 
 	const {
 		selected,
@@ -94,19 +95,26 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	);
 	const lastSeen = meta?.last_seen_at ?? '';
 	const homeName = meta?.home ?? 'Jędrzejów';
-	const n = selected.size;
+	const selectedCount = selected.size;
 	const loadedSelected = offers.filter(o => selected.has(o.uid)).length;
 	const allLoadedSelected = offers.length > 0 && loadedSelected === offers.length;
 	const pageChecked = checkboxState(allLoadedSelected, loadedSelected);
+	const hasMultiplePages = pages > 1;
+	const countText = total
+		? countOf(total, 'offer') + (hasMultiplePages ? ` · page ${Math.min(paging.page, pages)} of ${pages}` : '')
+		: '';
+	const canSelectAllMatching = total > 0 && !allMatching;
+	const isEmptyResult = offersQuery.isSuccess && !total;
+	const isNewOffer = (offer: Offer) => offer.status === 'new' && (!lastSeen || offer.first_seen > lastSeen);
 
 	return (
 		<>
-			<section aria-labelledby='offers-heading' aria-busy={q.isFetching}>
+			<section aria-labelledby='offers-heading' aria-busy={offersQuery.isFetching}>
 				<header className='flex flex-wrap items-center justify-between gap-2 px-0.5 py-2.5 text-sm'>
 					<h2 id='offers-heading' className='sr-only'>
 						Offers
 					</h2>
-					<label className='flex items-center gap-2'>
+					<Label className='font-normal leading-normal flex items-center gap-2'>
 						<Checkbox
 							aria-label='Select all on this page'
 							checked={pageChecked}
@@ -115,17 +123,12 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 								setSelected(v === true ? new Set(offers.map(o => o.uid)) : new Set());
 							}}
 						/>
-						<output className='text-muted-foreground'>
-							{total
-								? countOf(total, 'offer') +
-									(pages > 1 ? ` · page ${Math.min(paging.page, pages)} of ${pages}` : '')
-								: ''}
-						</output>
-						{q.isFetching && (
+						<output className='text-muted-foreground'>{countText}</output>
+						{offersQuery.isFetching && (
 							<Loader2 className='size-3.5 animate-spin text-muted-foreground' aria-label='refreshing' />
 						)}
-					</label>
-					{total > 0 && !allMatching && (
+					</Label>
+					{canSelectAllMatching && (
 						<Button
 							variant='link'
 							size='sm'
@@ -138,16 +141,18 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 					)}
 				</header>
 
-				{q.isError && <EmptyState title='Error'>Could not load offers: {q.error.message}</EmptyState>}
+				{offersQuery.isError && (
+					<EmptyState title='Error'>Could not load offers: {offersQuery.error.message}</EmptyState>
+				)}
 
-				<ol className='grid gap-2'>
+				<ol className='stack-sm'>
 					{offers.map(o => (
 						<OfferItem
 							key={o.uid}
 							offer={o}
 							selected={selected.has(o.uid)}
 							active={o.uid === activeUid}
-							isNew={o.status === 'new' && (!lastSeen || o.first_seen > lastSeen)}
+							isNew={isNewOffer(o)}
 							showProfileName={filters.cv === 'best'}
 							sourceNames={names}
 							voiNames={voiNames}
@@ -161,7 +166,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 					))}
 				</ol>
 
-				{q.isSuccess && !total && (
+				{isEmptyResult && (
 					<EmptyState title='Empty'>
 						{meta?.stats.total ? (
 							'Nothing matches the filters. Try clearing them or switch to another tab.'
@@ -183,7 +188,9 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				)}
 			</section>
 
-			{n > 0 && <BulkBar count={n} allMatching={allMatching} busy={busy} onAction={onBulk} />}
+			{selectedCount > 0 && (
+				<BulkBar count={selectedCount} allMatching={allMatching} busy={busy} onAction={onBulk} />
+			)}
 			<NoteDialog offer={noteFor} filters={filters} paging={paging} onClose={() => setNoteFor(null)} />
 			<OfferTextDialog offer={textFor} onClose={() => setTextFor(null)} />
 			<OfferHistoryDialog offer={historyFor} cvNames={cvNames} onClose={() => setHistoryFor(null)} />

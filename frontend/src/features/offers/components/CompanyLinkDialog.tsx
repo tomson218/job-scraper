@@ -53,11 +53,15 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 		);
 	};
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={!!offer} onOpenChange={open => !open && onClose()}>
+		<Dialog open={!!offer} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						save();
@@ -75,7 +79,7 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 						placeholder='https://careers.company.com/job/…'
 						aria-label='Offer address on the employer’s site'
 					/>
-					<small className='text-xs text-muted-foreground'>
+					<small className='text-hint'>
 						An empty field removes the link. A link found automatically never overwrites one entered by
 						hand.
 					</small>

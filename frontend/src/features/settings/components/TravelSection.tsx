@@ -25,7 +25,7 @@ export function TravelSection({ draft: d, onChange }: Props) {
 
 	return (
 		<Section title='Commute' hint='distance and driving time from home to the workplace (OpenStreetMap)'>
-			<p className='flex flex-wrap items-end gap-4'>
+			<fieldset className='field-row'>
 				<Field label='From (town or address)' className='w-64'>
 					<Input value={d.homeName} onChange={e => onChange({ homeName: e.target.value })} />
 				</Field>
@@ -47,17 +47,17 @@ export function TravelSection({ draft: d, onChange }: Props) {
 						onChange={e => onChange({ homeLon: e.target.value })}
 					/>
 				</Field>
-			</p>
+			</fieldset>
 			<SwitchRow
 				checked={d.travelAfter}
 				onChange={travelAfter => onChange({ travelAfter })}
 				label='Compute automatically after every fetch'
 			/>
-			<p className='flex flex-wrap items-center gap-2'>
+			<p className='cluster'>
 				<Button type='button' variant='outline' size='sm' disabled={travel.isPending} onClick={start}>
 					{travel.isPending ? <Loader2 className='animate-spin' /> : <Car />} Compute commute now
 				</Button>
-				<small className='text-xs text-muted-foreground'>
+				<small className='text-hint'>
 					Save changes to the starting place first. Place names from the offers are sent to the public
 					OpenStreetMap services (Nominatim, OSRM); results are stored in the database, so each town is looked
 					up once.

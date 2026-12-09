@@ -73,10 +73,10 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 					{sal.main}
 				</data>
 			) : (
-				<span className='text-sm text-muted-foreground'>no salary</span>
+				<span className='text-subtle'>no salary</span>
 			)}
 			{o.salary_compare && <SalaryComparison compare={o.salary_compare} />}
-			<span className='text-xs text-muted-foreground' title={whenTitle}>
+			<span className='text-hint' title={whenTitle}>
 				{o.published_at ? 'published ' : 'found '}
 				<time dateTime={shownDate}>{ago(shownDate)}</time>
 				{o.alive === 'ok' && ' · ✓ online'}

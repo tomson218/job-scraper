@@ -32,7 +32,7 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 
 	return (
 		<Section title='Hard requirements' hint='offers that clearly break them get a ⚠ badge in the list'>
-			<p className='flex flex-wrap items-end gap-4'>
+			<fieldset className='field-row'>
 				<Field label='Minimum on employment contract (UoP)' hint='PLN gross / month'>
 					<Input placeholder='e.g. 8000' {...amount('min_salary_uop')} />
 				</Field>
@@ -45,11 +45,11 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 				<Field label='Max commute time' hint='minutes'>
 					<Input placeholder='e.g. 45' {...amount('max_minutes')} />
 				</Field>
-			</p>
-			<fieldset className='grid gap-2'>
+			</fieldset>
+			<fieldset className='stack-sm'>
 				<legend className='text-sm font-semibold'>Accepted contracts</legend>
-				<small className='text-xs text-muted-foreground'>nothing selected = any contract</small>
-				<p className='flex flex-wrap gap-4'>
+				<small className='text-hint'>nothing selected = any contract</small>
+				<fieldset className='field-row items-stretch'>
 					{contractOptions.map(([key, label]) => (
 						<CheckField
 							key={key}
@@ -58,12 +58,12 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 							onChange={() => onChange({ contracts: toggle(d.contracts, key) })}
 						/>
 					))}
-				</p>
+				</fieldset>
 			</fieldset>
-			<fieldset className='grid gap-2'>
+			<fieldset className='stack-sm'>
 				<legend className='text-sm font-semibold'>Accepted work mode</legend>
-				<small className='text-xs text-muted-foreground'>nothing selected = any mode</small>
-				<p className='flex flex-wrap gap-4'>
+				<small className='text-hint'>nothing selected = any mode</small>
+				<fieldset className='field-row items-stretch'>
 					{WORK_MODES.map(([key, label]) => (
 						<CheckField
 							key={key}
@@ -72,7 +72,7 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 							onChange={() => onChange({ work_modes: toggle(d.work_modes, key) })}
 						/>
 					))}
-				</p>
+				</fieldset>
 			</fieldset>
 			<Field label='Technologies I avoid' hint='one per line or comma-separated, e.g. PHP, WordPress'>
 				<Textarea

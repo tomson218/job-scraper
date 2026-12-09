@@ -52,7 +52,7 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 					aria-label='CV text'
 					placeholder='Paste the text of your CV here (it stays on your computer)…'
 				/>
-				<p className='flex flex-wrap gap-2'>
+				<fieldset className='field-row items-stretch gap-2'>
 					<Select
 						value={(profiles.find(x => x.id === targetId) ?? profiles[0])?.id ?? ''}
 						onValueChange={setTargetId}
@@ -75,7 +75,7 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 						onClick={runExtract}>
 						{extract.isPending && <Loader2 className='animate-spin' />} Add the skills found
 					</Button>
-				</p>
+				</fieldset>
 			</CollapsibleContent>
 		</Collapsible>
 	);
