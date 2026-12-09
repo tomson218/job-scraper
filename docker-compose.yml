@@ -1,7 +1,7 @@
-# Oferty pracy w Dockerze:  docker compose up -d --build   ->  http://127.0.0.1:8080
+# Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
-#   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 tylko w sieci Dockera)
-#   dane: folder ./data z Twojego komputera (offers.db, config.json, cv/) – te same dane co przy start.bat
+#   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 only inside the Docker network)
+#   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
 
 name: job-offers
 
@@ -12,16 +12,16 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/Warsaw
-      # baza leży w folderze podmontowanym z hosta – tryb WAL (pamięć współdzielona) bywa tam zawodny
+      # the database lives in a folder mounted from the host – WAL mode (shared memory) is unreliable there
       JOBS_SQLITE_JOURNAL: delete
     volumes:
-      # Twoje dane: SQLite (offers.db), config.json i pliki CV – zostają na dysku, przetrwają przebudowę / usunięcie kontenera.
-      # Nie uruchamiaj jednocześnie start.bat i Dockera na tym samym folderze.
+      # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
+      # removal of the container. Do not run start.bat and Docker on the same folder at the same time.
       - ./data:/data
-    # Chromium potrzebuje więcej pamięci współdzielonej niż domyślne 64 MB
+    # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"
-    # API nie jest wystawione na zewnątrz – ruch idzie przez nginx frontendu.
-    # Odkomentuj, jeśli chcesz wołać API bezpośrednio:
+    # The API is not exposed outside – traffic goes through the frontend's nginx.
+    # Uncomment to call the API directly:
     # ports:
     #   - "127.0.0.1:5055:5055"
 
@@ -37,11 +37,11 @@ services:
       backend:
         condition: service_healthy
     ports:
-      # tylko lokalnie – panel nie ma logowania, nie wystawiaj go do sieci
+      # local only – the panel has no login, do not expose it to your network
       - "127.0.0.1:${PANEL_PORT:-8080}:80"
 
-  # Opcjonalnie: automatyczne pobieranie co X godzin (odpowiednik refresh.bat + Harmonogramu zadań).
-  # Włączenie:  docker compose --profile scheduler up -d
+  # Optional: fetch offers automatically every X hours (the equivalent of refresh.bat + Task Scheduler).
+  # Enable with:  docker compose --profile scheduler up -d
   scheduler:
     profiles: ["scheduler"]
     build:

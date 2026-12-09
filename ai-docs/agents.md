@@ -8,7 +8,7 @@ contracts, work modes, commute limit and preferences. Treat it as private data: 
 
 ## Delegating to subagents – choose the model by difficulty
 
-When work is handed to a subagent (e.g. `claudiola`, see `.claude/agents/claudiola.md`), pass the model explicitly,
+When work is handed to a subagent (the `Agent` tool), pass the model explicitly,
 matched to the task – cheaper models for easy work, stronger ones for hard work:
 
 | Task | Examples | Model |

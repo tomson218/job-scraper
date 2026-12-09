@@ -110,3 +110,7 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 - TypeScript `strict`, no `any`; API response types live in `types/`, fields reuse model types instead of copying them.
 - Talk to the API only through TanStack Query hooks in `api/`; components never call `http` directly.
 - Accessibility: semantic elements, `aria-label` on icon buttons.
+- HTML5 semantics over `<div>`: `header`, `main`, `section`, `fieldset` (a row of controls), `figure`, `table` – no `<div>` in components.
+- Repeated layout lives in one place, `src/styles/layout.css` (`@layer components`): `page`, `page-width`, `stack-*`, `cluster`,
+  `field-row`, `text-hint`, `data-table`, `sticky-bar`… Use these classes instead of repeating Tailwind utility strings, so the
+  look of the whole app can be changed by editing that one file.

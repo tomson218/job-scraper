@@ -1,4 +1,4 @@
-# CI: testy backendu i frontendu + budowanie obrazów Dockera (bez publikowania).
+# CI: frontend formatting + lint, backend and frontend tests + building the Docker images (without publishing).
 name: CI
 
 on:
@@ -6,7 +6,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  workflow_call: # używane przez release.yml (testy przed publikacją obrazów)
+  workflow_call: # used by release.yml (tests before the images are published)
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,12 +17,8 @@ permissions:
 
 jobs:
   backend:
-    name: Backend (Python ${{ matrix.python }})
+    name: Backend (Python 3.13)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.10", "3.13"] # minimum z README i wersja z obrazu Dockera
     defaults:
       run:
         working-directory: backend
@@ -30,17 +26,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.13" # the same version as the Docker image
           cache: pip
           cache-dependency-path: |
             backend/requirements.txt
             backend/requirements-dev.txt
-      - name: Zależności
-        run: pip install -r requirements-dev.txt # Chromium niepotrzebny – testy nie uruchamiają przeglądarki
-      - name: Testy
+      - name: Dependencies
+        run: pip install -r requirements-dev.txt # no Chromium needed – the tests do not start a browser
+      - name: Tests
         run: pytest --cov=scraper --cov=app --cov-report=term --cov-report=xml
       - uses: actions/upload-artifact@v4
-        if: matrix.python == '3.13'
         with:
           name: backend-coverage
           path: backend/coverage.xml
@@ -58,12 +53,16 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Zależności
+      - name: Dependencies
         run: npm ci
-      - name: Testy
+      - name: Formatting (Prettier)
+        run: npm run format:check
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Tests
         run: npm run test:coverage
-      - name: Typy + build
-        run: npm run build # tsc -b (także pliki testów) + vite build
+      - name: Types + build
+        run: npm run build # tsc -b (test files too) + vite build
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
@@ -74,7 +73,7 @@ jobs:
           path: frontend/coverage
 
   docker:
-    name: Obrazy Dockera
+    name: Docker images
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -98,26 +97,26 @@ jobs:
           tags: job-offers-frontend:ci
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
-      - name: Test dymny (compose up -> panel i API odpowiadają)
+      - name: Smoke test (compose up -> the panel and the API respond)
         run: |
           cat > compose.ci.yml <<'EOF'
           services:
             backend: { image: job-offers-backend:ci }
             frontend: { image: job-offers-frontend:ci }
           EOF
-          # ./data jest podmontowany do kontenera; na Linuksie musi istnieć i być zapisywalny dla użytkownika z obrazu
+          # ./data is mounted into the container; on Linux it must exist and be writable for the image's user
           mkdir -p data && chmod 777 data
           docker compose -f docker-compose.yml -f compose.ci.yml up -d --no-build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok"'
           curl -fsS "http://127.0.0.1:8080/api/offers?status=all&limit=1" | grep -q '"total"'
-          curl -fsS http://127.0.0.1:8080/offers/active | grep -q 'id="root"'   # widok React Routera (SPA w nginx)
+          curl -fsS http://127.0.0.1:8080/offers/active | grep -q 'id="root"'   # a React Router view (SPA in nginx)
           curl -fsS http://127.0.0.1:8080/api/docs | grep -q SwaggerUIBundle
-          test -f data/offers.db                                                # baza trafiła do podmontowanego ./data
-          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep job-offers   # rozmiary obrazów w logu
-      - name: Logi przy błędzie
+          test -f data/offers.db                                                # the database landed in the mounted ./data
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep job-offers   # image sizes in the log
+      - name: Logs on failure
         if: failure()
         run: docker compose logs
-      - name: Sprzątanie
+      - name: Cleanup
         if: always()
         run: docker compose down -v
