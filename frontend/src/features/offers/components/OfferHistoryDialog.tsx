@@ -51,7 +51,7 @@ export function OfferHistoryDialog({ offer, cvNames, onClose }: Props) {
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle className='line-clamp-2'>{offer?.title}</DialogTitle>
-					<DialogDescription>History of this offer {offer?.company}</DialogDescription>
+					<DialogDescription>History · {offer?.company}</DialogDescription>
 				</DialogHeader>
 				{isLoading && <Loader2 className='mx-auto size-5 animate-spin' aria-label='loading' />}
 				{errorText && <p role='alert'>{errorText}</p>}
