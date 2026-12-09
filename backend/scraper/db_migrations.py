@@ -88,6 +88,34 @@ def _migrate_v5(con: sqlite3.Connection) -> None:
                     [(english.detect(r["page_text"]), r["uid"]) for r in rows])
 
 
+#: the same format as db_time.now() – plain SQL, so the triggers work on any connection
+_NOW_SQL = "strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')"
+_INSERT_EVENT_SQL = (
+    "INSERT INTO offer_events(uid, event, cv, at) VALUES "
+    f"(NEW.uid, NEW.status, CASE WHEN NEW.status='applied' THEN NEW.applied_cv END, {_NOW_SQL})"
+)
+
+
+def _migrate_v6(con: sqlite3.Connection) -> None:
+    """Application timeline: records every status change from now on, whatever makes it.
+
+    Offers changed earlier only remember their current status, so that becomes their first entry.
+    """
+    con.execute(
+        "INSERT INTO offer_events(uid, event, cv, at) "
+        "SELECT uid, status, CASE WHEN status='applied' THEN applied_cv END, status_changed FROM offers "
+        "WHERE status != 'new' AND status_changed IS NOT NULL")
+    con.execute(
+        "CREATE TRIGGER IF NOT EXISTS tr_offer_status AFTER UPDATE OF status, applied_cv ON offers "
+        "WHEN OLD.status IS NOT NEW.status OR (NEW.status='applied' AND OLD.applied_cv IS NOT NEW.applied_cv) "
+        f"BEGIN {_INSERT_EVENT_SQL}; END")
+
+
+def _migrate_v7(con: sqlite3.Connection) -> None:
+    """Interview date (interview_at): the column comes from NEW_COLUMNS and starts empty."""
+    con.execute("CREATE INDEX IF NOT EXISTS ix_offers_interview ON offers(interview_at)")
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []

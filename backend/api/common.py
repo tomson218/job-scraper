@@ -5,7 +5,7 @@ from flask import request
 
 from datetime import datetime, timezone
 
-from scraper import config, cv_files, db, fit, requirements, rules, rules_match
+from scraper import config, cv_files, db, fit, requirements, rules, rules_match, salary_insights
 from scraper.common.predicates import is_none, is_present
 from scraper.textutil import unpack
 
@@ -109,10 +109,13 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
     rule_names = rules.rule_names(cfg)
     req = requirements.normalize(cfg.get("requirements"))
     with_file = {p["id"] for p in profiles if is_present(cv_files.get(p["id"]))} if ranking else set()
+    groups = rules.normalize_groups(cfg.get("title_groups")) if ranking else []
+    typical_pay = salary_insights.load(groups) if ranking else {}
     for r in rows:
         r["fit"] = fit.best(r, profiles, which) if is_present(which) and is_present(profiles) else None
         if ranking:
             r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
+            r["salary_compare"] = salary_insights.compare(r, groups, typical_pay)
         r["contracts"] = unpack(r.get("contract"))
         r["voivodeships"] = unpack(r.get("voivodeship"))
         r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))

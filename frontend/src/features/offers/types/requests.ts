@@ -17,10 +17,12 @@ export interface PageWindow {
 }
 
 /** Fields that can be changed on a single offer (PATCH /api/offers/<uid>). */
-export type OfferPatch = Partial<Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url'>>;
+export type OfferPatch = Partial<
+	Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url' | 'interview_at'>
+>;
 
 /** POST /api/offers/<uid>/followup */
-export type FollowupAction = 'reminded' | 'declined' | 'interview';
+export type FollowupAction = 'reminded' | 'replied' | 'declined' | 'interview';
 
 /** Response of PATCH /api/offers/<uid> – `ok` = false when there is no offer with that uid. */
 export interface PatchOfferResult {

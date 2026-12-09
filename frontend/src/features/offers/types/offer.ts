@@ -1,6 +1,8 @@
 // A job offer returned by GET /api/offers.
 import type { EnglishLevel } from '@/features/offers/types/english';
 import type { CvMatch, Fit } from '@/features/offers/types/fit';
+import type { Repost } from '@/features/offers/types/repost';
+import type { SalaryCompare } from '@/features/offers/types/salaryCompare';
 import type { OfferStatus } from '@/features/offers/types/status';
 
 export type Level = 'junior' | 'mid' | 'senior';
@@ -46,6 +48,8 @@ export interface Offer {
 	alive_checked?: string | null;
 	also_on?: OfferElsewhere[];
 	variants?: number;
+	repost?: Repost | null;
+	salary_compare?: SalaryCompare | null;
 	contracts: string[];
 	voivodeships: string[];
 	fit: Fit | null;
@@ -68,6 +72,8 @@ export interface Offer {
 	rule_applied?: string | null;
 	rule_name?: string | null;
 	status_changed?: string | null;
+	/** interview date and time, local "YYYY-MM-DDTHH:MM" */
+	interview_at?: string | null;
 	/** driving from home (Settings → Commute) to the nearest workplace of the offer */
 	travel_km?: number | null;
 	travel_min?: number | null;

@@ -1,3 +1,4 @@
+import type { ApplicationStats } from '@/features/applications/types/applicationStats';
 // Test data – shapes match the backend responses.
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
@@ -174,3 +175,12 @@ export function makeSkillGaps(over: Partial<SkillGaps> = {}): SkillGaps {
 }
 
 export const idleJob: JobStatus = { running: false, done: 0, total: 0, stats: {}, log: [], phase: '', current: '' };
+
+export function makeApplicationStats(): ApplicationStats {
+	const counters = { applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 };
+	return {
+		total: counters,
+		by_source: [{ key: 'olx', name: 'OLX praca', ...counters }],
+		by_cv: [{ key: 'data', name: 'Data', ...counters }],
+	};
+}

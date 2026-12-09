@@ -47,8 +47,9 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
 
 ## The panel
 
-The panel has five views (React Router): **Offers** (`/offers/<section>`), **My CVs** (`/cv`), **Requirements**
-(`/requirements`), **Market** (`/market`) and **Settings** (`/settings`).
+The panel has six views (React Router): **Offers** (`/offers/<section>`), **My CVs** (`/cv`), **Requirements**
+(`/requirements`), **Market** (`/market`), **Statistics** (`/statistics`)
+and **Settings** (`/settings`).
 
 - **Everything is in the address** – the section, filters and page are part of the URL
   (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
@@ -74,7 +75,25 @@ The panel has five views (React Router): **Offers** (`/offers/<section>`), **My 
   *search at employer* search link and *add link* to paste the employer's URL yourself (a pasted link is never overwritten).
 - **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N days without a reply** badge
   and a counter on the *Applied* tab; buttons *Sent a reminder* (restarts the counter, dates the note),
+  *They replied*,
   *Interview* (moves to *Interview*) and *They declined* (moves to rejected with "declined" in the note).
+- **History** – the **History** button on an offer lists what happened and when: statuses, which CV you applied with,
+  reminders and replies (**They replied** on an applied offer records an answer without a decision). It includes
+  changes made by bulk actions and automatic rules. Offers changed before this was added only show their last status.
+- **Statistics** – how many applications got a reply, an interview or a rejection, and how many are still waiting,
+  in total, by job board and by CV profile. A *reply* is any answer: **They replied**, an interview or a rejection.
+  Restoring an applied offer takes the application out of the numbers.
+- **Interview calendar** – on an applied offer, the calendar button saves the interview date and moves the offer to
+  *Interview*. A badge shows how soon it is (today and tomorrow stand out); click it to download an `.ics` file for
+  your calendar (one hour, reminders a day and an hour before). If you change the date, download the file again.
+- **Reposted ads** – a badge marks an offer whose title, company and place match an earlier one under another link:
+  *You applied to this before*, *You rejected this before*, *You hid this before*, or *Reposted ad* when the earlier
+  one was gone (expired, or not listed for 14 days). Click it to open the earlier ad. Offers without a company name
+  are not compared.
+- **Salary insights** – under the salary, an offer says how it compares with the typical pay of its job title group in
+  its region (*above* or *below* when it differs by more than 10%, otherwise *typical pay*; hover for the numbers).
+  The **Market** view lists the typical pay. It is the median of the middle of the monthly PLN ranges, needs at least
+  5 offers (a region with fewer is compared with all Poland), and mixes all levels and contract types.
 - **Driving distance from home** (default *Jędrzejów*, Settings → *Commute*) – every offer gets a 🚗 badge with
   the road distance and driving time to its nearest workplace (district or street when the offer gives one, e.g.
   *Grzegórzki, Kraków*), a **Commute: up to N km** filter, **Nearest** sorting and a *commute up to N km* rule condition.
@@ -186,6 +205,15 @@ board's tags, the title and the offer page (read during the "still online" check
 3. Action: **Start a program** → choose `refresh.bat`, and set **Start in** to the application folder.
 4. Done. New offers appear in the **New** tab next time you run `start.bat`.
 
+## Automatic backups
+
+Before each fetch (the panel, `refresh.bat`, the Docker scheduler) the app copies `offers.db` and `config.json` to a
+dated folder in `data/backups/`. The **5 newest** copies are kept; older ones are deleted. CV files are not included.
+These copies are on the same disk as the originals, so they do not protect against losing the disk.
+
+To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` if they exist, then copy `offers.db`
+(and `config.json`) from the chosen folder into `data/`. Do it before the next fetches replace the older copies.
+
 ## Docker
 
 Instead of `start.bat` you can run everything in containers (requires Docker Desktop):
@@ -205,7 +233,7 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
   `config.json`, `cv/`): Docker uses the same data as `start.bat`, and nothing is lost when containers are rebuilt or
-  removed. Back up = copy the `data/` folder.
+  removed. Back up = copy the `data/` folder (see also [Automatic backups](#automatic-backups)).
 - Do not run `start.bat` and Docker **at the same time** on the same `data/` folder.
 - In Docker the database uses SQLite's `DELETE` journal mode (`JOBS_SQLITE_JOURNAL=delete`), which is safer on a folder
   mounted from Windows than the default `WAL`.
@@ -227,12 +255,13 @@ endpoint is added or removed without updating the specification.
 |---|---|
 | `health.py` | `GET /api/health` |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
-| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
 | `settings.py` | `GET` / `PUT /api/config` |
 | `requirements.py` | `GET /api/requirements.md` – my job requirements as Markdown (for AI agents) |
 | `notify.py` | `POST /api/notify/test` – test email with the saved notification settings |
-| `market.py` | `GET /api/market/skills` – skill gap report |
+| `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
+| `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
 | `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
 | `export.py` | `GET /api/export.xlsx` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |

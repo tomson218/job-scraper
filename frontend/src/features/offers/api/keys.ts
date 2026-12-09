@@ -9,6 +9,8 @@ export const offerKeys = {
 	list: (params: string) => [...offerKeys.lists(), params] as const,
 	matchingUids: (params: string) => [...offerKeys.all, 'uids', params] as const,
 	freshCount: () => [...offerKeys.all, 'fresh-count'] as const,
+	/** the application timeline of one offer */
+	history: (uid: string) => [...offerKeys.all, 'history', uid] as const,
 	/** the saved page text of one offer */
 	text: (uid: string) => [...offerKeys.all, 'text', uid] as const,
 };

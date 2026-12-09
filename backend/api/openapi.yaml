@@ -27,6 +27,8 @@ tags:
     description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
   - name: rules
     description: Automatic rules and blacklists – preview, apply, undo
+  - name: applications
+    description: Application statistics
   - name: market
     description: Skill gap report – what the offers ask for vs your CVs
   - name: export
@@ -273,12 +275,53 @@ paths:
           description: No saved text for this offer
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  /offers/{uid}/interview.ics:
+    get:
+      tags: [offers]
+      summary: The interview as a calendar file
+      description: One-hour event at `interview_at` (no time zone) with reminders a day and an hour before.
+      operationId: getInterviewCalendar
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: iCalendar file
+          content: { text/calendar: { schema: { type: string } } }
+        "404":
+          description: No such offer or no interview date
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /offers/{uid}/history:
+    get:
+      tags: [offers]
+      summary: Application timeline of an offer
+      description: |
+        Oldest first. Every status change is recorded (buttons, bulk actions, follow-up, automatic rules), and so are
+        reminders and replies. `cv` is the id of the CV profile sent, only for `applied`.
+      operationId: getOfferHistory
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The recorded events
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferHistory" }
+              example:
+                events:
+                  - { event: applied, cv: data, at: "2026-11-20T10:00:00+00:00" }
+                  - { event: replied, cv: null, at: "2026-11-27T09:15:00+00:00" }
+        "404":
+          description: No such offer
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /offers/{uid}/followup:
     post:
       tags: [offers]
       summary: Follow-up after applying
       description: |
         `reminded` – a reminder was sent (restarts the counter, adds the date to the note);
+        `replied` – the company answered without a decision (restarts the counter, adds it to the note);
         `declined` – moves the offer to rejected with "declined" in the note;
         `interview` – moves the offer to the "interview" status.
       operationId: offerFollowup
@@ -290,7 +333,7 @@ paths:
           application/json:
             schema:
               type: object
-              properties: { action: { type: string, enum: [reminded, declined, interview] } }
+              properties: { action: { type: string, enum: [reminded, replied, declined, interview] } }
               required: [action]
       responses:
         "200": { description: Saved, content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } } }
@@ -707,6 +750,59 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: niepoprawny identyfikator profilu }
 
+  /applications/stats:
+    get:
+      tags: [applications]
+      summary: Application statistics by job board and CV profile
+      description: |
+        An application is an offer whose history has `applied`, `interview`, `reminded` or `replied`; restoring it to
+        `new` takes it back. A reply is `replied`, `interview` or `rejected` after applying; `waiting` has none.
+      operationId: getApplicationStats
+      responses:
+        "200":
+          description: Totals and groups (most applications first)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApplicationStats" }
+              example:
+                total: { applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 }
+                by_source:
+                  - { key: olx, name: OLX praca, applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 }
+                by_cv:
+                  - { key: data, name: Data, applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 }
+
+  /market/salaries:
+    get:
+      tags: [market]
+      summary: Typical pay per job title group and region
+      description: |
+        Median of the middle of the monthly PLN range, from all offers in Poland with a salary. Only groups / regions
+        with at least `min_offers` offers are listed. `groups` is the number of configured job title groups.
+      operationId: getSalaries
+      responses:
+        "200":
+          description: Rows in the order of the groups, "all Poland" first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        group: { type: string }
+                        region: { type: string }
+                        typical: { type: integer }
+                        count: { type: integer }
+                  groups: { type: integer }
+                  min_offers: { type: integer }
+              example:
+                rows: [{ group: Data, region: all Poland, typical: 12000, count: 40 }]
+                groups: 1
+                min_offers: 5
+
   /market/skills:
     get:
       tags: [market]
@@ -850,6 +946,7 @@ components:
         url: { type: string, format: uri }
         title: { type: string }
         company: { type: string, nullable: true }
+        interview_at: { type: string, nullable: true, description: "Interview date, local YYYY-MM-DDTHH:MM" }
         location: { type: string, nullable: true }
         remote: { type: integer, enum: [0, 1] }
         level: { type: string, nullable: true, enum: [junior, mid, senior, "", null] }
@@ -888,6 +985,26 @@ components:
         dup_of: { type: string, nullable: true, description: "Internal: uid of the main offer if this is a collapsed copy" }
         also_on: { type: array, items: { type: object, properties: { source: { type: string }, url: { type: string } }, required: [source, url] } }
         variants: { type: integer, description: How many copies of this ad were collapsed into it }
+        salary_compare:
+          type: object
+          nullable: true
+          description: "The pay against the typical one of its job title group and region (only on the returned page)"
+          properties:
+            verdict: { type: string, enum: [above, below, typical] }
+            difference: { type: integer, description: Percent }
+            group: { type: string }
+            region: { type: string }
+            typical: { type: integer }
+            count: { type: integer }
+        repost:
+          type: object
+          nullable: true
+          description: "An earlier ad with the same title, company and place: what you did with it, or `reposted` if it was just gone"
+          properties:
+            kind: { type: string, enum: [applied, rejected, hidden, reposted] }
+            source: { type: string }
+            url: { type: string }
+            first_seen: { type: string, format: date-time }
         fit: { allOf: [{ $ref: "#/components/schemas/Fit" }], nullable: true }
         cv_ranking: { type: array, items: { $ref: "#/components/schemas/CvMatch" }, description: All CV profiles from the best match }
         work_mode: { type: string, nullable: true, enum: [remote, hybrid, office, "", null] }
@@ -920,6 +1037,42 @@ components:
               in_cv: { type: boolean, description: The skill is in the compared CV profile(s) }
             required: [skill, count, share, in_cv]
       required: [offers, skills]
+    ApplicationCounters:
+      type: object
+      properties:
+        applications: { type: integer }
+        replies: { type: integer }
+        interviews: { type: integer }
+        rejections: { type: integer }
+        waiting: { type: integer }
+
+    ApplicationGroup:
+      allOf:
+        - $ref: "#/components/schemas/ApplicationCounters"
+        - type: object
+          properties:
+            key: { type: string, nullable: true }
+            name: { type: string }
+
+    ApplicationStats:
+      type: object
+      properties:
+        total: { $ref: "#/components/schemas/ApplicationCounters" }
+        by_source: { type: array, items: { $ref: "#/components/schemas/ApplicationGroup" } }
+        by_cv: { type: array, items: { $ref: "#/components/schemas/ApplicationGroup" } }
+
+    OfferHistory:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              event: { type: string, enum: [new, interesting, applied, interview, rejected, hidden, reminded, replied] }
+              cv: { type: string, nullable: true }
+              at: { type: string, format: date-time }
+
     OfferText:
       type: object
       properties:
@@ -947,6 +1100,7 @@ components:
         note: { type: string }
         applied_cv: { type: string, nullable: true, maxLength: 64 }
         company_url: { type: string, maxLength: 1000, description: "http(s) link on the employer's website, '' clears it" }
+        interview_at: { type: string, nullable: true, description: "Local date and time YYYY-MM-DDTHH:MM, null clears it" }
       additionalProperties: false
     BulkUpdate:
       type: object

@@ -3,7 +3,15 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { FollowupAction } from '@/features/offers/types/requests';
 
 /** A button on a single offer. */
-export type OfferAction = Offer['status'] | 'star' | 'note' | 'text' | 'company_link' | `followup:${FollowupAction}`;
+export type OfferAction =
+	| Offer['status']
+	| 'star'
+	| 'note'
+	| 'text'
+	| 'history'
+	| 'interview_date'
+	| 'company_link'
+	| `followup:${FollowupAction}`;
 
 /** An action from the selected offers bar. */
 export type BulkAction =

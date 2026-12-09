@@ -4,12 +4,14 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import type { CvFileInfo, CvProfile } from '@/features/cv/types/cvProfile';
+import type { Salaries } from '@/features/market/types/salaries';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { BulkUpdate, FollowupAction, OfferPatch } from '@/features/offers/types/requests';
+import type { OfferEvent } from '@/features/offers/types/history';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferText } from '@/features/offers/types/offerText';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
-import { idleJob, makeConfig, makeMeta, makeOffer, makeSkillGaps } from '@/test/fixtures';
+import { idleJob, makeApplicationStats, makeConfig, makeMeta, makeOffer, makeSkillGaps } from '@/test/fixtures';
 
 /** API path matching VITE_API_BASE_URL from .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
@@ -19,6 +21,10 @@ export const db = {
 	offers: [] as Offer[],
 	/** saved offer page texts by uid (GET /offers/:uid/text) */
 	offerTexts: {} as Record<string, OfferText>,
+	/** application timelines by uid (GET /offers/:uid/history) */
+	offerHistory: {} as Record<string, OfferEvent[]>,
+	applicationStats: makeApplicationStats(),
+	salaries: { rows: [], groups: 0, min_offers: 5 } as Salaries,
 	/** GET /market/skills response and the parameters of the last request */
 	skillGaps: makeSkillGaps(),
 	lastMarketParams: '',
@@ -57,6 +63,9 @@ export function resetDb() {
 	];
 	db.config = makeConfig();
 	db.offerTexts = {};
+	db.offerHistory = {};
+	db.salaries = { rows: [], groups: 0, min_offers: 5 };
+	db.applicationStats = makeApplicationStats();
 	db.skillGaps = makeSkillGaps();
 	db.lastMarketParams = '';
 	db.cvFiles = {};
@@ -208,6 +217,7 @@ export const handlers = [
 		const { action } = (await request.json()) as { action: FollowupAction };
 		const next: Record<FollowupAction, Partial<Offer>> = {
 			reminded: { followup_due: null, note: `${o.note ?? ''}\nreminder sent`.trim() },
+			replied: { followup_due: null, note: `${o.note ?? ''}\nthe company replied`.trim() },
 			declined: { status: 'rejected', followup_due: null, note: `${o.note ?? ''}\ndeclined`.trim() },
 			interview: { status: 'interview', followup_due: null },
 		};
@@ -254,6 +264,9 @@ export const handlers = [
 		return HttpResponse.json({ last_seen_at: db.lastSeenAt });
 	}),
 
+	http.get(api('/offers/:uid/history'), ({ params }) =>
+		HttpResponse.json({ events: db.offerHistory[String(params.uid)] ?? [] }),
+	),
 	http.get(api('/offers/:uid/text'), ({ params }) => {
 		const saved = db.offerTexts[String(params.uid)];
 		return saved
@@ -272,6 +285,8 @@ export const handlers = [
 		return HttpResponse.json(configWithFiles());
 	}),
 
+	http.get(api('/applications/stats'), () => HttpResponse.json(db.applicationStats)),
+	http.get(api('/market/salaries'), () => HttpResponse.json(db.salaries)),
 	http.get(api('/market/skills'), ({ request }) => {
 		db.lastMarketParams = new URL(request.url).searchParams.toString();
 		return HttpResponse.json(db.skillGaps);

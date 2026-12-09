@@ -1,4 +1,4 @@
-import { Handshake, MailCheck, X } from 'lucide-react';
+import { Handshake, MailCheck, MessageSquare, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { OfferAction } from '@/features/offers/types/actions';
 
@@ -14,6 +14,11 @@ export function FollowupMenu({ act }: Props) {
 			<li>
 				<Button variant='outline' size='sm' onClick={act('followup:reminded')}>
 					<MailCheck /> Sent a reminder
+				</Button>
+			</li>
+			<li>
+				<Button variant='outline' size='sm' onClick={act('followup:replied')}>
+					<MessageSquare /> They replied
 				</Button>
 			</li>
 			<li>

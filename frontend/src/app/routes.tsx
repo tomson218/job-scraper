@@ -2,6 +2,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AppLayout } from '@/app/AppLayout';
 import { NotFoundPage } from '@/app/NotFoundPage';
+import { StatisticsPage } from '@/features/applications/pages/StatisticsPage';
 import { CvPage } from '@/features/cv/pages/CvPage';
 import { MarketPage } from '@/features/market/pages/MarketPage';
 import { OffersPage } from '@/features/offers/pages/OffersPage';
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
 			{ path: 'cv', element: <CvPage /> },
 			{ path: 'requirements', element: <RequirementsPage /> },
 			{ path: 'market', element: <MarketPage /> },
+			{ path: 'statistics', element: <StatisticsPage /> },
 			{ path: 'settings', element: <SettingsPage /> },
 			{ path: '*', element: <NotFoundPage /> },
 		],

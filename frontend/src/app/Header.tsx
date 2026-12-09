@@ -6,6 +6,7 @@ import {
 	RefreshCw,
 	Settings,
 	ShieldCheck,
+	Sigma,
 	Target,
 } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
@@ -93,6 +94,11 @@ export function Header() {
 					<li>
 						<NavLink to='/market' className={navClass}>
 							<ChartColumn className='size-4' /> Market
+						</NavLink>
+					</li>
+					<li>
+						<NavLink to='/statistics' className={navClass}>
+							<Sigma className='size-4' /> Statistics
 						</NavLink>
 					</li>
 					<li>

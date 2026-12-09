@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 7
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -35,6 +35,16 @@ CREATE TABLE IF NOT EXISTS runs (
     started TEXT, finished TEXT,
     stats TEXT          -- JSON: {source: {found, new, error}}
 );
+
+-- application timeline: filled by triggers (version 6) and by follow-up actions
+CREATE TABLE IF NOT EXISTS offer_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL,
+    event TEXT NOT NULL,                     -- a status, or reminded / replied
+    cv TEXT,                                 -- CV profile sent (only for "applied")
+    at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_offer_events_uid ON offer_events(uid);
 
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 
@@ -82,4 +92,6 @@ NEW_COLUMNS = {
     # version 5
     "english": "TEXT",                    # required English: a / b / c (A1-A2, B1-B2, C1-C2), '' = not stated,
                                           # NULL = the offer page has not been read yet
+    # version 7
+    "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
 }

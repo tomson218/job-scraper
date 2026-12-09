@@ -4,6 +4,7 @@ import { PageHeader, PageState } from '@/shared/components/Page';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import { useSkillGaps } from '@/features/market/api/queries/useSkillGaps';
+import { SalarySection } from '@/features/market/components/SalarySection';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
@@ -59,6 +60,7 @@ export function MarketPage() {
 			) : (
 				<PageState error={report.error} />
 			)}
+			<SalarySection />
 		</main>
 	);
 }
