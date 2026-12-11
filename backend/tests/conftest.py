@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # backend/ on t
 import pytest  # noqa: E402
 
 import requests  # noqa: E402
+from flask.testing import FlaskClient  # noqa: E402
 
 from scraper import config, db, models, travel  # noqa: E402
 
@@ -46,17 +47,43 @@ def isolated_storage(tmp_path, monkeypatch):
     yield tmp_path
 
 
+class CsrfClient(FlaskClient):
+    """Test browser that, like the panel, repeats the CSRF cookie in the X-CSRF-TOKEN header."""
+
+    def open(self, *args, **kwargs):
+        path = str(args[0] if args else kwargs.get("path", ""))
+        cookie = self.get_cookie("csrf_refresh_token" if path.endswith("/auth/refresh") else "csrf_access_token")
+        headers = dict(kwargs.pop("headers", None) or {})
+        if cookie is not None:
+            headers.setdefault("X-CSRF-TOKEN", cookie.value)
+        return super().open(*args, headers=headers, **kwargs)
+
+
 @pytest.fixture
 def app(tmp_path):
     from api import create_app
     application = create_app(frontend_dist=tmp_path / "no-dist")
     application.config.update(TESTING=True)
+    application.test_client_class = CsrfClient
     return application
+
+
+TEST_EMAIL = "tester@example.com"
+TEST_PASSWORD = "correct horse battery"
+
+
+@pytest.fixture
+def anonymous_client(app):
+    """A browser that has not logged in."""
+    return app.test_client()
 
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    """A browser logged in as TEST_EMAIL – most of the API needs a logged-in user."""
+    c = app.test_client()
+    c.post("/api/auth/register", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
+    return c
 
 
 @pytest.fixture

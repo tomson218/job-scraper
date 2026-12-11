@@ -3,8 +3,14 @@ info:
   title: Job offers – panel API
   version: "3.1"
   description: |
-    Local API of the job offers panel (Flask). Everything runs on your computer – there is no login,
-    so never expose it outside `127.0.0.1`.
+    Local API of the job offers panel (Flask). Everything runs on your computer.
+
+    * **Login (JWT in cookies):** every endpoint except `/health`, `/auth/*` and this documentation needs a valid
+      access token. `/auth/register` and `/auth/login` set two HttpOnly, SameSite=Strict cookies: `access_token_cookie`
+      (15 minutes, path `/api/`) and `refresh_token_cookie` (30 days, path `/api/auth/`). Without a valid access token
+      the answer is `401` – `{"error": "session expired"}` means: call `/auth/refresh` and repeat the request.
+    * **CSRF:** POST / PUT / PATCH / DELETE must send the value of the readable `csrf_access_token` cookie in the
+      `X-CSRF-TOKEN` header (`/auth/refresh`: the `csrf_refresh_token` cookie); otherwise `401`.
 
     * Interactive docs: **/api/docs** (Swagger UI, served locally – no CDN).
     * The same documentation as Markdown: `docs/API.md` (generated from this file: `python -m api.docs_md`).
@@ -14,6 +20,8 @@ info:
       to the real API and every response must match the schema documented here.
 servers:
   - url: /api
+security:
+  - accessTokenCookie: []
 tags:
   - name: offers
     description: Job offers – list with filters and pages, selecting all matching, changing status
@@ -33,6 +41,8 @@ tags:
     description: Skill gap report – what the offers ask for vs your CVs
   - name: export
     description: Excel export
+  - name: auth
+    description: Panel accounts – register, log in, refresh, log out (JWTs in HttpOnly cookies)
   - name: system
     description: Health check and this documentation
 
@@ -42,6 +52,7 @@ paths:
       tags: [system]
       summary: Health check (used by Docker)
       operationId: health
+      security: []
       responses:
         "200":
           description: The API is up
@@ -49,6 +60,97 @@ paths:
             application/json:
               schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
               example: { ok: true }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account and log in
+      description: The e-mail is stored lower case; the password (8–200 characters) only as a salted hash.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+            example: { email: me@example.com, password: a long enough password }
+      responses:
+        "201":
+          description: Account created, access and refresh token cookies set
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400":
+          description: Invalid e-mail or password
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: An account with this e-mail already exists
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Log in (sets the access and refresh token cookies)
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+            example: { email: me@example.com, password: a long enough password }
+      responses:
+        "200":
+          description: Logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: Wrong e-mail or password
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: New access token for the refresh token cookie
+      description: |
+        Needs `refresh_token_cookie` and the `csrf_refresh_token` value in `X-CSRF-TOKEN`. The refresh token works once:
+        the answer also sets a new one (rotation). Sending an already used refresh token again ends every session of
+        the account – unless it was replaced less than 30 seconds ago (two tabs refreshing at the same moment), which
+        gets only a new access token.
+      operationId: refreshToken
+      security: []
+      responses:
+        "200":
+          description: New access (and usually refresh) token cookies set
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: No, expired, revoked or reused refresh token – log in again (cookies are removed)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Log out (revokes the refresh token, removes the token cookies)
+      operationId: logout
+      security: []
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
+              example: { ok: true }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: The logged-in user
+      operationId: currentUser
+      security: []
+      responses:
+        "200":
+          description: Logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: Not logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /meta:
     get:
@@ -853,6 +955,7 @@ paths:
       tags: [system]
       summary: This specification
       operationId: openapiSpec
+      security: []
       responses:
         "200": { description: OpenAPI 3 document, content: { application/yaml: { schema: { type: string } } } }
 
@@ -861,10 +964,17 @@ paths:
       tags: [system]
       summary: Interactive documentation (Swagger UI)
       operationId: docs
+      security: []
       responses:
         "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
 
 components:
+  securitySchemes:
+    accessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: access_token_cookie
+      description: JWT access token (15 minutes), set by /auth/register, /auth/login and /auth/refresh
   parameters:
     status:
       name: status
@@ -901,9 +1011,24 @@ components:
       schema: { type: string, enum: [newest, seen, fit, salary, company, distance], default: newest }
 
   schemas:
+    Credentials:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 200 }
+      required: [email, password]
+    User:
+      type: object
+      description: A panel account (never contains the password)
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        created_at: { type: string, description: When the account was created (ISO 8601) }
+      required: [id, email, created_at]
+      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00" }
     Error:
       type: object
-      description: Error response (status 400 / 404 / 405)
+      description: Error response (status 400 / 401 / 404 / 405 / 409)
       properties: { error: { type: string } }
       required: [error]
     OkResult:

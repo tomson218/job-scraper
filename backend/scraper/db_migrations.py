@@ -116,6 +116,59 @@ def _migrate_v7(con: sqlite3.Connection) -> None:
     con.execute("CREATE INDEX IF NOT EXISTS ix_offers_interview ON offers(interview_at)")
 
 
+def _migrate_v8(con: sqlite3.Connection) -> None:
+    """Panel accounts and their refresh tokens: the tables come from SCHEMA; one account per e-mail address."""
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users(email)")
+    con.execute("CREATE INDEX IF NOT EXISTS ix_refresh_tokens_user ON refresh_tokens(user_id)")
+
+
+#: per-user columns of offer_state; before version 9 they were columns of `offers`
+STATE_COLUMNS = ("status", "starred", "note", "status_changed", "applied_cv", "rule_applied", "followup_at",
+                 "interview_at", "travel_km", "travel_min", "travel_place", "travel_origin", "travel_checked")
+#: the account that owns everything saved before version 9 (the first one registered)
+LEGACY_OWNER_ID = 1
+_INSERT_USER_EVENT_SQL = (
+    "INSERT INTO offer_events(user_id, uid, event, cv, at) VALUES "
+    f"(NEW.user_id, NEW.uid, NEW.status, CASE WHEN NEW.status='applied' THEN NEW.applied_cv END, {_NOW_SQL})"
+)
+
+
+def _add_user_column(con: sqlite3.Connection, table: str) -> None:
+    have = {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+    if "user_id" not in have:
+        con.execute(f"ALTER TABLE {table} ADD COLUMN user_id INTEGER NOT NULL DEFAULT {LEGACY_OWNER_ID}")
+
+
+def _migrate_v9(con: sqlite3.Connection) -> None:
+    """Accounts get their own data: statuses, stars, notes, commute, history and rule log move to user 1.
+
+    The old columns of `offers` are left as they were (a fallback copy); nothing reads them any more.
+    """
+    _add_user_column(con, "offer_events")
+    _add_user_column(con, "rule_log")
+    con.execute("CREATE INDEX IF NOT EXISTS ix_offer_events_user ON offer_events(user_id, uid)")
+    con.execute("CREATE INDEX IF NOT EXISTS ix_rule_log_user ON rule_log(user_id, batch)")
+    con.execute("CREATE INDEX IF NOT EXISTS ix_offer_state_uid ON offer_state(uid)")
+    columns = ", ".join(STATE_COLUMNS)
+    con.execute(
+        f"INSERT OR IGNORE INTO offer_state(user_id, uid, {columns}) "
+        f"SELECT {LEGACY_OWNER_ID}, uid, COALESCE(status, 'new'), COALESCE(starred, 0), COALESCE(note, ''), "
+        "status_changed, applied_cv, rule_applied, followup_at, interview_at, "
+        "travel_km, travel_min, travel_place, travel_origin, travel_checked FROM offers "
+        "WHERE COALESCE(status, 'new') != 'new' OR starred = 1 OR COALESCE(note, '') != '' "
+        "OR status_changed IS NOT NULL OR applied_cv IS NOT NULL OR rule_applied IS NOT NULL "
+        "OR followup_at IS NOT NULL OR interview_at IS NOT NULL OR travel_checked IS NOT NULL")
+    # history is now written when offer_state changes (the old trigger on offers is dropped)
+    con.execute("DROP TRIGGER IF EXISTS tr_offer_status")
+    con.execute(
+        "CREATE TRIGGER IF NOT EXISTS tr_offer_state_insert AFTER INSERT ON offer_state "
+        f"WHEN NEW.status != 'new' BEGIN {_INSERT_USER_EVENT_SQL}; END")
+    con.execute(
+        "CREATE TRIGGER IF NOT EXISTS tr_offer_state_update AFTER UPDATE OF status, applied_cv ON offer_state "
+        "WHEN OLD.status IS NOT NEW.status OR (NEW.status='applied' AND OLD.applied_cv IS NOT NEW.applied_cv) "
+        f"BEGIN {_INSERT_USER_EVENT_SQL}; END")
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []

@@ -23,8 +23,9 @@ import { BlacklistSection } from '@/features/settings/components/BlacklistSectio
 import { ChecksSection } from '@/features/settings/components/ChecksSection';
 import { SourcesSection } from '@/features/settings/components/SourcesSection';
 import { RunsSection } from '@/features/settings/components/RunsSection';
+import { AccountSection } from '@/features/auth/components/AccountSection';
 
-/** The /settings view – phrases, job boards, regions, liveness, scrape history (CV profiles: /cv). */
+/** The /settings view – phrases, job boards, regions, liveness, scrape history, account (CV profiles: /cv). */
 export function SettingsPage() {
 	const cfg = useConfig();
 	const meta = useMeta();
@@ -110,6 +111,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			<SourcesSection draft={d} setSource={setSource} />
 
 			<RunsSection meta={meta} />
+
+			<AccountSection />
 
 			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>

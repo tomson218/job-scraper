@@ -1,5 +1,6 @@
 import type { ApplicationStats } from '@/features/applications/types/applicationStats';
 // Test data – shapes match the backend responses.
+import type { User } from '@/features/auth/types/user';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Offer } from '@/features/offers/types/offer';
@@ -183,4 +184,11 @@ export function makeApplicationStats(): ApplicationStats {
 		by_source: [{ key: 'olx', name: 'OLX praca', ...counters }],
 		by_cv: [{ key: 'data', name: 'Data', ...counters }],
 	};
+}
+
+/** The panel account the mock backend is logged in as by default. */
+export const TEST_PASSWORD = 'correct horse battery';
+
+export function makeUser(over: Partial<User> = {}): User {
+	return { id: 1, email: 'tester@example.com', created_at: '2026-12-01T10:00:00', ...over };
 }

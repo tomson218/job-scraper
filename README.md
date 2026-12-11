@@ -11,7 +11,8 @@ Everything runs on your own computer (database: `data/offers.db`); nothing is se
 2. Install **Node.js 20+ (LTS)** from [nodejs.org](https://nodejs.org/) – needed only once, to build the panel (React).
 3. Unpack the folder anywhere and double-click **`start.bat`**.
    The first run installs the Python packages, the Chromium browser and builds the panel (2–4 minutes).
-4. The panel opens at **http://127.0.0.1:5055**. Click **Pobierz nowe oferty** (*fetch new offers*).
+4. The panel opens at **http://127.0.0.1:5055**. The first time, click **Create one** on the login page and register
+   with your e-mail and a password (at least 8 characters). Then click **Fetch new offers**.
 
 Keep the console window open while you use the panel.
 
@@ -82,6 +83,23 @@ If a job board changes its layout or URLs, its adapter falls back to collecting 
 For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.
 
 ## The panel
+
+**Login.** The panel and its API need an account: `/login` and `/register` are the only pages open to guests, and a
+guest opening any other address is sent to `/login` and brought back there afterwards. Accounts live in the
+`users` table of `data/offers.db` (passwords only as salted hashes). **Log out** is in the header; **Settings → Account**
+shows who is logged in and has **Log in with another account** (logs out, opens `/login`, then returns to Settings).
+
+Logging in sets two JWTs as **HttpOnly, SameSite=Strict cookies** (JavaScript cannot read them):
+
+- **access token** – 15 minutes, sent with every `/api/` request;
+- **refresh token** – 30 days, sent only to `/api/auth/`. When the access token runs out the panel quietly gets a new
+  one from `/api/auth/refresh`. Every refresh token works once (a new one comes with each refresh); sending a used one
+  again ends every session of the account. Logging out revokes it.
+
+Requests that change something also carry the readable `csrf_access_token` cookie in the `X-CSRF-TOKEN` header
+(double-submit CSRF protection). The tokens are signed with the `JOBS_SECRET_KEY` environment variable or, without it,
+a key generated once into `data/secret_key` (deleting that file logs everybody out). Serving the panel over HTTPS? Set
+`JOBS_COOKIE_SECURE=1` so the cookies are sent only over HTTPS.
 
 The panel has six views (React Router): **Offers** (`/offers/<section>`), **My CVs** (`/cv`), **Requirements**
 (`/requirements`), **Market** (`/market`), **Statistics** (`/statistics`)
@@ -277,7 +295,8 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 - Small images: the frontend image contains only the built files on `nginx:alpine-slim` (no Node.js), and the backend
   installs only Chromium's **headless shell** (`playwright install --only-shell`) instead of full Chromium.
 - In the container the browser always runs headless (`JOBS_FORCE_HEADLESS=1`) – the "show the browser window" option has no effect there.
-- The panel is only exposed on `127.0.0.1` – it has no login, so do not expose it to your network.
+- The panel is only exposed on `127.0.0.1`. It has a login, but no HTTPS or rate limiting, so still do not expose it to your
+  network. Set `JOBS_SECRET_KEY` for the backend to keep sessions valid when `data/secret_key` is not kept.
 - Logs: `docker compose logs -f backend`; stop: `docker compose down` (your `data/` folder is untouched).
 
 ## API
@@ -290,6 +309,7 @@ endpoint is added or removed without updating the specification.
 | Module (`backend/api/`) | Endpoints |
 |---|---|
 | `health.py` | `GET /api/health` |
+| `auth.py` | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` – accounts, JWTs in HttpOnly cookies (Flask-JWT-Extended); every other endpoint except `/api/health` and the docs answers `401` without a valid access token |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
 | `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { resetDb, server } from '@/test/server';
 
@@ -24,6 +24,10 @@ window.matchMedia ??= ((query: string) => ({
 	removeEventListener() {},
 	dispatchEvent: () => false,
 })) as typeof window.matchMedia;
+
+// findBy… / waitFor: every view first asks /auth/me (the login guard) and only then loads its data,
+// so under a parallel run the default 1 s is sometimes too little
+configure({ asyncUtilTimeout: 3000 });
 
 // --- backend mock: every unhandled request fails the test (nothing goes out to the network)
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));

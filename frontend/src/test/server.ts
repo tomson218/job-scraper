@@ -3,6 +3,8 @@
 // A single test can override the behaviour (e.g. a server error) with server.use(...).
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import type { Credentials } from '@/features/auth/types/credentials';
+import type { User } from '@/features/auth/types/user';
 import type { CvFileInfo, CvProfile } from '@/features/cv/types/cvProfile';
 import type { Salaries } from '@/features/market/types/salaries';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
@@ -11,7 +13,16 @@ import type { OfferEvent } from '@/features/offers/types/history';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferText } from '@/features/offers/types/offerText';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
-import { idleJob, makeApplicationStats, makeConfig, makeMeta, makeOffer, makeSkillGaps } from '@/test/fixtures';
+import {
+	idleJob,
+	makeApplicationStats,
+	makeConfig,
+	makeMeta,
+	makeOffer,
+	makeSkillGaps,
+	makeUser,
+	TEST_PASSWORD,
+} from '@/test/fixtures';
 
 /** API path matching VITE_API_BASE_URL from .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
@@ -32,6 +43,10 @@ export const db = {
 	cvFiles: {} as Record<CvProfile['id'], CvFileInfo>,
 	lastSeenAt: '',
 	job: idleJob as JobStatus,
+	/** logged-in user (null = a guest – the panel sends them to /login) */
+	user: makeUser() as User | null,
+	/** registered accounts: e-mail -> password */
+	accounts: {} as Record<string, string>,
 };
 
 export function resetDb() {
@@ -71,6 +86,8 @@ export function resetDb() {
 	db.cvFiles = {};
 	db.lastSeenAt = '';
 	db.job = { ...idleJob };
+	db.user = makeUser();
+	db.accounts = { [makeUser().email]: TEST_PASSWORD };
 }
 
 // ------------------------------------------------------------------ logic as in the backend (simplified)
@@ -174,9 +191,41 @@ function startJob(job: JobStatus) {
 	return HttpResponse.json({ ...db.job, started: true });
 }
 
+const isRegistered = (email: string) => email in db.accounts;
+const isRightPassword = ({ email, password }: Credentials) => db.accounts[email] === password;
+
+function startSession(email: string) {
+	db.user = makeUser({ id: Object.keys(db.accounts).indexOf(email) + 1, email });
+	return db.user;
+}
+
 // ------------------------------------------------------------------ endpoints
 
 export const handlers = [
+	http.get(api('/auth/me'), () =>
+		db.user ? HttpResponse.json(db.user) : HttpResponse.json({ error: 'not logged in' }, { status: 401 }),
+	),
+	http.post(api('/auth/login'), async ({ request }) => {
+		const body = (await request.json()) as Credentials;
+		if (!isRightPassword(body)) return HttpResponse.json({ error: 'wrong e-mail or password' }, { status: 401 });
+		return HttpResponse.json(startSession(body.email));
+	}),
+	http.post(api('/auth/register'), async ({ request }) => {
+		const body = (await request.json()) as Credentials;
+		const email = body.email.toLowerCase();
+		if (isRegistered(email))
+			return HttpResponse.json({ error: 'an account with this e-mail already exists' }, { status: 409 });
+		db.accounts = { ...db.accounts, [email]: body.password };
+		return HttpResponse.json(startSession(email), { status: 201 });
+	}),
+	http.post(api('/auth/refresh'), () =>
+		db.user ? HttpResponse.json(db.user) : HttpResponse.json({ error: 'log in first' }, { status: 401 }),
+	),
+	http.post(api('/auth/logout'), () => {
+		db.user = null;
+		return HttpResponse.json({ ok: true });
+	}),
+
 	http.get(api('/meta'), () => HttpResponse.json(makeMeta({ last_seen_at: db.lastSeenAt }))),
 
 	http.get(api('/offers'), ({ request }) => {
