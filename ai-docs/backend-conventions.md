@@ -1,0 +1,60 @@
+# Backend conventions
+
+## Folders
+
+```
+backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwright
+  app.py                  entry point
+  api/                    HTTP API – one module (Blueprint) per entity: offers.py, meta.py, rules.py, settings.py…
+    openapi.yaml          documentation of EVERY endpoint (a test checks code and docs match)
+  scraper/                logic: db.py (database + migrations), models.py, geo.py, rules.py, alive.py, runner.py…
+    sources/              one job-board adapter = one file (justjoin.py, pracuj.py…)
+  tests/                  pytest; test_<area>.py; fixtures in conftest.py (never touch data/)
+  config.default.json     default settings (the user's: data/config.json)
+```
+
+## Tidy folders and files
+
+- One file = one responsibility (one component, one hook, one concept in types). A file grows past ~250 lines →
+  split it.
+- New code goes into the existing folder with the same role. Do not create loose files in the root of `src/` or
+  `backend/`.
+- **A function used in one file** stays in that file (private, not exported).
+- **A function used in two or more places** moves to a `common/` folder in the nearest shared parent
+  (e.g. `src/features/offers/common/`; when different features use it – `src/shared/common/`;
+  in the backend – `backend/scraper/common/` or `backend/api/common.py`).
+- File names: frontend – components `PascalCase.tsx`, hooks `useXxx.ts`, everything else `camelCase.ts`;
+  backend – `snake_case.py`.
+- Remove dead code, unused imports and temporary files.
+
+## SOLID
+
+- **S** – single responsibility: an API module only parses the request and returns the response, logic lives in
+  `scraper/`, SQL in `db.py` / `db_*.py` (or in the entity's module). A function does one thing.
+- **O** – extend without modifying: a new job board = a new file in `sources/` subclassing `Source`;
+  a new rule condition = a new predicate appended to `rules_match.CONDITIONS`, without rewriting the existing ones.
+- **L** – `Source` subclasses keep the `search()` / `parse()` contract (same input and output types).
+- **I** – small, specialised functions and parameters; do not pass the whole `cfg` when two fields are needed.
+- **D** – pass dependencies as parameters (e.g. `ctx`, `session`, `cfg`) so tests can replace them.
+
+## Conditions (backend)
+
+- Every operand of an `if` condition is a separate, named function (predicate) with a **positive** name:
+
+  ```python
+  # bad
+  if o["status"] == "new" and not o["starred"]:
+  # good
+  def is_new(o) -> bool: return o["status"] == "new"
+  def is_starred(o) -> bool: return bool(o["starred"])
+  if is_new(o) and not is_starred(o):
+  ```
+- Never `is_not_x` / `has_no_x` – negate with `not is_x(...)`.
+
+## Other (backend)
+
+- Type hints everywhere, `from __future__ import annotations`.
+- Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`),
+  a migration test. User data (statuses, notes, stars) must never be lost.
+- Messages for the user in English; logs understandable without knowing the code.
+- The scraper never logs into the user's accounts and keeps pauses between requests.

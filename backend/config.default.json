@@ -1,0 +1,314 @@
+{
+  "keywords": [
+    "Data Engineer|Data Engineering|Inżynier danych|Big Data Engineer",
+    "Data Analyst|Analityk danych|Data Analytics",
+    "Data Science|Data Scientist",
+    "Data Architect|Architekt danych|Data Architecture",
+    "ETL Developer|ETL|ELT|Data Integration",
+    "BI Developer|Business Intelligence|Power BI|BI Analyst|Analityk BI",
+    "Analytics Engineer|Data Platform|Data Warehouse|Hurtownia danych|DWH",
+    "Machine Learning|ML Engineer|AI Engineer",
+    "Big Data|Databricks|Spark|PySpark",
+    "Python Developer|Python",
+    "Frontend|Front-end|Front End",
+    "Fullstack|Full-stack|Full Stack",
+    "React|React.js|ReactJS",
+    "Node.js|NodeJS|Node",
+    "C#|.NET|dotnet",
+    "SQL",
+    "Bazy danych|Database|Baz danych|DBA",
+    "Excel"
+  ],
+  "exclude_keywords": [],
+  "location": "Polska",
+  "max_pages": 2,
+  "delay_seconds": [
+    1.5,
+    3.5
+  ],
+  "headless": true,
+  "port": 5055,
+  "sources": {
+    "justjoin": {
+      "enabled": true,
+      "name": "justjoin.it"
+    },
+    "nofluffjobs": {
+      "enabled": true,
+      "name": "nofluffjobs"
+    },
+    "pracuj": {
+      "enabled": true,
+      "name": "pracuj.pl"
+    },
+    "theprotocol": {
+      "enabled": true,
+      "name": "theprotocol.it"
+    },
+    "olx": {
+      "enabled": true,
+      "name": "OLX praca",
+      "strict_title_match": true
+    },
+    "linkedin": {
+      "enabled": true,
+      "name": "LinkedIn"
+    },
+    "remotive": {
+      "enabled": true,
+      "name": "Remotive",
+      "min_hours_between_runs": 6
+    },
+    "solidjobs": {
+      "enabled": true,
+      "name": "solid.jobs",
+      "list_urls": [
+        "https://solid.jobs/offers/it"
+      ],
+      "link_pattern": "solid\\.jobs/offer/|^/offer/",
+      "scrolls": 8
+    },
+    "inhire": {
+      "enabled": true,
+      "name": "inhire.io",
+      "list_urls": [
+        "https://inhire.io/oferty-pracy"
+      ],
+      "link_pattern": "/(oferta|oferty-pracy|offer|job)s?/[^/?#]+[-/][^/?#]+",
+      "scrolls": 8
+    },
+    "cbop": {
+      "enabled": true,
+      "name": "CBOP (praca.gov.pl)"
+    }
+  },
+  "my_voivodeships": [
+    "swietokrzyskie",
+    "malopolskie",
+    "mazowieckie",
+    "slaskie",
+    "dolnoslaskie",
+    "podkarpackie",
+    "lodzkie",
+    "wielkopolskie"
+  ],
+  "extra_cities": {},
+  "alive_check": {
+    "after_scrape": true,
+    "hours": 24,
+    "max_per_run": 400,
+    "delay_seconds": [
+      1.0,
+      2.5
+    ],
+    "expired_markers": []
+  },
+  "cv_profiles": [
+    {
+      "id": "data",
+      "name": "Data (Engineer / Analyst)",
+      "roles": [
+        "Data Engineer",
+        "Data Analyst",
+        "Analityk danych",
+        "Data Scientist",
+        "BI Developer",
+        "ETL",
+        "Data Architect",
+        "Analytics Engineer"
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "PostgreSQL",
+        "MySQL",
+        "Excel",
+        "Pandas",
+        "Power BI",
+        "ETL",
+        "Docker",
+        "Git"
+      ],
+      "years": 0,
+      "level": "junior"
+    },
+    {
+      "id": "dev",
+      "name": "Fullstack / Frontend",
+      "roles": [
+        "Fullstack",
+        "Full-stack",
+        "Frontend",
+        "Front-end",
+        "React",
+        "Node.js",
+        "C#",
+        ".NET",
+        "Web Developer",
+        "Software Developer"
+      ],
+      "skills": [
+        "React",
+        "Next.js",
+        "JavaScript",
+        "TypeScript",
+        "Node.js",
+        "C#",
+        ".NET",
+        "SQL",
+        "PostgreSQL",
+        "MongoDB",
+        "Docker",
+        "CI/CD",
+        "Git",
+        "HTML",
+        "CSS"
+      ],
+      "years": 0,
+      "level": "junior"
+    }
+  ],
+  "rules_auto": true,
+  "followup_days": 14,
+  "saved_views": [],
+  "notify": {
+    "enabled": false,
+    "smtp_host": "",
+    "smtp_port": 587,
+    "security": "starttls",
+    "username": "",
+    "password": "",
+    "from_addr": "",
+    "to": "",
+    "on_rules": true,
+    "min_fit": 0,
+    "panel_url": "http://127.0.0.1:5055"
+  },
+  "requirements": {
+    "min_salary_uop": null,
+    "min_salary_b2b": null,
+    "desired_salary": null,
+    "contracts": [],
+    "work_modes": [],
+    "max_km": null,
+    "max_minutes": null,
+    "avoid_skills": [],
+    "want_skills": [],
+    "benefits": [],
+    "start": "",
+    "languages": "",
+    "notes": ""
+  },
+  "blacklist": {
+    "titles": [
+      "magazynier",
+      "praca na produkcji"
+    ],
+    "companies": [],
+    "phrases": [
+      "prawo jazdy kat. C"
+    ]
+  },
+  "rules": [
+    {
+      "id": "b2b_only",
+      "name": "Tylko B2B → odrzucone",
+      "enabled": true,
+      "when": {
+        "contract_only": [
+          "b2b"
+        ]
+      },
+      "action": {
+        "status": "rejected"
+      }
+    },
+    {
+      "id": "fav_near",
+      "name": "Remote / świętokrzyskie / małopolskie, up to 2 years of experience → favourites",
+      "enabled": true,
+      "when": {
+        "remote": true,
+        "voi": [
+          "swietokrzyskie",
+          "malopolskie"
+        ],
+        "max_years": 2
+      },
+      "action": {
+        "starred": 1
+      }
+    },
+    {
+      "id": "my_regions",
+      "name": "Moje regiony → ciekawe",
+      "enabled": true,
+      "when": {
+        "my_voi": true
+      },
+      "action": {
+        "status": "interesting"
+      }
+    }
+  ],
+  "title_groups": [
+    {
+      "name": "Magazyn",
+      "patterns": [
+        "magazyn",
+        "warehouse",
+        "logistyk"
+      ]
+    },
+    {
+      "name": "Produkcja",
+      "patterns": [
+        "produkcj",
+        "operator maszyn",
+        "pracownik produkcji"
+      ]
+    },
+    {
+      "name": "Data / BI",
+      "patterns": [
+        "data",
+        "dane",
+        "danych",
+        "bi",
+        "etl",
+        "analityk"
+      ]
+    },
+    {
+      "name": "Frontend / Fullstack",
+      "patterns": [
+        "frontend",
+        "front-end",
+        "fullstack",
+        "full-stack",
+        "react"
+      ]
+    },
+    {
+      "name": "Python",
+      "patterns": [
+        "python"
+      ]
+    },
+    {
+      "name": "Tester / QA",
+      "patterns": [
+        "tester",
+        "qa",
+        "test"
+      ]
+    }
+  ],
+  "home": {
+    "name": "Jędrzejów"
+  },
+  "travel": {
+    "after_scrape": true,
+    "max_per_run": 500
+  }
+}

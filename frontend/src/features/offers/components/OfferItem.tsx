@@ -1,0 +1,108 @@
+import { memo } from 'react';
+import { Checkbox } from '@/shared/components/ui/checkbox';
+import { cn } from '@/shared/lib/utils';
+import { FollowupMenu } from '@/features/offers/components/FollowupMenu';
+import { OfferAside } from '@/features/offers/components/OfferAside';
+import { OfferJobBadges } from '@/features/offers/components/OfferJobBadges';
+import { OfferStateBadges } from '@/features/offers/components/OfferStateBadges';
+import type { CvMatch } from '@/features/offers/types/fit';
+import type { CvNames, LabelNames, OfferPickHandler, SourceNames } from '@/features/offers/types/ui';
+import type { Offer } from '@/features/offers/types/offer';
+import type { OfferAction } from '@/features/offers/types/actions';
+
+interface Props {
+	offer: Offer;
+	isNew: boolean;
+	selected: boolean;
+	/** highlighted with the keyboard shortcuts (j / k) */
+	active: boolean;
+	showProfileName: boolean;
+	sourceNames: SourceNames;
+	voiNames: LabelNames;
+	contractNames: LabelNames;
+	cvNames: CvNames;
+	/** where the driving distance is measured from, e.g. "Jędrzejów" */
+	homeName: string;
+	onPick: OfferPickHandler;
+	onAction: (offer: Offer, act: OfferAction) => void;
+	onApply: (offer: Offer, cv: CvMatch) => void;
+}
+
+const isApplied = (o: Offer) => o.status === 'applied';
+
+/** A single offer: <article> inside a list item (<li> in OfferList). */
+export const OfferItem = memo(function OfferItem(p: Props) {
+	const { offer: o, isNew, selected } = p;
+	const dead = o.alive === 'dead';
+	const voi = o.voivodeships.map(v => p.voiNames[v] ?? v);
+	const act = (a: OfferAction) => () => p.onAction(o, a);
+	const titleId = `offer-${o.uid}-title`;
+	const showFollowup = isApplied(o);
+	const hasCompanyAndLocation = !!o.company && !!o.location;
+
+	return (
+		<li data-uid={o.uid}>
+			<article
+				aria-labelledby={titleId}
+				className={cn(
+					'relative grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
+					isNew &&
+						'before:absolute before:top-3 before:bottom-3 before:-left-px before:w-[3px] before:rounded-r before:bg-primary',
+					selected && 'border-primary bg-accent/40',
+					p.active && 'ring-2 ring-primary/60',
+					(['rejected', 'hidden'].includes(o.status) || dead) && 'opacity-60',
+				)}>
+				<Checkbox
+					className='mt-1'
+					checked={selected}
+					aria-label='Select offer'
+					onClick={e => {
+						e.preventDefault();
+						p.onPick(o.uid, !selected, e.shiftKey);
+					}}
+				/>
+
+				<header className='min-w-0'>
+					<h3 id={titleId} className='text-[15.5px] font-semibold tracking-tight'>
+						<a
+							className='hover:underline hover:underline-offset-3 visited:text-muted-foreground'
+							href={o.url}
+							target='_blank'
+							rel='noopener noreferrer'>
+							{o.title}
+						</a>
+					</h3>
+					<p className='flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground'>
+						{o.company && <span className='text-foreground'>{o.company}</span>}
+						{hasCompanyAndLocation && <span aria-hidden='true'>·</span>}
+						{o.location && (
+							<span className='max-w-[520px] truncate' title={o.location}>
+								{o.location}
+							</span>
+						)}
+						{voi.length > 0 && (
+							<span className='text-[12.5px]' title='Region'>
+								({voi.join(', ')})
+							</span>
+						)}
+					</p>
+					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label='Offer details'>
+						<OfferStateBadges offer={o} isNew={isNew} sourceNames={p.sourceNames} cvNames={p.cvNames} />
+						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
+					</ul>
+				</header>
+
+				<OfferAside offer={o} showProfileName={p.showProfileName} act={act} onApply={p.onApply} />
+
+				{showFollowup && <FollowupMenu act={act} />}
+				{o.note && (
+					<p
+						className='col-start-2 -col-end-1 rounded-md bg-muted px-2.5 py-1.5 text-sm whitespace-pre-wrap'
+						aria-label='Note'>
+						{o.note}
+					</p>
+				)}
+			</article>
+		</li>
+	);
+});

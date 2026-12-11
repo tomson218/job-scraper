@@ -1,0 +1,179 @@
+import {
+	CalendarClock,
+	Check,
+	ExternalLink,
+	EyeOff,
+	FileText,
+	History,
+	Link2,
+	NotebookPen,
+	Search,
+	Star,
+	ThumbsUp,
+	X,
+} from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import { ActionButton } from '@/features/offers/components/ActionButton';
+import { ApplyWithCv } from '@/features/offers/components/ApplyWithCv';
+import { FitBadge } from '@/features/offers/components/FitBadge';
+import { MissingSkills } from '@/features/offers/components/MissingSkills';
+import { BlockCompanyButton } from '@/features/offers/components/BlockCompanyButton';
+import { SalaryComparison } from '@/features/offers/components/SalaryComparison';
+import { salaryLabel } from '@/features/offers/lib/format';
+import { ago, dateTime } from '@/shared/lib/format';
+import type { OfferAction } from '@/features/offers/types/actions';
+import type { CvMatch } from '@/features/offers/types/fit';
+import type { Offer } from '@/features/offers/types/offer';
+
+interface Props {
+	offer: Offer;
+	showProfileName: boolean;
+	act: (action: OfferAction) => () => void;
+	onApply: (offer: Offer, cv: CvMatch) => void;
+}
+
+const hasSavedText = (o: Offer) => !!o.has_text;
+const hasHistory = (o: Offer) => !!o.status_changed;
+const canPlanInterview = (o: Offer) => ['applied', 'interview'].includes(o.status);
+const hasCompany = (o: Offer) => !!o.company;
+const isCheckFailed = (o: Offer) => o.alive === 'unknown';
+
+/** Search engine: the offer on the employer’s careers site (when the job board gave no link). */
+const employerSearchUrl = (o: Offer) =>
+	'https://www.google.com/search?q=' + encodeURIComponent(`"${o.company ?? ''}" ${o.title} careers job`);
+
+function describeDates(o: Offer): string {
+	const found = `Found: ${dateTime(o.first_seen)}`;
+	if (!o.alive_checked) return found;
+	const failure = isCheckFailed(o) ? ` (${o.alive_note || 'failed'})` : '';
+	return `${found}\nChecked online: ${dateTime(o.alive_checked)}${failure}`;
+}
+
+/** Right column of an offer: CV match, salary, dates, applying and the offer actions. */
+export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
+	const sal = salaryLabel(o);
+	const shownDate = o.published_at || o.first_seen;
+	const whenTitle = describeDates(o);
+	const showText = hasSavedText(o);
+	const showInterview = canPlanInterview(o);
+	const showHistory = hasHistory(o);
+	const hasEmployerUrl = !!o.company_url;
+	const canSearchEmployer = hasCompany(o) && !hasEmployerUrl;
+	return (
+		<aside
+			className='col-start-2 flex flex-col items-start gap-1.5 md:col-start-auto md:min-w-48 md:items-end'
+			aria-label='Details and actions'>
+			{o.fit && <FitBadge fit={o.fit} showProfileName={showProfileName} />}
+			{o.fit && <MissingSkills fit={o.fit} />}
+			{sal.main ? (
+				<data
+					value={o.salary_month_min ?? ''}
+					className='font-semibold whitespace-nowrap tabular-nums'
+					title={sal.orig}>
+					{sal.main}
+				</data>
+			) : (
+				<span className='text-subtle'>no salary</span>
+			)}
+			{o.salary_compare && <SalaryComparison compare={o.salary_compare} />}
+			<span className='text-hint' title={whenTitle}>
+				{o.published_at ? 'published ' : 'found '}
+				<time dateTime={shownDate}>{ago(shownDate)}</time>
+				{o.alive === 'ok' && ' · ✓ online'}
+			</span>
+			<ApplyWithCv offer={o} onApply={onApply} />
+			{hasEmployerUrl && (
+				<span className='flex gap-1'>
+					<Button variant='outline' size='sm' asChild>
+						<a
+							href={o.company_url ?? ''}
+							target='_blank'
+							rel='noopener noreferrer'
+							title='Offer / form on the employer’s site'>
+							<ExternalLink /> Apply at employer
+						</a>
+					</Button>
+					<ActionButton
+						on={false}
+						label='Change the link to the employer’s site'
+						onClick={act('company_link')}>
+						<Link2 />
+					</ActionButton>
+				</span>
+			)}
+			{canSearchEmployer && (
+				<span className='flex items-center gap-2 text-xs'>
+					<a
+						className='inline-flex items-center gap-1 text-muted-foreground hover:underline'
+						href={employerSearchUrl(o)}
+						target='_blank'
+						rel='noopener noreferrer'
+						title='Search for this offer on the employer’s careers site'>
+						<Search className='size-3' /> search at employer
+					</a>
+					<Button variant='link' size='sm' className='h-auto p-0 text-xs' onClick={act('company_link')}>
+						add link
+					</Button>
+				</span>
+			)}
+			{o.company && <BlockCompanyButton company={o.company} />}
+			<menu className='flex gap-1' aria-label='Offer actions'>
+				<li>
+					<ActionButton
+						on={!!o.starred}
+						label='Starred'
+						onClick={act('star')}
+						className={o.starred ? 'border-star text-star bg-transparent!' : ''}>
+						<Star className={o.starred ? 'fill-current' : ''} />
+					</ActionButton>
+				</li>
+				<li>
+					<ActionButton on={o.status === 'interesting'} label='Interesting' onClick={act('interesting')}>
+						<ThumbsUp />
+					</ActionButton>
+				</li>
+				<li>
+					<ActionButton on={o.status === 'applied'} label='Applied' onClick={act('applied')} wide>
+						<Check /> Applied
+					</ActionButton>
+				</li>
+				<li>
+					<ActionButton on={o.status === 'rejected'} label='Reject (not for me)' onClick={act('rejected')}>
+						<X />
+					</ActionButton>
+				</li>
+				<li>
+					<ActionButton on={o.status === 'hidden'} label='Hide' onClick={act('hidden')}>
+						<EyeOff />
+					</ActionButton>
+				</li>
+				<li>
+					<ActionButton on={false} label='Note' onClick={act('note')}>
+						<NotebookPen />
+					</ActionButton>
+				</li>
+				{showInterview && (
+					<li>
+						<ActionButton on={!!o.interview_at} label='Interview date' onClick={act('interview_date')}>
+							<CalendarClock />
+						</ActionButton>
+					</li>
+				)}
+				{showHistory && (
+					<li>
+						<ActionButton on={false} label='History' onClick={act('history')}>
+							<History />
+						</ActionButton>
+					</li>
+				)}
+				{showText && (
+					<li>
+						<ActionButton on={false} label='Offer text (saved)' onClick={act('text')}>
+							<FileText />
+						</ActionButton>
+					</li>
+				)}
+			</menu>
+		</aside>
+	);
+}

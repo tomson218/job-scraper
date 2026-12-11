@@ -1,0 +1,97 @@
+"""Database schema: tables, columns added by later versions, schema version."""
+from __future__ import annotations
+
+SCHEMA_VERSION = 7
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS offers (
+    uid TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    title TEXT NOT NULL,
+    company TEXT,
+    location TEXT,
+    remote INTEGER DEFAULT 0,
+    salary_min REAL, salary_max REAL,
+    salary_currency TEXT, salary_period TEXT, salary_text TEXT,
+    salary_month_min REAL, salary_month_max REAL,
+    level TEXT,
+    published_at TEXT,
+    tags TEXT,
+    keywords TEXT,
+    url TEXT NOT NULL,
+    dup_key TEXT,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',      -- new / interesting / applied / interview / rejected / hidden
+    starred INTEGER NOT NULL DEFAULT 0,
+    note TEXT DEFAULT '',
+    status_changed TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_offers_seen ON offers(first_seen);
+CREATE INDEX IF NOT EXISTS ix_offers_dup ON offers(dup_key);
+CREATE INDEX IF NOT EXISTS ix_offers_status ON offers(status);
+
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started TEXT, finished TEXT,
+    stats TEXT          -- JSON: {source: {found, new, error}}
+);
+
+-- application timeline: filled by triggers (version 6) and by follow-up actions
+CREATE TABLE IF NOT EXISTS offer_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL,
+    event TEXT NOT NULL,                     -- a status, or reminded / replied
+    cv TEXT,                                 -- CV profile sent (only for "applied")
+    at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_offer_events_uid ON offer_events(uid);
+
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+
+-- co zmieniły reguły automatyczne (do „Cofnij ostatnie zastosowanie reguł”)
+CREATE TABLE IF NOT EXISTS rule_log (
+    batch INTEGER NOT NULL,
+    uid TEXT NOT NULL,
+    rule TEXT,
+    prev_status TEXT, prev_starred INTEGER, prev_rule TEXT,
+    new_status TEXT, new_starred INTEGER,
+    ts TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_rule_log_batch ON rule_log(batch);
+
+-- dojazd: współrzędne miejsc (Nominatim) i trasy z domu (OSRM) – żeby nie pytać dwa razy o to samo
+CREATE TABLE IF NOT EXISTS geocache (query TEXT PRIMARY KEY, lat REAL, lon REAL, found INTEGER, ts TEXT);
+CREATE TABLE IF NOT EXISTS routecache (key TEXT PRIMARY KEY, km REAL, minutes REAL, ts TEXT);
+"""
+# columns added in version 2 (ALTER TABLE for existing databases)
+NEW_COLUMNS = {
+    "contract": "TEXT DEFAULT ''",        # ',uop,b2b,'
+    "voivodeship": "TEXT DEFAULT ''",     # ',malopolskie,slaskie,'
+    "dup_of": "TEXT",                     # uid of the "parent" offer if this is a variant of the same offer (different city order)
+    "alive": "TEXT",                      # ok / dead / unknown / NULL = not checked
+    "alive_checked": "TEXT",
+    "alive_note": "TEXT",
+    "req_years": "REAL",                  # required years of experience (from the offer page)
+    "page_skills": "TEXT",                # technologies found in the offer content
+    "applied_cv": "TEXT",                 # id of the CV profile used to apply (the "Apply with CV" button)
+    # version 3
+    "work_mode": "TEXT DEFAULT ''",       # remote / hybrid / office / ''
+    "abroad": "INTEGER DEFAULT 0",        # 1 = location abroad only (e.g. 'Zdalnie, Lisbon')
+    "company_url": "TEXT DEFAULT ''",     # offer / application on the employer's site
+    "content_flags": "TEXT DEFAULT ''",   # excluding phrases found in the offer content (during the liveness check)
+    "rule_applied": "TEXT",               # id of the rule that changed the offer (NULL = untouched by rules)
+    "followup_at": "TEXT",                # when a reminder (follow-up) was sent after applying
+    "travel_km": "REAL",                  # car commute from home to the nearest workplace from the offer
+    "travel_min": "REAL",
+    "travel_place": "TEXT",               # destination of the computation (e.g. 'Wola, Warszawa')
+    "travel_origin": "TEXT",              # home coordinates used for the computation (home changed = compute again)
+    "travel_checked": "TEXT",
+    # version 4
+    "page_text": "TEXT",                  # visible text of the offer page, saved once the user applied (offers expire)
+    "page_text_at": "TEXT",
+    # version 5
+    "english": "TEXT",                    # required English: a / b / c (A1-A2, B1-B2, C1-C2), '' = not stated,
+                                          # NULL = the offer page has not been read yet
+    # version 7
+    "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
+}

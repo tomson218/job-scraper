@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import { Loader2, RotateCcw, Save } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/shared/components/ui/button';
+import { CheckField } from '@/shared/components/CheckField';
+import { PageHeader, PageState } from '@/shared/components/Page';
+import { useMeta } from '@/features/meta/api/queries/useMeta';
+import type { Meta } from '@/features/meta/types/meta';
+import { lines } from '@/shared/lib/format';
+import { useConfig } from '@/features/settings/api/queries/useConfig';
+import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
+import { textToGroups, toConfigUpdate, toDraft } from '@/features/settings/model/draft';
+import type { Config, SourceConfig } from '@/features/settings/types/config';
+import type { Draft } from '@/features/settings/types/draft';
+import { Section, SwitchRow } from '@/shared/components/FormParts';
+import { RulesEditor } from '@/features/rules/components/RulesEditor';
+import { NotifySection } from '@/features/settings/components/NotifySection';
+import { TravelSection } from '@/features/settings/components/TravelSection';
+import type { RulesPreviewBody } from '@/features/rules/types/rules';
+
+import { SearchSection } from '@/features/settings/components/SearchSection';
+import { BlacklistSection } from '@/features/settings/components/BlacklistSection';
+import { ChecksSection } from '@/features/settings/components/ChecksSection';
+import { SourcesSection } from '@/features/settings/components/SourcesSection';
+import { RunsSection } from '@/features/settings/components/RunsSection';
+
+/** The /settings view – phrases, job boards, regions, liveness, scrape history (CV profiles: /cv). */
+export function SettingsPage() {
+	const cfg = useConfig();
+	const meta = useMeta();
+	return (
+		<main className='page'>
+			<PageHeader title='Settings' description='Saved to data/config.json on your computer.' />
+			{cfg.data && meta.data ? (
+				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
+				// (the "Zapisano" notification) would be lost; "Cofnij zmiany" goes back to the last saved data
+				<SettingsForm initial={cfg.data} meta={meta.data} />
+			) : (
+				<PageState error={cfg.error ?? meta.error} />
+			)}
+		</main>
+	);
+}
+
+function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
+	const save = useSaveConfig();
+	const [d, setD] = useState<Draft>(() => toDraft(initial));
+	const set = (patch: Partial<Draft>) => setD(x => ({ ...x, ...patch }));
+	const setSource = (key: keyof Config['sources'], patch: Partial<SourceConfig>) =>
+		setD(x => ({ ...x, sources: { ...x.sources, [key]: { ...x.sources[key], ...patch } } }));
+	const previewBody: RulesPreviewBody = {
+		blacklist: { titles: lines(d.blTitles), companies: lines(d.blCompanies), phrases: lines(d.blPhrases) },
+		title_groups: textToGroups(d.groups),
+		my_voivodeships: d.myVoi,
+	};
+
+	const submit = () =>
+		save.mutate(toConfigUpdate(d), {
+			onSuccess: () => toast.success('Settings saved'),
+			onError: e => toast.error('Not saved: ' + e.message),
+		});
+
+	return (
+		<form
+			className='stack-lg'
+			onSubmit={e => {
+				e.preventDefault();
+				submit();
+			}}>
+			<SearchSection draft={d} onChange={set} />
+
+			<Section title='My regions' hint='the "my regions" shortcut in the region filter'>
+				<fieldset
+					className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-2'
+					aria-label='My regions'>
+					{meta.voivodeships.map(([k, label]) => (
+						<CheckField
+							key={k}
+							label={label}
+							checked={d.myVoi.includes(k)}
+							onChange={on => set({ myVoi: on ? [...d.myVoi, k] : d.myVoi.filter(x => x !== k) })}
+						/>
+					))}
+				</fieldset>
+			</Section>
+
+			<Section
+				title='Automatic rules'
+				hint='they sort new offers; the first matching rule wins, blacklists run before them'>
+				<SwitchRow
+					checked={d.rulesAuto}
+					onChange={rulesAuto => set({ rulesAuto })}
+					label='Apply automatically after every fetch (after the "still online" check)'
+				/>
+				<p className='text-hint'>
+					Rules only touch offers with the status "new", not starred and not changed by a rule before – they
+					never overwrite your own changes. Undo the last run with "Undo rules" above the offer list.
+				</p>
+				<RulesEditor rules={d.rules} onChange={rules => set({ rules })} meta={meta} previewBody={previewBody} />
+			</Section>
+
+			<BlacklistSection draft={d} onChange={set} />
+
+			<TravelSection draft={d} onChange={set} />
+
+			<NotifySection draft={d} onChange={set} />
+
+			<ChecksSection draft={d} onChange={set} />
+
+			<SourcesSection draft={d} setSource={setSource} />
+
+			<RunsSection meta={meta} />
+
+			<footer className='sticky-bar'>
+				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>
+					<RotateCcw /> Undo changes
+				</Button>
+				<Button type='submit' disabled={save.isPending}>
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
+				</Button>
+			</footer>
+		</form>
+	);
+}

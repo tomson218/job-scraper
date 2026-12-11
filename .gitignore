@@ -3,3 +3,8 @@ data/
 config.json
 __pycache__/
 node_modules/
+frontend/dist/
+*.tsbuildinfo
+.idea/
+.coverage
+coverage.xml

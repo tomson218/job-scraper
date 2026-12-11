@@ -1,0 +1,158 @@
+"""Shared by API modules: parsing filters from the URL, CV matching, querying offers."""
+from __future__ import annotations
+
+from flask import request
+
+from datetime import datetime, timezone
+
+from scraper import config, cv_files, db, fit, requirements, rules, rules_match, salary_insights
+from scraper.common.predicates import is_none, is_present
+from scraper.textutil import unpack
+
+STATUSES = ("new", "interesting", "applied", "interview", "rejected", "hidden")
+MAX_PAGE_SIZE = 1000
+ALL_ROWS = 100_000
+
+
+def to_int(v, default: int = 0) -> int:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return default
+
+
+def is_flag_on(value: str | None) -> bool:
+    return value == "1"
+
+
+def is_reviewed_value(value: str | None) -> bool:
+    return value in ("0", "1")
+
+
+def is_fit_sort(sort: str | None) -> bool:
+    return sort == "fit"
+
+
+def is_group_named(group: dict, name: str) -> bool:
+    return group["name"].lower() == name.lower()
+
+
+def filters_from_request() -> dict:
+    """Query parameters (?status=&q=&sources=a,b&...) -> db.query_offers arguments."""
+    a = request.args
+    split = lambda k: [x for x in a.get(k, "").split(",") if is_present(x)]  # noqa: E731
+    sort = a.get("sort", "newest")
+    cfg = config.load()
+    group = None
+    if is_present(a.get("group")):
+        g = next((g for g in rules.normalize_groups(cfg.get("title_groups"))
+                  if is_group_named(g, a["group"])), None)
+        group = g["patterns"] if is_present(g) else []
+    return dict(q=a.get("q", "").strip(), sources=split("sources"), status=a.get("status", "active"),
+                levels=split("levels"), remote=is_flag_on(a.get("remote")), salary_only=is_flag_on(a.get("salary")),
+                keyword=a.get("keyword", ""), since=db.get_meta("last_seen_at", "") or "",
+                days=to_int(a.get("days")), sort="newest" if is_fit_sort(sort) else sort,
+                contracts=split("contracts"), hide_b2b_only=is_flag_on(a.get("nob2b")),
+                voivodeships=split("voi"), with_remote=is_flag_on(a.get("voi_remote")),
+                max_level=to_int(a.get("max_level")), level_unknown=is_flag_on(a.get("level_unknown", "1")),
+                hide_dead=is_flag_on(a.get("hide_dead")), hybrid=is_flag_on(a.get("hybrid")),
+                no_abroad=is_flag_on(a.get("no_abroad")),
+                exp=a.get("exp", ""), group=group, followup_days=followup_days(cfg),
+                followup_only=is_flag_on(a.get("followup")), max_km=to_int(a.get("max_km")),
+                reviewed=a.get("reviewed", "") if is_reviewed_value(a.get("reviewed")) else "",
+                hide_applied=is_flag_on(a.get("hide_applied")))
+
+
+def followup_days(cfg: dict | None = None) -> int:
+    return max(1, to_int((cfg or config.load()).get("followup_days"), 14))
+
+
+def _days_since(ts: str | None) -> int | None:
+    if not is_present(ts):
+        return None
+    try:
+        d = datetime.fromisoformat(ts)
+    except ValueError:
+        return None
+    if is_none(d.tzinfo):
+        d = d.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - d).days
+
+
+def cv_profiles() -> list[dict]:
+    return fit.normalize_profiles(config.load().get("cv_profiles"))
+
+
+def _cv_ranking(r: dict, profiles: list[dict], with_file: set[str]) -> list[dict]:
+    return [{"profile": s["profile"], "profile_name": s["profile_name"], "score": s["score"],
+             "has_file": s["profile"] in with_file} for s in fit.ranked(r, profiles)]
+
+
+def is_applied(offer: dict) -> bool:
+    return offer.get("status") == "applied"
+
+
+def is_waiting_long(days: int, threshold: int) -> bool:
+    return days >= threshold
+
+
+def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
+    """Adds the CV match result to offers (parameter cv=best|<profile id>|empty).
+
+    ranking=True: also `cv_ranking` – all CV profiles from the best match
+    (only for the returned page, not for the whole database).
+    """
+    which = request.args.get("cv", "")
+    profiles = cv_profiles()
+    cfg = config.load()
+    fdays = followup_days(cfg)
+    rule_names = rules.rule_names(cfg)
+    req = requirements.normalize(cfg.get("requirements"))
+    with_file = {p["id"] for p in profiles if is_present(cv_files.get(p["id"]))} if ranking else set()
+    groups = rules.normalize_groups(cfg.get("title_groups")) if ranking else []
+    typical_pay = salary_insights.load(groups) if ranking else {}
+    for r in rows:
+        r["fit"] = fit.best(r, profiles, which) if is_present(which) and is_present(profiles) else None
+        if ranking:
+            r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
+            r["salary_compare"] = salary_insights.compare(r, groups, typical_pay)
+        r["contracts"] = unpack(r.get("contract"))
+        r["voivodeships"] = unpack(r.get("voivodeship"))
+        r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))
+        r["rule_name"] = rule_names.get(r["rule_applied"], r["rule_applied"]) if is_present(r.get("rule_applied")) else None
+        # follow-up: days without a reply after applying (only once the threshold has passed)
+        waited = _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))
+        r["followup_due"] = (waited if is_applied(r) and not is_none(waited) and is_waiting_long(waited, fdays)
+                             else None)
+        r["has_text"] = bool(r.pop("page_text", None))  # the text itself: GET /api/offers/<uid>/text
+        r["req_issues"] = requirements.check(r, req)  # broken "Requirements" – only marked, never auto-rejected
+    return rows
+
+
+def is_within_fit(offer: dict, min_fit: int) -> bool:
+    return offer["fit"]["score"] >= min_fit
+
+
+def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[list[dict], int]:
+    """Offers for the filters of the current request.
+
+    Plain pagination in SQL; when sorting / filtering by CV match we score all matching offers
+    (the match is computed in Python, not SQL) and only then cut out the page.
+    """
+    min_fit = to_int(request.args.get("min_fit"))
+    by_fit = is_fit_sort(request.args.get("sort"))
+    has_cv = is_present(request.args.get("cv"))
+    needs_scoring = by_fit or is_present(min_fit)
+    if is_present(needs_scoring) and has_cv:
+        rows, _ = db.query_offers(**filters_from_request(), limit=ALL_ROWS, offset=0)
+        rows = with_fit(rows)
+        if is_present(min_fit):
+            rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
+        if by_fit:
+            rows.sort(key=lambda r: -(r["fit"]["score"] if is_present(r["fit"]) else -1))
+        page = rows[offset:offset + limit]
+        if ranking:
+            with_fit(page, ranking=True)
+        return page, len(rows)
+    rows, total = db.query_offers(**filters_from_request(), limit=limit, offset=offset)
+    return with_fit(rows, ranking=ranking), total

@@ -1,0 +1,116 @@
+"""Settings (config.json): read and write with validation."""
+from flask import Blueprint, jsonify, request
+
+from api.common import to_int
+from scraper import config, cv_files, fit, geo, notify, requirements, rules, views
+from scraper.common.predicates import is_dict, is_list, is_present
+
+bp = Blueprint("settings", __name__)
+
+
+def config_with_files(cfg: dict) -> dict:
+    """Adds uploaded-file info to CV profiles (it is not stored in config.json)."""
+    out = dict(cfg)
+    out["rules"] = rules.normalize_rules(cfg.get("rules"))
+    out["blacklist"] = rules.normalize_blacklist(cfg.get("blacklist"))
+    out["title_groups"] = rules.normalize_groups(cfg.get("title_groups"))
+    out["requirements"] = requirements.normalize(cfg.get("requirements"))
+    out["saved_views"] = views.normalize(cfg.get("saved_views"))
+    out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
+    out["cv_profiles"] = [{**p, "file": cv_files.info(p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
+    return out
+
+
+def is_blank_coordinate(value: object) -> bool:
+    return value in (None, "")
+
+
+def is_same_name(name: str, old: dict) -> bool:
+    return name == old.get("name")
+
+
+def is_sent(key: str, body: dict) -> bool:
+    return key in body
+
+
+def is_known_voivodeship(value: object) -> bool:
+    return value in geo.VOIVODESHIPS
+
+
+def is_known_source(name: str, cfg: dict) -> bool:
+    return name in cfg["sources"]
+
+
+def is_editable_source_field(field: str) -> bool:
+    return field in ("enabled", "list_urls", "link_pattern")
+
+
+def normalize_home(new: dict, old: dict) -> dict:
+    """Home (commute origin): name + optional coordinates. A new name without coordinates = geocode again."""
+    name = str(new.get("name") or "").strip()[:120] or "Jędrzejów"
+    lat, lon = new.get("lat"), new.get("lon")
+    if is_blank_coordinate(lat) or is_blank_coordinate(lon):
+        same = is_same_name(name, old)
+        kept = {"lat": old.get("lat"), "lon": old.get("lon")}
+        return {"name": name, **(kept if same and is_present(old.get("lat")) else {})}
+    try:
+        return {"name": name, "lat": max(-90.0, min(90.0, float(lat))), "lon": max(-180.0, min(180.0, float(lon)))}
+    except (TypeError, ValueError):
+        return {"name": name}
+
+
+@bp.get("/config")
+def get_config():
+    return jsonify(config_with_files(config.load()))
+
+
+@bp.put("/config")
+def put_config():
+    """Saves only known fields (unknown ones are ignored); job board names cannot be changed via the API."""
+    new = request.get_json(force=True) or {}
+    cfg = config.load()
+    for key in ("keywords", "exclude_keywords"):
+        if is_list(new.get(key)):
+            cfg[key] = [str(x).strip() for x in new[key] if is_present(str(x).strip())]
+    for key, typ in (("max_pages", int), ("headless", bool), ("location", str)):
+        if is_sent(key, new):
+            cfg[key] = typ(new[key])
+    if is_list(new.get("cv_profiles")):
+        cfg["cv_profiles"] = fit.normalize_profiles(new["cv_profiles"])
+    if is_list(new.get("my_voivodeships")):
+        cfg["my_voivodeships"] = [v for v in new["my_voivodeships"] if is_known_voivodeship(v)]
+    if is_dict(new.get("alive_check")):
+        ac = cfg.setdefault("alive_check", {})
+        if is_sent("after_scrape", new["alive_check"]):
+            ac["after_scrape"] = bool(new["alive_check"]["after_scrape"])
+        if is_sent("hours", new["alive_check"]):
+            ac["hours"] = max(1, to_int(new["alive_check"]["hours"], 24))
+    if is_sent("rules", new):
+        cfg["rules"] = rules.normalize_rules(new["rules"])
+    if is_sent("blacklist", new):
+        cfg["blacklist"] = rules.normalize_blacklist(new["blacklist"])
+    if is_sent("title_groups", new):
+        cfg["title_groups"] = rules.normalize_groups(new["title_groups"])
+    if is_sent("rules_auto", new):
+        cfg["rules_auto"] = bool(new["rules_auto"])
+    if is_dict(new.get("home")):
+        cfg["home"] = normalize_home(new["home"], cfg.get("home") or {})
+    if is_dict(new.get("travel")) and is_sent("after_scrape", new["travel"]):
+        cfg.setdefault("travel", {})["after_scrape"] = bool(new["travel"]["after_scrape"])
+    if is_sent("followup_days", new):
+        cfg["followup_days"] = min(365, max(1, to_int(new["followup_days"], 14)))
+    for k, v in (new.get("sources") or {}).items():
+        if is_known_source(k, cfg) and is_dict(v):
+            cfg["sources"][k].update({kk: vv for kk, vv in v.items() if is_editable_source_field(kk)})
+    if is_sent("requirements", new):
+        cfg["requirements"] = requirements.normalize(new["requirements"])
+    if is_dict(new.get("notify")):
+        cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
+    if is_sent("saved_views", new):
+        cfg["saved_views"] = views.normalize(new["saved_views"])
+    config.save(cfg)
+    if is_sent("requirements", new):  # the Markdown copy that AI agents read (data/requirements.md)
+        requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
+    if is_list(new.get("cv_profiles")):  # files of deleted profiles
+        cv_files.cleanup({p["id"] for p in cfg["cv_profiles"]})
+    return jsonify(config_with_files(cfg))

@@ -1,0 +1,70 @@
+# Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
+#
+#   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 only inside the Docker network)
+#   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
+
+name: job-offers
+
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Warsaw
+      # the database lives in a folder mounted from the host – WAL mode (shared memory) is unreliable there
+      JOBS_SQLITE_JOURNAL: delete
+    volumes:
+      # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
+      # removal of the container. Do not run start.bat and Docker on the same folder at the same time.
+      - ./data:/data
+    # Chromium needs more shared memory than the default 64 MB
+    shm_size: "1gb"
+    # The API is not exposed outside – traffic goes through the frontend's nginx.
+    # Uncomment to call the API directly:
+    # ports:
+    #   - "127.0.0.1:5055:5055"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://backend:5055
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # local only – the panel has no login, do not expose it to your network
+      - "127.0.0.1:${PANEL_PORT:-8080}:80"
+
+  # Optional: fetch offers automatically every X hours (the equivalent of refresh.bat + Task Scheduler).
+  # Enable with:  docker compose --profile scheduler up -d
+  scheduler:
+    profiles: ["scheduler"]
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Warsaw
+      INTERVAL_HOURS: ${SCRAPE_INTERVAL_HOURS:-8}
+      JOBS_SQLITE_JOURNAL: delete
+    volumes:
+      - ./data:/data
+    shm_size: "1gb"
+    depends_on:
+      backend:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          echo "$$(date '+%F %T') fetching offers..."
+          python -m scraper.run || echo "fetching finished with errors"
+          echo "next run in $${INTERVAL_HOURS} h"
+          sleep $$(( INTERVAL_HOURS * 3600 ))
+        done
+    healthcheck:
+      disable: true
