@@ -440,6 +440,12 @@ def save_travel(user_id: int, uid: str, origin: str, km: float | None, minutes: 
         con.execute(_upsert_state_sql(fields), (user_id, km, minutes, place, origin, now(), uid))
 
 
+def dead_urls() -> list[str]:
+    """URLs of the offers found expired (for the Redis cache of expired offers)."""
+    with connect() as con:
+        return [r["url"] for r in con.execute("SELECT url FROM offers WHERE alive='dead' AND url != ''")]
+
+
 def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None,
                content_flags: list[str] | None = None, company_url: str = "", english: str | None = None,
                employment: list[str] | None = None) -> None:

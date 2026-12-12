@@ -6,3 +6,4 @@ playwright>=1.49  # --only-shell (headless shell) w Dockerze
 openpyxl>=3.1
 pypdf>=5
 swagger-ui-bundle>=1.1
+redis>=5  # optional cache, used only when REDIS_URL is set

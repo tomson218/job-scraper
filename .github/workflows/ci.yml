@@ -109,6 +109,7 @@ jobs:
           docker compose -f docker-compose.yml -f compose.ci.yml up -d --no-build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok"'
+          curl -fsS http://127.0.0.1:8080/api/health | grep -q '"cache":"redis"'   # the backend reached Redis
           # the API needs a login: a guest gets 401, a fresh CI account (cookie jar) gets the list
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/api/offers?limit=1')" = 401
           curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
