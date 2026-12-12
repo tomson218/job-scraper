@@ -34,35 +34,65 @@ Keep the console window open while you use the panel.
 
 All screenshots show made-up demo offers and companies.
 
+**Create an account / log in** – the only pages open without logging in:
+
+![Creating an account](screenshots/01-register.png)
+![Logging in](screenshots/02-login.png)
+
 **The list** – status badges, CV match with the skills it lacks, required English, salary compared with the typical
 pay, and a *You rejected this before* badge on a reposted ad:
 
-![The offer list](screenshots/01-offers.png)
+![The offer list](screenshots/03-offers.png)
 
-**Applied offers** – the CV you sent, days without a reply and the follow-up buttons:
+**Filters** – working time (full-time / part-time / temporary), English level (A1–A2 / B1–B2 / C1–C2), drive time:
 
-![Applied offers](screenshots/02-applied.png)
+![Working time, English and drive time filters](screenshots/04-filters.png)
 
-**History** of an application (the **History** button on an offer):
+**One card per offer** – the same offer on pracuj.pl and justjoin.it is one card with a *+ justjoin.it* badge:
 
-![History of an application](screenshots/03-history.png)
+![One card for an offer listed on two boards](screenshots/05-one-card-per-offer.png)
 
-**Interview calendar** – set the date, and the offer shows a reminder that downloads an `.ics` file:
+**Check this tab** – checks whether the offers of the current tab are still online (here: only the remote ones):
 
-![Setting the interview date](screenshots/04-interview.png)
-![Interview reminders](screenshots/05-interview-reminder.png)
+![Checking the Remote tab](screenshots/06-check-tab.png)
 
-**Statistics** – replies, interviews and rejections by job board and CV profile:
+**Starred**, **Interesting** and **Remote** tabs – your favourites, the offers you marked interesting, and remote
+offers from Poland:
 
-![Application statistics](screenshots/06-statistics.png)
-
-**Market** – the skills offers ask for, the ones your CV lacks, and the typical pay:
-
-![The Market view](screenshots/07-market.png)
+![The Starred tab](screenshots/07-starred.png)
+![The Interesting tab](screenshots/08-interesting.png)
+![The Remote tab](screenshots/09-remote.png)
 
 **Selecting many offers** – open them in tabs, move them, star them or add a note to all:
 
-![Bulk actions](screenshots/08-bulk-actions.png)
+![Bulk actions](screenshots/10-bulk-actions.png)
+
+**Applied offers** – the CV you sent, days without a reply and the follow-up buttons:
+
+![Applied offers](screenshots/11-applied.png)
+
+**History** of an application (the **History** button on an offer):
+
+![History of an application](screenshots/12-history.png)
+
+**Interview calendar** – set the date, and the offer shows a reminder that downloads an `.ics` file:
+
+![Setting the interview date](screenshots/13-interview.png)
+![Interview reminders](screenshots/14-interview-reminder.png)
+
+**Statistics** – your pace against new offers (today's goal capped by the new offers, the backlog, per day / week /
+month), then replies, interviews and rejections by job board and CV profile:
+
+![Application statistics](screenshots/15-statistics.png)
+
+**Market** – for one role (job title group): the skills to learn first, the skills offers ask for, the ones your CV
+lacks, and the typical pay:
+
+![The Market view](screenshots/16-market.png)
+
+**Settings → Automatic rules** – each rule moves matching new offers to a section; the first matching rule wins:
+
+![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
 ## Job boards and how they are fetched
 
@@ -88,6 +118,23 @@ For solid.jobs and inhire.io you can change the list URLs and the link pattern i
 guest opening any other address is sent to `/login` and brought back there afterwards. Accounts live in the
 `users` table of `data/offers.db` (passwords only as salted hashes). **Log out** is in the header; **Settings → Account**
 shows who is logged in and has **Log in with another account** (logs out, opens `/login`, then returns to Settings).
+
+**Every account has its own data.** The scraped offers and the scraping settings (job boards, search phrases, pages,
+delays, extra cities, the online check) are shared – one fetch serves everybody. Everything else is per account:
+
+- what you did with an offer – status, star, note, CV sent, interview date, follow-up, which rule changed it, the
+  commute (it depends on your home) – table `offer_state`; an account that never touched an offer sees it as "new";
+- the application history, the rule log ("Undo rules"), "mark as reviewed";
+- your settings – CV profiles (roles, skills), rules, blacklists, job groups, requirements, notifications, home,
+  regions, saved views – table `user_settings` (a new account starts from `config.default.json`);
+- CV files – `data/users/<account id>/cv/<profile id>/`.
+
+After a fetch the commute, the automatic rules and the e-mail run once for every account, each with its own settings;
+the online check looks for the excluding phrases of all accounts. **Everything saved before accounts existed belongs to
+the first account (id 1)**: the upgrade (database version 9 and 10) copied statuses, stars, notes, history and rule
+log to it, turned `data/config.json` into its settings and moves `data/cv/` to `data/users/1/cv/`. A full copy of the
+database from before the upgrade is in `data/backups/before-per-user-data/`; the old columns of `offers` are kept
+untouched as well. `data/config.json` keeps the shared settings plus a mirror of account 1's settings.
 
 Logging in sets two JWTs as **HttpOnly, SameSite=Strict cookies** (JavaScript cannot read them):
 
@@ -134,6 +181,11 @@ and **Settings** (`/settings`).
 - **History** – the **History** button on an offer lists what happened and when: statuses, which CV you applied with,
   reminders and replies (**They replied** on an applied offer records an answer without a decision). It includes
   changes made by bulk actions and automatic rules. Offers changed before this was added only show their last status.
+- **Pace** (top of **Statistics**) – per day, week or month: new offers (not rejected / hidden), remote ones among
+  them, offers you marked interesting, starred and applied to. **Today** shows applied / target: the target is your
+  **daily goal** (default 10, saved per account) capped by today's new offers – on a day with only 6 new offers the
+  target is 6. It also counts the backlog: interesting offers and starred ones you have not applied to yet. Stars
+  given before this was added have no date (only the ones set by rules got theirs from the rules log).
 - **Statistics** – how many applications got a reply, an interview or a rejection, and how many are still waiting,
   in total, by job board and by CV profile. A *reply* is any answer: **They replied**, an interview or a rejection.
   Restoring an applied offer takes the application out of the numbers.
@@ -173,14 +225,25 @@ and **Settings** (`/settings`).
   **Open next** button in the message that appears or **Add note** – add a line to their notes (one click for
   *Reviewed*). Existing notes are never overwritten: the text goes at the end, and offers that already contain it
   are skipped. Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
+- **Check this tab** – above the list: checks whether the offers of the current tab and filters (all pages, up to
+  2000) are still online, e.g. only the remote offers on the *Remote* tab.
+- **Working time** – full-time / part-time / temporary, read from the title, tags and salary text when an offer is
+  fetched and from the offer page during the "still online" check (an offer can state several). Shown as a badge,
+  filtered with the **Working time** chips (*no info* = not stated). Most boards do not put it in the listing, so it
+  fills in as offers are checked.
 - **Required English** – every offer gets a badge *EN A1/A2*, *EN B1/B2*, *EN C1/C2* or *EN no info*, read
   from the offer page during the "still online" check (the lowest level the offer accepts, e.g. "B2/C1" → B1/B2).
   Before the first check the badge says *no info* (its tooltip tells the two cases apart).
-- The same offer on several job boards gets a "+ board" badge; copies of one ad on a single board (e.g. one entry per
+- **One card per offer** – the same offer (same title and company) on several job boards is one card with a
+  "+ board" badge linking the other boards. The card is the first board that listed it; a copy you already acted on
+  (status or star) stays as its own card, and when the first copy expires the next one takes over. A copy found more
+  than 14 days after the first one is a repost and keeps its own card with the *reposted* badge. Copies of one ad on a single board (e.g. one entry per
   city on justjoin) are collapsed into one offer with a "+N variants" badge.
 - **Filters**: job board, phrase, level (junior/mid/senior – from the title or board data), remote, with salary,
   period, contract type (UoP / B2B / mandate / specific-task / internship) with **hide B2B-only**, voivodeship
-  (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut and
+  (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut,
+  **English** level chips (A1–A2 / B1–B2 / C1–C2 / not stated; pick two for a range such as B1–C2), **Drive time:
+  up to N min** next to the distance filter, and
   **+ remote from Poland** (off by default – a voivodeship shows only its own offers), maximum level, required experience
   (*up to N years* / *not stated*), remote, hybrid, **No abroad-only** (hide offers located only abroad),
   **Note: reviewed / not reviewed** (offers whose note does / does not contain *Reviewed* – or the older Polish
@@ -199,7 +262,7 @@ and **Settings** (`/settings`).
 
 ## Settings and CVs
 
-**Settings** (`/settings`, saved to `data/config.json`):
+**Settings** (`/settings` – your own settings per account; the search phrases, job boards and online check are shared and saved to `data/config.json`):
 
 - **Phrases** – one per line. Variants separated with `|`: the first goes to the job boards' search, all are used for
   matching. E.g. `C#|.NET`, `Node.js|NodeJS|Node`.
@@ -230,7 +293,7 @@ and **Settings** (`/settings`).
 - up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
   to each profile – the skills found in it are added to the profile automatically – or use **Add a CV from a file**
   to create a new profile from a file in one step. You can also paste CV text to extract skills.
-- Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save.
+- Files are stored locally in `data/users/<account id>/cv/<profile id>/`; removing a profile deletes its file when you save.
 
 A full refresh (12 phrases × 10 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
@@ -243,13 +306,15 @@ not overload the job boards or get blocked.
   data (no salary, unknown contract) is never counted as a mismatch.
 - **Preferences** – desired salary, technologies you want, important benefits, availability, languages and free-text
   notes for an AI agent.
-- **For AI agents** – every save also writes **`data/requirements.md`** (also served at `/api/requirements.md`).
+- **For AI agents** – every save of account 1 also writes **`data/requirements.md`**; every account gets its own at
+  `/api/requirements.md`.
   An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
   interviews.
 
 **Market** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
 often, how many offers ask for each, and which ones are missing from your CV (compared with one CV profile or all of
-them). Filter by period and phrase, or tick **Only missing from CV** to see only the gaps. Offer skills come from the
+them). Filter by **role** (a job title group from Settings), period and phrase, or tick **Only missing from CV** to
+see only the gaps. **Learn first** lists the 10 most demanded skills of those offers that your CV lacks. Offer skills come from the
 board's tags, the title and the offer page (read during the "still online" check), so the report improves over time.
 
 ## Automatic fetching (Windows Task Scheduler)
