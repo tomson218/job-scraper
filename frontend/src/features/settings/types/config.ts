@@ -81,6 +81,8 @@ export interface Config {
 	/** apply the rules automatically after every scrape */
 	rules_auto: boolean;
 	followup_days: number;
+	/** applications a day to aim for (Statistics → Pace), 1–200, default 10 */
+	daily_goal?: number;
 	/** saved filter views of the offer list */
 	saved_views: SavedView[];
 	/** travel origin: a name (geocoded) or coordinates */

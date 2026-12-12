@@ -1,7 +1,9 @@
 """Typical pay per job title group and region, and how an offer compares."""
 from __future__ import annotations
 
-from scraper import config, salary_insights
+from conftest import USER
+
+from scraper import config, salary_insights, settings_store
 from scraper.models import Offer
 
 GROUPS = [{"name": "Data", "patterns": ["data"]}]
@@ -49,7 +51,7 @@ def test_region_with_too_few_offers_is_compared_with_all_poland():
 
 
 def test_list_and_report_show_the_comparison(client, seed):
-    config.save({"title_groups": GROUPS})
+    settings_store.save(USER, {"title_groups": GROUPS})
     seed(*(Offer(source="olx", title=f"Data Analyst {n}", company=f"Firm {n}", location="Kraków",
                  url=f"https://example.com/{n}", salary_min=10000, salary_max=10000, salary_currency="PLN",
                  salary_period="month") for n in range(5)))

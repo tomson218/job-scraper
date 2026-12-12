@@ -191,13 +191,13 @@ def send(msg: EmailMessage, settings: dict, smtp: SmtpFactory | None = None,
         raise NotifyError(f"could not send the e-mail ({type(e).__name__}: {e})") from e
 
 
-def run(cfg: dict, since: str, log: Callable[[str], None], smtp: SmtpFactory | None = None,
+def run(cfg: dict, user_id: int, since: str, log: Callable[[str], None], smtp: SmtpFactory | None = None,
         smtp_ssl: SmtpFactory | None = None) -> dict:
-    """After a fetch: one email with the offers found since `since` that are worth it. Returns statistics."""
+    """After a fetch: one email to `user_id` (their `cfg`) with the new offers worth it. Returns statistics."""
     settings = normalize(cfg.get("notify"))
     if not settings["enabled"]:
         return {"sent": 0, "offers": 0}
-    offers = pick(db.offers_found_since(since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
+    offers = pick(db.offers_found_since(user_id, since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
     if not offers:
         log("Notifications: no new matching offers – no e-mail sent")
         return {"sent": 0, "offers": 0}

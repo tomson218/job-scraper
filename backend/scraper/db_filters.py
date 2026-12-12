@@ -24,16 +24,58 @@ def is_unreviewed_wanted(reviewed: str) -> bool:
     return reviewed == "0"
 
 
+def _packed_any_sql(column: str, values: list[str], args: list) -> str:
+    """`column` (packed ',a,b,') holds any of `values`; "none" = the column is empty (not stated)."""
+    parts = []
+    for v in values:
+        if v == "none":
+            parts.append(f"COALESCE({column},'')=''")
+        else:
+            parts.append(f"{column} LIKE ?")
+            args.append(f"%,{v},%")
+    return "(" + " OR ".join(parts) + ")"
+
+
+#: copies found within this many days of each other are one posting; a later one is a repost (scraper/reposts.py)
+CROSS_POST_DAYS = 14
+#: the same offer on several job boards is one card: an untouched copy (new, no star) is left out when a copy from
+#: another board, found earlier but at most CROSS_POST_DAYS before it, is not expired – that board is listed under
+#: "also on" of the card that stays. A copy found later than that is a repost and keeps its own card (and badge).
+OTHER_BOARD_COPY = (
+    "(COALESCE(dup_key,'') != '' AND status = 'new' AND starred = 0 AND EXISTS ("
+    "SELECT 1 FROM main.offers s WHERE s.dup_key = offers.dup_key AND s.source != offers.source "
+    "AND s.dup_of IS NULL AND COALESCE(s.alive,'') != 'dead' "
+    f"AND s.first_seen >= strftime('%Y-%m-%dT%H:%M:%S+00:00', offers.first_seen, '-{CROSS_POST_DAYS} days') "
+    "AND (s.first_seen < offers.first_seen OR (s.first_seen = offers.first_seen AND s.uid < offers.uid))))"
+)
+
+#: English filter values: a / b / c (A1–A2, B1–B2, C1–C2) and "none" (not stated, or the page not read yet)
+ENGLISH_VALUES = ("a", "b", "c", "none")
+
+
+def _english_sql(levels: list[str], args: list) -> str:
+    """Required English is any of `levels`; e.g. ['b', 'c'] = B1–C2."""
+    parts = []
+    for level in levels:
+        if level == "none":
+            parts.append("COALESCE(english,'')=''")
+        elif level in ENGLISH_VALUES:
+            parts.append("english=?")
+            args.append(level)
+    return "(" + (" OR ".join(parts) or "0") + ")"
+
+
 def build_query(*, q: str = "", sources: list[str] | None = None, status: str = "active",
                 levels: list[str] | None = None, remote: bool = False, salary_only: bool = False,
                 keyword: str = "", since: str = "", days: int = 0, sort: str = "newest",
                 contracts: list[str] | None = None, hide_b2b_only: bool = False,
+                employment: list[str] | None = None, max_minutes: int = 0, english: list[str] | None = None,
                 voivodeships: list[str] | None = None, with_remote: bool = False,
                 max_level: int = 0, level_unknown: bool = True, hide_dead: bool = False,
                 hybrid: bool = False, no_abroad: bool = False, exp: str = "", group: list[str] | None = None,
                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0, reviewed: str = "",
                 hide_applied: bool = False) -> tuple[list[str], list, str]:
-    where, args = ["dup_of IS NULL"], []
+    where, args = ["dup_of IS NULL", f"NOT {OTHER_BOARD_COPY}"], []
     if status == "active":
         where.append("status NOT IN ('rejected','hidden')")
     elif status == "remote":
@@ -83,6 +125,11 @@ def build_query(*, q: str = "", sources: list[str] | None = None, status: str = 
     if max_km:
         where.append("travel_km <= ?")
         args.append(max_km)
+    if max_minutes:
+        where.append("travel_min <= ?")
+        args.append(max_minutes)
+    if english:
+        where.append(_english_sql(english, args))
     if followup_only:
         where.append("status='applied' AND COALESCE(followup_at, status_changed, first_seen) < ?")
         args.append(_ago(followup_days))
@@ -103,14 +150,9 @@ def build_query(*, q: str = "", sources: list[str] | None = None, status: str = 
         where.append("first_seen >= ?")
         args.append(_ago(int(days)))
     if contracts:
-        parts = []
-        for c in contracts:
-            if c == "none":
-                parts.append("COALESCE(contract,'')=''")
-            else:
-                parts.append("contract LIKE ?")
-                args.append(f"%,{c},%")
-        where.append("(" + " OR ".join(parts) + ")")
+        where.append(_packed_any_sql("contract", contracts, args))
+    if employment:
+        where.append(_packed_any_sql("employment", employment, args))
     if hide_b2b_only:
         where.append("COALESCE(contract,'') != ',b2b,'")
     if voivodeships:

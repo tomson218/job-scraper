@@ -1,9 +1,11 @@
 """My job requirements: normalizing, checking offers (badge only), Markdown for AI agents, API."""
 from __future__ import annotations
 
+from conftest import USER
+
 import pytest
 
-from scraper import config, models, requirements
+from scraper import config, models, requirements, settings_store
 
 
 def req(**kw) -> dict:
@@ -127,14 +129,14 @@ def test_markdown_of_empty_requirements_says_none_set():
 
 # ------------------------------------------------------------------ API
 def test_saving_requirements_writes_the_markdown_file_and_keeps_other_settings(client, isolated_storage):
-    before = config.load()["keywords"]
+    before = settings_store.load(USER)["keywords"]
 
     saved = client.put("/api/config", json={"requirements": {"min_salary_b2b": 15000, "contracts": ["b2b"]}})
 
     result = {
         "status": saved.status_code,
         "saved": {k: saved.get_json()["requirements"][k] for k in ("min_salary_b2b", "contracts")},
-        "keywords_kept": config.load()["keywords"] == before,
+        "keywords_kept": settings_store.load(USER)["keywords"] == before,
         "file_has_salary": "15,000 PLN" in (isolated_storage / "requirements.md").read_text(encoding="utf-8"),
     }
     expected = {"status": 200, "saved": {"min_salary_b2b": 15000, "contracts": ["b2b"]},

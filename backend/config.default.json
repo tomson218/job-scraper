@@ -80,6 +80,21 @@
     "cbop": {
       "enabled": true,
       "name": "CBOP (praca.gov.pl)"
+    },
+    "pracapl": {
+      "enabled": true,
+      "name": "praca.pl",
+      "strict_title_match": true
+    },
+    "infopraca": {
+      "enabled": true,
+      "name": "infopraca.pl",
+      "strict_title_match": true
+    },
+    "aplikuj": {
+      "enabled": true,
+      "name": "aplikuj.pl",
+      "strict_title_match": true
     }
   },
   "my_voivodeships": [
@@ -170,6 +185,7 @@
   ],
   "rules_auto": true,
   "followup_days": 14,
+  "daily_goal": 10,
   "saved_views": [],
   "notify": {
     "enabled": false,
@@ -212,7 +228,7 @@
   "rules": [
     {
       "id": "b2b_only",
-      "name": "Tylko B2B → odrzucone",
+      "name": "B2B only → rejected",
       "enabled": true,
       "when": {
         "contract_only": [
@@ -241,7 +257,7 @@
     },
     {
       "id": "my_regions",
-      "name": "Moje regiony → ciekawe",
+      "name": "My regions → interesting",
       "enabled": true,
       "when": {
         "my_voi": true
@@ -253,7 +269,7 @@
   ],
   "title_groups": [
     {
-      "name": "Magazyn",
+      "name": "Warehouse",
       "patterns": [
         "magazyn",
         "warehouse",
@@ -261,7 +277,7 @@
       ]
     },
     {
-      "name": "Produkcja",
+      "name": "Production",
       "patterns": [
         "produkcj",
         "operator maszyn",

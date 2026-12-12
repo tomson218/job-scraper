@@ -5,12 +5,13 @@ import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import { useSkillGaps } from '@/features/market/api/queries/useSkillGaps';
 import { SalarySection } from '@/features/market/components/SalarySection';
+import { MissingSkills } from '@/features/market/components/MissingSkills';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
 import { countOf } from '@/shared/common/countOf';
 
-const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', cv: '' };
+const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', group: '', cv: '' };
 
 const isMissing = (s: SkillDemand) => !s.in_cv;
 const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
@@ -26,6 +27,7 @@ export function MarketPage() {
 
 	const profiles: LabeledKey[] = (meta?.cv_profiles ?? []).map(p => [p.id, p.name]);
 	const keywords = meta?.keywords ?? [];
+	const groups = (meta?.title_groups ?? []).map(g => g.name);
 	const allSkills = report.data?.skills ?? [];
 	const missingSkills = allSkills.filter(isMissing);
 	const skills = onlyMissing ? missingSkills : allSkills;
@@ -45,12 +47,14 @@ export function MarketPage() {
 				onOnlyMissingChange={setOnlyMissing}
 				profiles={profiles}
 				keywords={keywords}
+				groups={groups}
 			/>
 			{report.data ? (
 				<>
 					<p className='text-subtle' aria-live='polite'>
 						{summary}
 					</p>
+					<MissingSkills skills={report.data.missing} role={filters.group} />
 					{showTable ? (
 						<SkillGapTable skills={skills} />
 					) : (

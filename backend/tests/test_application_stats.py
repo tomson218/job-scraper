@@ -1,7 +1,9 @@
 """Application statistics: what counts as an application and as a reply."""
 from __future__ import annotations
 
-from scraper import application_stats, config, db
+from conftest import USER
+
+from scraper import application_stats, config, db, settings_store
 from scraper.models import Offer
 
 
@@ -56,12 +58,12 @@ def test_old_rejection_with_a_sent_cv_is_an_application():
 
 
 def test_endpoint_splits_by_job_board_and_cv(client, seed):
-    config.save({"cv_profiles": [{"id": "data", "name": "Data", "skills": ["SQL"]}]})
+    settings_store.save(USER, {"cv_profiles": [{"id": "data", "name": "Data", "skills": ["SQL"]}]})
     first, second, third = seed(offer(1), offer(2), offer(3, "pracuj"))
-    db.update_offer(first, status="applied", applied_cv="data")
-    db.update_offer(first, status="interview")
-    db.update_offer(second, status="applied")
-    db.update_offer(third, status="applied", applied_cv="data")
+    db.update_offer(USER, first, status="applied", applied_cv="data")
+    db.update_offer(USER, first, status="interview")
+    db.update_offer(USER, second, status="applied")
+    db.update_offer(USER, third, status="applied", applied_cv="data")
 
     report = client.get("/api/applications/stats").get_json()
 

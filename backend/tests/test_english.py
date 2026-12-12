@@ -1,6 +1,8 @@
 """Required English level detected from the offer text (scraper/english.py) and its path to the API."""
 from __future__ import annotations
 
+from conftest import USER
+
 import pytest
 
 from scraper import alive, db, english
@@ -43,7 +45,7 @@ def test_save_alive_stores_english_and_keeps_it_when_not_read(seed):
     db.save_alive(uid, "ok", english="c")
     db.save_alive(uid, "unknown")
 
-    result = db.get_offer(uid)["english"]
+    result = db.get_offer(USER, uid)["english"]
     expected = "c"
     assert result == expected
 
@@ -51,14 +53,14 @@ def test_save_alive_stores_english_and_keeps_it_when_not_read(seed):
 def test_offer_not_checked_has_no_english(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/en", company="Alfa"))
 
-    result = db.get_offer(uid)["english"]
+    result = db.get_offer(USER, uid)["english"]
 
     assert result is None
 
 
 def test_migration_v5_reads_english_from_saved_text_and_keeps_user_data(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/en", company="Alfa"))
-    db.update_offer(uid, status="applied", note="wysłane CV")
+    db.update_offer(USER, uid, status="applied", note="wysłane CV")
     db.save_page_text(uid, "Wymagania:\nangielski B2\nSQL")
     with db.connect() as con:
         con.execute("UPDATE offers SET english=NULL")
@@ -66,7 +68,7 @@ def test_migration_v5_reads_english_from_saved_text_and_keeps_user_data(seed):
 
     db.init()
 
-    row = db.get_offer(uid)
+    row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], row["english"], db.get_meta("schema_version"))
     expected = ("applied", "wysłane CV", "b", db.SCHEMA_VERSION)
     assert result == expected

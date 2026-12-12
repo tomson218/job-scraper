@@ -1,6 +1,8 @@
 """Panel HTTP API (Flask). Every entity has its own module (Blueprint):
 
     health.py    GET  /api/health
+    auth.py      /api/auth/register, /api/auth/login, /api/auth/refresh, /api/auth/logout, /api/auth/me
+                 (accounts, JWTs in HttpOnly cookies; the rest of /api needs a valid access token)
     meta.py      GET  /api/meta
     offers.py    /api/offers, /api/offers/uids, /api/offers/<uid>, /api/offers/bulk, /api/seen
     jobs.py      /api/scrape, /api/scrape/stop, /api/scrape/status, /api/alive
@@ -30,8 +32,8 @@ DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "fronten
 
 def create_app(*, frontend_dist: Path | None = None) -> Flask:
     """Application factory – called by backend/app.py (start), gunicorn (Docker) and tests."""
-    from api import (applications, cv, docs, export, frontend, health, jobs, market, meta, notify, offers, requirements, rules,
-                     settings)
+    from api import (applications, auth, cv, docs, export, frontend, health, jobs, market, meta, notify, offers,
+                     requirements, rules, settings)
 
     app = Flask(__name__, static_folder=None)
     app.json.ensure_ascii = False
@@ -39,9 +41,10 @@ def create_app(*, frontend_dist: Path | None = None) -> Flask:
 
     models.EXTRA_CITIES = config.load().get("extra_cities") or {}
     db.init()
+    auth.init_app(app)
 
-    for module in (health, meta, offers, jobs, settings, requirements, notify, market, rules, cv, export, applications,
-                   docs):
+    for module in (health, auth, meta, offers, jobs, settings, requirements, notify, market, rules, cv, export,
+                   applications, docs):
         app.register_blueprint(module.bp, url_prefix="/api")
     app.register_blueprint(frontend.bp)  # last: catches all remaining paths
 

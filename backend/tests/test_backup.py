@@ -1,10 +1,12 @@
 """Dated backups of the database and settings, made before each fetch."""
 from __future__ import annotations
 
+from conftest import USER
+
 import sqlite3
 from contextlib import closing
 
-from scraper import backup, config, db
+from scraper import backup, config, db, settings_store
 from scraper.models import Offer
 from scraper.runner import Runner
 
@@ -24,7 +26,7 @@ def backup_names(root) -> list[str]:
 
 def test_backup_contains_the_offers_and_the_settings(seed):
     seed(offer())
-    config.save({"keywords": ["Python"]})
+    settings_store.save(USER, {"keywords": ["Python"]})
 
     folder = backup.create()
 

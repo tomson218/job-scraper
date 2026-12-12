@@ -1,5 +1,7 @@
 import type { ApplicationStats } from '@/features/applications/types/applicationStats';
+import type { Pace } from '@/features/applications/types/pace';
 // Test data – shapes match the backend responses.
+import type { User } from '@/features/auth/types/user';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Offer } from '@/features/offers/types/offer';
@@ -34,6 +36,7 @@ export function makeOffer(over: Partial<Offer> = {}): Offer {
 		also_on: [],
 		variants: 0,
 		contracts: [],
+		employment: [],
 		voivodeships: ['malopolskie'],
 		fit: null,
 		cv_ranking: [],
@@ -57,6 +60,11 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 		contracts: [
 			['uop', 'UoP'],
 			['b2b', 'B2B'],
+		],
+		employment_types: [
+			['full', 'Full-time'],
+			['part', 'Part-time'],
+			['temp', 'Temporary'],
 		],
 		cv_profiles: [
 			{
@@ -170,6 +178,7 @@ export function makeSkillGaps(over: Partial<SkillGaps> = {}): SkillGaps {
 			{ skill: 'Docker', count: 4, share: 40, in_cv: false },
 			{ skill: 'Python', count: 3, share: 30, in_cv: true },
 		],
+		missing: [{ skill: 'Docker', count: 4, share: 40, in_cv: false }],
 		...over,
 	};
 }
@@ -182,5 +191,25 @@ export function makeApplicationStats(): ApplicationStats {
 		total: counters,
 		by_source: [{ key: 'olx', name: 'OLX praca', ...counters }],
 		by_cv: [{ key: 'data', name: 'Data', ...counters }],
+	};
+}
+
+/** The panel account the mock backend is logged in as by default. */
+export const TEST_PASSWORD = 'correct horse battery';
+
+export function makeUser(over: Partial<User> = {}): User {
+	return { id: 1, email: 'tester@example.com', created_at: '2026-12-01T10:00:00', ...over };
+}
+
+export function makePace(over: Partial<Pace> = {}): Pace {
+	return {
+		period: 'day',
+		buckets: [
+			{ start: '2026-12-11', new: 40, remote: 9, interesting: 6, starred: 2, applied: 5 },
+			{ start: '2026-12-12', new: 6, remote: 1, interesting: 2, starred: 0, applied: 3 },
+		],
+		today: { goal: 10, new: 6, target: 6, applied: 3, left: 3 },
+		backlog: { interesting: 31, starred: 12 },
+		...over,
 	};
 }

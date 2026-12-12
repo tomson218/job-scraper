@@ -42,6 +42,18 @@ def _move_legacy_config() -> None:
         print(f"Could not move {LEGACY_USER_PATH} to {USER_PATH} ({e}).", flush=True)
 
 
+def default_config() -> dict:
+    """The shipped defaults, with all config migrations marked as done (fresh-install semantics of load())."""
+    default = json.loads(DEFAULT_PATH.read_text(encoding="utf-8"))
+    default["_migrations"] = sorted(MIGRATIONS)
+    return default
+
+
+def merge_with_defaults(user: dict) -> dict:
+    """A stored user dict (e.g. a user_settings row) merged over the shipped defaults."""
+    return _merge(json.loads(DEFAULT_PATH.read_text(encoding="utf-8")), user)
+
+
 def load() -> dict:
     with _lock:
         _move_legacy_config()
@@ -56,8 +68,7 @@ def load() -> dict:
             return _merge(default, user)
         # fresh install: the default config is already current, so migrations are marked as done –
         # otherwise, after the first save, a migration would add back phrases the user removed
-        default["_migrations"] = sorted(MIGRATIONS)
-        return default
+        return default_config()
 
 
 # One-off fixes of the saved config.json (the phrase list in config.json replaces the default one,

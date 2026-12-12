@@ -1,6 +1,7 @@
 """CV: skills from pasted text and CV profile files (upload / download / delete)."""
 from flask import Blueprint, jsonify, request, send_file
 
+from api.common import current_user_id
 from scraper import cv_files, fit
 from scraper.common.predicates import is_none, is_present
 
@@ -23,7 +24,7 @@ def upload_file(profile_id):
     if is_none(f):
         return jsonify({"error": "no file (field 'file')"}), 400
     try:
-        info, text = cv_files.save(profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
+        info, text = cv_files.save(current_user_id(), profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
     except cv_files.CvFileError as e:
         return jsonify({"error": str(e)}), 400
     found = fit.extract_from_cv_text(text)
@@ -32,7 +33,7 @@ def upload_file(profile_id):
 
 @bp.get("/cv/<profile_id>/file")
 def download_file(profile_id):
-    path = cv_files.get(profile_id)
+    path = cv_files.get(current_user_id(), profile_id)
     if not is_present(path):
         return jsonify({"error": "this profile has no uploaded CV file"}), 404
     return send_file(path, as_attachment=True, download_name=path.name)
@@ -41,6 +42,6 @@ def download_file(profile_id):
 @bp.delete("/cv/<profile_id>/file")
 def delete_file(profile_id):
     try:
-        return jsonify({"deleted": cv_files.delete(profile_id)})
+        return jsonify({"deleted": cv_files.delete(current_user_id(), profile_id)})
     except cv_files.CvFileError as e:
         return jsonify({"error": str(e)}), 400

@@ -12,6 +12,7 @@ import {
 import { NavLink, useLocation } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { UserMenu } from '@/features/auth/components/UserMenu';
 import { useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { useStartScrape } from '@/features/jobs/api/mutations/useStartScrape';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
@@ -145,6 +146,7 @@ export function Header() {
 						<RefreshCw className={running ? 'animate-spin' : ''} /> Fetch new offers
 					</Button>
 				</li>
+				<UserMenu />
 			</menu>
 		</header>
 	);

@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from . import db, english, skills
+from . import db, employment, english, skills
 from .textutil import canonical_url
 from .net import BASE_HEADERS, looks_like_challenge
 
@@ -39,6 +39,9 @@ OFFER_URL = {
     "remotive": r"/remote-jobs/",
     "solidjobs": r"/offer/",
     "cbop": r"/szczegoly-oferty/",
+    "pracapl": r"_\d{5,}\.html",
+    "infopraca": r"/praca/[^/]+/[^/]+/\d+",
+    "aplikuj": r"/oferta/\d+/",
 }
 
 EXPIRED_MARKERS = [
@@ -88,7 +91,8 @@ def is_json_marker(marker: str) -> bool:
 
 
 def is_text_kept(o: dict) -> bool:
-    return o.get("status") in db.KEEP_TEXT_STATUSES
+    """Someone applied to the offer (db.offers_to_check fills keep_text) – its page text is worth keeping."""
+    return bool(o.get("keep_text"))
 
 
 def has_saved_text(o: dict) -> bool:
@@ -144,7 +148,8 @@ def check_one(session: requests.Session, source: str, url: str, extra_markers: l
               phrases: list[str] | None = None) -> dict:
     """Returns {'state': ok|dead|unknown, 'note': str, 'req_years': float|None, 'skills': [...],
     'flags': [excluding phrases from the content], 'company_url': link to apply at the employer or '',
-    'english': required English level a / b / c or '' (scraper/english.py)}"""
+    'english': required English level a / b / c or '' (scraper/english.py),
+    'employment': working time named on the page, e.g. ['full'] (scraper/employment.py)}"""
     extra_markers = extra_markers or []
     phrases = phrases or []
 
@@ -188,6 +193,7 @@ def check_one(session: requests.Session, source: str, url: str, extra_markers: l
     result["flags"] = [phrase for phrase in phrases if db.text_has(plain_text, phrase)]
     result["company_url"] = find_employer_url(text, final_url)
     result["english"] = english.detect(plain_text)
+    result["employment"] = employment.detect(plain_text)
     return result
 
 
@@ -355,7 +361,7 @@ def save_result(offer: dict, res: dict) -> None:
     """Writes the check result (and the page text of offers we keep) to the database."""
     flags = res.get("flags") if is_ok(res) else None
     db.save_alive(offer["uid"], res["state"], res.get("note", ""), res.get("req_years"), res.get("skills"),
-                  flags, res.get("company_url", ""), res.get("english"))
+                  flags, res.get("company_url", ""), res.get("english"), res.get("employment"))
     if is_ok(res) and is_text_kept(offer) and not has_saved_text(offer):
         db.save_page_text(offer["uid"], res.get("text", ""))
 

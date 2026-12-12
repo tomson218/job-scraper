@@ -1,7 +1,9 @@
 """Saving the offer page text for applied offers (offers expire – the text stays for interview preparation)."""
 from __future__ import annotations
 
-from scraper import alive, config, db, models
+from conftest import USER
+
+from scraper import alive, config, db, models, settings_store
 
 PAGE = """<html><head><script>var x = 1;</script></head><body>
 <nav>Menu Oferty Firmy</nav>
@@ -16,7 +18,7 @@ def offer(n: int, **kw) -> models.Offer:
 
 
 def set_status(uid: str, status: str) -> None:
-    db.update_offer(uid, status=status)
+    db.update_offer(USER, uid, status=status)
 
 
 def run_alive(monkeypatch, page_text: str = "Treść oferty") -> list[str]:
@@ -29,7 +31,7 @@ def run_alive(monkeypatch, page_text: str = "Treść oferty") -> list[str]:
 
     monkeypatch.setattr(alive, "check_one", fake_check)
     monkeypatch.setattr(alive.time, "sleep", lambda _s: None)
-    alive.run_check(config.load(), lambda _m: None, lambda: False)
+    alive.run_check(settings_store.load(USER), lambda _m: None, lambda: False)
     return requested
 
 
@@ -102,13 +104,13 @@ def test_empty_text_is_not_saved(seed):
 
 def test_migration_v4_keeps_user_data(seed):
     uid, = seed(offer(1))
-    db.update_offer(uid, status="applied", note="wysłane CV")
+    db.update_offer(USER, uid, status="applied", note="wysłane CV")
     with db.connect() as con:
         con.execute("UPDATE meta SET value='3' WHERE key='schema_version'")
 
     db.init()
 
-    row = db.get_offer(uid)
+    row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], row["page_text"], db.get_meta("schema_version"))
     expected = ("applied", "wysłane CV", None, db.SCHEMA_VERSION)
     assert result == expected

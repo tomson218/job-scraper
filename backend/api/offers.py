@@ -4,7 +4,7 @@ from datetime import datetime
 
 from flask import Blueprint, Response, jsonify, request
 
-from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, query_offers, to_int
+from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, current_user_id, query_offers, to_int
 from scraper import db, db_history, ics
 from scraper.common.predicates import is_none, is_present, is_string
 
@@ -85,7 +85,7 @@ def patch_offer(uid):
         if not is_string(u) or is_too_long_url(u) or (is_present(u) and not is_web_link(u)):
             return jsonify({"error": "the link must start with http:// or https://"}), 400
         body["company_url"] = u.strip()
-    ok = db.update_offer(uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv", "company_url",
+    ok = db.update_offer(current_user_id(), uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv", "company_url",
                                                      "interview_at")
                                  if is_sent(k, body)})
     return jsonify({"ok": ok})
@@ -94,7 +94,7 @@ def patch_offer(uid):
 @bp.get("/offers/<uid>/interview.ics")
 def interview_calendar(uid):
     """The saved interview as a calendar file."""
-    offer = db.get_offer(uid)
+    offer = db.get_offer(current_user_id(), uid)
     start = ics.parse((offer or {}).get("interview_at") or "")
     if not is_present(start):
         return jsonify({"error": "this offer has no interview date"}), 404
@@ -105,9 +105,9 @@ def interview_calendar(uid):
 @bp.get("/offers/<uid>/history")
 def offer_history(uid):
     """Application timeline, oldest first."""
-    if not is_present(db.get_offer(uid)):
+    if not is_present(db.get_offer(current_user_id(), uid)):
         return jsonify({"error": "no such offer"}), 404
-    return jsonify({"events": db_history.of_offer(uid)})
+    return jsonify({"events": db_history.of_offer(current_user_id(), uid)})
 
 
 @bp.get("/offers/<uid>/text")
@@ -145,21 +145,22 @@ def followup(uid):
     interview – invited to an interview: status "interview"
     """
     action = (request.get_json(silent=True) or {}).get("action")
-    offer = db.get_offer(uid)
+    user_id = current_user_id()
+    offer = db.get_offer(user_id, uid)
     if not is_present(offer):
         return jsonify({"error": "no such offer"}), 404
     today = datetime.now().strftime("%d.%m.%Y")
     note = (offer.get("note") or "").rstrip()
     if is_reminder(action):
-        ok = db.update_offer(uid, followup_at=db.now(), note=f"{note}\n{today}: reminder sent".strip())
-        db_history.add(uid, "reminded")
+        ok = db.update_offer(user_id, uid, followup_at=db.now(), note=f"{note}\n{today}: reminder sent".strip())
+        db_history.add(user_id, uid, "reminded")
     elif is_reply(action):
-        ok = db.update_offer(uid, followup_at=db.now(), note=f"{note}\n{today}: the company replied".strip())
-        db_history.add(uid, "replied")
+        ok = db.update_offer(user_id, uid, followup_at=db.now(), note=f"{note}\n{today}: the company replied".strip())
+        db_history.add(user_id, uid, "replied")
     elif is_decline(action):
-        ok = db.update_offer(uid, status="rejected", note=f"{note}\n{today}: declined".strip())
+        ok = db.update_offer(user_id, uid, status="rejected", note=f"{note}\n{today}: declined".strip())
     elif is_interview(action):
-        ok = db.update_offer(uid, status="interview", note=f"{note}\n{today}: invited to an interview".strip())
+        ok = db.update_offer(user_id, uid, status="interview", note=f"{note}\n{today}: invited to an interview".strip())
     else:
         return jsonify({"error": "action: reminded / replied / declined / interview"}), 400
     return jsonify({"ok": ok})
@@ -185,7 +186,7 @@ def bulk_update():
         text = body["note_append"]
         if not is_string(text) or not is_filled(text):
             return jsonify({"error": "give the note text"}), 400
-        return jsonify({"updated": db.append_note(uids, text)})
+        return jsonify({"updated": db.append_note(current_user_id(), uids, text)})
     fields = {}
     if has_status(body):
         if not is_known_status(body["status"]):
@@ -195,11 +196,10 @@ def bulk_update():
         fields["starred"] = 1 if is_present(body["starred"]) else 0
     if not is_present(fields):
         return jsonify({"error": "give status, starred or note_append"}), 400
-    return jsonify({"updated": db.update_many(uids, **fields)})
+    return jsonify({"updated": db.update_many(current_user_id(), uids, **fields)})
 
 
 @bp.post("/seen")
 def mark_seen():
     """Everything currently in the database stops being "new" (the Nowe tab)."""
-    db.set_meta("last_seen_at", db.now())
-    return jsonify({"last_seen_at": db.get_meta("last_seen_at")})
+    return jsonify({"last_seen_at": db.mark_seen(current_user_id())})

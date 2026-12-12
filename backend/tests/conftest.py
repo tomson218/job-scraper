@@ -20,8 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # backend/ on t
 import pytest  # noqa: E402
 
 import requests  # noqa: E402
+from flask.testing import FlaskClient  # noqa: E402
 
-from scraper import config, db, models, travel  # noqa: E402
+from scraper import config, db, models, travel, users  # noqa: E402
 
 
 class OfflineSession:
@@ -43,7 +44,20 @@ def isolated_storage(tmp_path, monkeypatch):
     # commute (OpenStreetMap): tests never go online – test_travel.py provides its own fake
     monkeypatch.setattr(travel, "new_session", OfflineSession)
     db.init()
+    users.register(TEST_EMAIL, TEST_PASSWORD)  # the owner, id 1 (USER)
     yield tmp_path
+
+
+class CsrfClient(FlaskClient):
+    """Test browser that, like the panel, repeats the CSRF cookie in the X-CSRF-TOKEN header."""
+
+    def open(self, *args, **kwargs):
+        path = str(args[0] if args else kwargs.get("path", ""))
+        cookie = self.get_cookie("csrf_refresh_token" if path.endswith("/auth/refresh") else "csrf_access_token")
+        headers = dict(kwargs.pop("headers", None) or {})
+        if cookie is not None:
+            headers.setdefault("X-CSRF-TOKEN", cookie.value)
+        return super().open(*args, headers=headers, **kwargs)
 
 
 @pytest.fixture
@@ -51,12 +65,28 @@ def app(tmp_path):
     from api import create_app
     application = create_app(frontend_dist=tmp_path / "no-dist")
     application.config.update(TESTING=True)
+    application.test_client_class = CsrfClient
     return application
+
+
+TEST_EMAIL = "tester@example.com"
+TEST_PASSWORD = "correct horse battery"
+#: the owner account (id 1) – exists in every test, like the first account of a real install
+USER = 1
+
+
+@pytest.fixture
+def anonymous_client(app):
+    """A browser that has not logged in."""
+    return app.test_client()
 
 
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    """A browser logged in as the owner (TEST_EMAIL, id 1) – most of the API needs a logged-in user."""
+    c = app.test_client()
+    c.post("/api/auth/login", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
+    return c
 
 
 @pytest.fixture

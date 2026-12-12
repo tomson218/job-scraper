@@ -12,6 +12,8 @@ export const STATUS_LABEL: Record<OfferStatus, string> = {
 };
 export const LEVEL_TXT = { 1: 'Junior / internship', 2: 'Mid', 3: 'all' } as const;
 export const LEVEL_BADGE = { junior: 'Junior', mid: 'Mid', senior: 'Senior' } as const;
+/** working time badge text (GET /api/meta employment_types) */
+export const EMPLOYMENT_BADGE: Record<string, string> = { full: 'Full-time', part: 'Part-time', temp: 'Temporary' };
 
 const fmt = (n: NonNullable<Offer['salary_month_min']>) => Math.round(n).toLocaleString('en-GB');
 

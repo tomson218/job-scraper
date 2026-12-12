@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 11
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -62,6 +62,50 @@ CREATE INDEX IF NOT EXISTS ix_rule_log_batch ON rule_log(batch);
 -- dojazd: współrzędne miejsc (Nominatim) i trasy z domu (OSRM) – żeby nie pytać dwa razy o to samo
 CREATE TABLE IF NOT EXISTS geocache (query TEXT PRIMARY KEY, lat REAL, lon REAL, found INTEGER, ts TEXT);
 CREATE TABLE IF NOT EXISTS routecache (key TEXT PRIMARY KEY, km REAL, minutes REAL, ts TEXT);
+
+-- panel accounts (version 8): e-mail is stored lower case, the password only as a salted hash
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- refresh tokens handed out (version 8): rotated on every use, revoked on logout; only the token id (jti) is kept
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    jti TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT,
+    rotated INTEGER NOT NULL DEFAULT 0       -- 1 = revoked because a newer token replaced it (not by logout)
+);
+
+-- what each user did with an offer (version 9); no row = untouched: status 'new', not starred, no note.
+-- The columns status ... travel_checked of `offers` are from before version 9 (kept, no longer used).
+CREATE TABLE IF NOT EXISTS offer_state (
+    user_id INTEGER NOT NULL,
+    uid TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    starred INTEGER NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT '',
+    status_changed TEXT,
+    applied_cv TEXT,
+    rule_applied TEXT,
+    followup_at TEXT,
+    interview_at TEXT,
+    travel_km REAL, travel_min REAL, travel_place TEXT, travel_origin TEXT, travel_checked TEXT,
+    starred_at TEXT,                         -- when the offer got its star (NULL = not starred / starred before v11)
+    PRIMARY KEY (user_id, uid)
+);
+
+-- each user's personal settings (version 9; the copy of the old config.json for user 1 came with version 10):
+-- CV profiles, rules, blacklists, requirements, notifications, home... (the panel reads them per account;
+-- background jobs and the command-line scripts still use data/config.json, which mirrors user 1's row)
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id INTEGER PRIMARY KEY,
+    settings TEXT NOT NULL,                  -- JSON
+    updated_at TEXT NOT NULL
+);
 """
 # columns added in version 2 (ALTER TABLE for existing databases)
 NEW_COLUMNS = {
@@ -94,4 +138,6 @@ NEW_COLUMNS = {
                                           # NULL = the offer page has not been read yet
     # version 7
     "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
+    # version 11
+    "employment": "TEXT DEFAULT ''",      # working time ',full,part,' (scraper/employment.py), '' = not stated
 }

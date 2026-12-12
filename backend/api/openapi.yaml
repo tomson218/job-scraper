@@ -3,8 +3,14 @@ info:
   title: Job offers – panel API
   version: "3.1"
   description: |
-    Local API of the job offers panel (Flask). Everything runs on your computer – there is no login,
-    so never expose it outside `127.0.0.1`.
+    Local API of the job offers panel (Flask). Everything runs on your computer.
+
+    * **Login (JWT in cookies):** every endpoint except `/health`, `/auth/*` and this documentation needs a valid
+      access token. `/auth/register` and `/auth/login` set two HttpOnly, SameSite=Strict cookies: `access_token_cookie`
+      (15 minutes, path `/api/`) and `refresh_token_cookie` (30 days, path `/api/auth/`). Without a valid access token
+      the answer is `401` – `{"error": "session expired"}` means: call `/auth/refresh` and repeat the request.
+    * **CSRF:** POST / PUT / PATCH / DELETE must send the value of the readable `csrf_access_token` cookie in the
+      `X-CSRF-TOKEN` header (`/auth/refresh`: the `csrf_refresh_token` cookie); otherwise `401`.
 
     * Interactive docs: **/api/docs** (Swagger UI, served locally – no CDN).
     * The same documentation as Markdown: `docs/API.md` (generated from this file: `python -m api.docs_md`).
@@ -14,6 +20,8 @@ info:
       to the real API and every response must match the schema documented here.
 servers:
   - url: /api
+security:
+  - accessTokenCookie: []
 tags:
   - name: offers
     description: Job offers – list with filters and pages, selecting all matching, changing status
@@ -22,7 +30,7 @@ tags:
   - name: jobs
     description: Background jobs – fetching offers and checking whether offers are still online
   - name: settings
-    description: Settings stored in data/config.json
+    description: Settings of the logged-in account (personal ones per account; scraping settings shared, in data/config.json)
   - name: cv
     description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
   - name: rules
@@ -33,6 +41,8 @@ tags:
     description: Skill gap report – what the offers ask for vs your CVs
   - name: export
     description: Excel export
+  - name: auth
+    description: Panel accounts – register, log in, refresh, log out (JWTs in HttpOnly cookies)
   - name: system
     description: Health check and this documentation
 
@@ -42,6 +52,7 @@ paths:
       tags: [system]
       summary: Health check (used by Docker)
       operationId: health
+      security: []
       responses:
         "200":
           description: The API is up
@@ -49,6 +60,97 @@ paths:
             application/json:
               schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
               example: { ok: true }
+
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account and log in
+      description: The e-mail is stored lower case; the password (8–200 characters) only as a salted hash.
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+            example: { email: me@example.com, password: a long enough password }
+      responses:
+        "201":
+          description: Account created, access and refresh token cookies set
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400":
+          description: Invalid e-mail or password
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: An account with this e-mail already exists
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Log in (sets the access and refresh token cookies)
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+            example: { email: me@example.com, password: a long enough password }
+      responses:
+        "200":
+          description: Logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: Wrong e-mail or password
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: New access token for the refresh token cookie
+      description: |
+        Needs `refresh_token_cookie` and the `csrf_refresh_token` value in `X-CSRF-TOKEN`. The refresh token works once:
+        the answer also sets a new one (rotation). Sending an already used refresh token again ends every session of
+        the account – unless it was replaced less than 30 seconds ago (two tabs refreshing at the same moment), which
+        gets only a new access token.
+      operationId: refreshToken
+      security: []
+      responses:
+        "200":
+          description: New access (and usually refresh) token cookies set
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: No, expired, revoked or reused refresh token – log in again (cookies are removed)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Log out (revokes the refresh token, removes the token cookies)
+      operationId: logout
+      security: []
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
+              example: { ok: true }
+
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: The logged-in user
+      operationId: currentUser
+      security: []
+      responses:
+        "200":
+          description: Logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "401":
+          description: Not logged in
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /meta:
     get:
@@ -69,6 +171,7 @@ paths:
                 voivodeships: [[malopolskie, małopolskie], [swietokrzyskie, świętokrzyskie]]
                 my_voivodeships: [swietokrzyskie, malopolskie]
                 contracts: [[uop, UoP], [b2b, B2B]]
+                employment_types: [[full, Full-time], [part, Part-time], [temp, Temporary]]
                 cv_profiles:
                   - { id: data, name: Data, file: { name: cv-data.pdf, size: 52000, uploaded: "2026-11-10T09:00:00+00:00" } }
                   - { id: web, name: Web, file: null }
@@ -104,6 +207,7 @@ paths:
         - $ref: "#/components/parameters/keyword"
         - $ref: "#/components/parameters/contracts"
         - $ref: "#/components/parameters/nob2b"
+        - $ref: "#/components/parameters/employment"
         - $ref: "#/components/parameters/voi"
         - $ref: "#/components/parameters/voi_remote"
         - $ref: "#/components/parameters/max_level"
@@ -121,6 +225,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/max_min"
+        - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
         - name: limit
@@ -157,6 +263,7 @@ paths:
         - $ref: "#/components/parameters/keyword"
         - $ref: "#/components/parameters/contracts"
         - $ref: "#/components/parameters/nob2b"
+        - $ref: "#/components/parameters/employment"
         - $ref: "#/components/parameters/voi"
         - $ref: "#/components/parameters/voi_remote"
         - $ref: "#/components/parameters/max_level"
@@ -174,6 +281,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/max_min"
+        - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
       responses:
@@ -579,7 +688,7 @@ paths:
   /config:
     get:
       tags: [settings]
-      summary: Current settings (defaults merged with data/config.json)
+      summary: The logged-in account's settings (shared scraping settings + their personal ones, over the defaults)
       operationId: getConfig
       responses:
         "200":
@@ -634,8 +743,8 @@ paths:
       tags: [settings]
       summary: My job requirements as Markdown (for AI agents)
       description: |
-        The `requirements` from the settings rendered as Markdown – the same text the backend writes to
-        `data/requirements.md` on every save, so an AI agent (e.g. Claude Code) helping with job applications
+        The logged-in account's `requirements` rendered as Markdown – for account 1 the same text the backend writes
+        to `data/requirements.md` on every save, so an AI agent (e.g. Claude Code) helping with job applications
         knows the user's minimum salary, accepted contracts, work modes, commute limit and preferences.
       operationId: getRequirementsMarkdown
       responses:
@@ -692,7 +801,7 @@ paths:
     post:
       tags: [cv]
       summary: Upload the profile's CV file (replaces the previous one)
-      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in data/cv/<profile_id>/. The profile does not have to be saved yet.
+      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in data/users/<account id>/cv/<profile_id>/ – each account has its own files. The profile does not have to be saved yet.
       operationId: uploadCvFile
       requestBody:
         required: true
@@ -771,6 +880,36 @@ paths:
                 by_cv:
                   - { key: data, name: Data, applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 }
 
+  /applications/pace:
+    get:
+      tags: [applications]
+      summary: Pace of the job search and today's goal
+      description: |
+        Per bucket (local day, week from Monday, or month): `new` offers found (not rejected / hidden), `remote` among
+        them, offers marked `interesting`, `starred` (still starred) and `applied`. Today's `target` is the daily goal
+        (setting `daily_goal`, default 10) capped by today's new offers; `left` = target − applied today. `backlog`:
+        interesting offers, and starred ones not applied to / rejected yet.
+      operationId: getPace
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [day, week, month], default: day } }
+        - { name: count, in: query, description: "Number of buckets, 1–60", schema: { type: integer, default: 14 } }
+      responses:
+        "200":
+          description: Buckets oldest first, the current one last
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Pace" }
+              example:
+                period: day
+                buckets:
+                  - { start: "2026-12-11", new: 40, remote: 9, interesting: 6, starred: 2, applied: 5 }
+                  - { start: "2026-12-12", new: 6, remote: 1, interesting: 2, starred: 0, applied: 3 }
+                today: { goal: 10, new: 6, target: 6, applied: 3, left: 3 }
+                backlog: { interesting: 31, starred: 12 }
+        "400":
+          description: Unknown period
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /market/salaries:
     get:
       tags: [market]
@@ -809,11 +948,13 @@ paths:
       summary: Skill gap report
       description: |
         Skills most often required by the active offers (not rejected / hidden), compared with the CV profiles.
-        Offer skills = board tags + title + technologies read from the offer page.
+        Offer skills = board tags + title + technologies read from the offer page. `group` narrows the offers to one
+        job group (a role, e.g. "Data"); `missing` lists the most demanded skills the CVs do not have.
       operationId: getSkillGaps
       parameters:
         - { name: days, in: query, description: "Only offers found in the last N days (0 = all)", schema: { type: integer, minimum: 0 }, example: 30 }
         - $ref: "#/components/parameters/keyword"
+        - $ref: "#/components/parameters/group"
         - { name: cv, in: query, description: "CV profile id to compare with (empty = all profiles)", schema: { type: string } }
       responses:
         "200":
@@ -839,6 +980,8 @@ paths:
         - $ref: "#/components/parameters/group"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/max_min"
+        - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
       responses:
@@ -853,6 +996,7 @@ paths:
       tags: [system]
       summary: This specification
       operationId: openapiSpec
+      security: []
       responses:
         "200": { description: OpenAPI 3 document, content: { application/yaml: { schema: { type: string } } } }
 
@@ -861,10 +1005,17 @@ paths:
       tags: [system]
       summary: Interactive documentation (Swagger UI)
       operationId: docs
+      security: []
       responses:
         "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
 
 components:
+  securitySchemes:
+    accessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: access_token_cookie
+      description: JWT access token (15 minutes), set by /auth/register, /auth/login and /auth/refresh
   parameters:
     status:
       name: status
@@ -876,6 +1027,7 @@ components:
     sources: { name: sources, in: query, description: "Job boards, comma separated (keys from /meta sources)", schema: { type: string }, example: "justjoin,pracuj" }
     keyword: { name: keyword, in: query, description: One configured phrase (label), schema: { type: string }, example: SQL }
     contracts: { name: contracts, in: query, description: "Contract types, comma separated: uop, b2b, zlecenie, dzielo, staz, none", schema: { type: string }, example: uop }
+    employment: { name: employment, in: query, description: "Employment types (working time), comma separated: full, part, temp, none (not stated)", schema: { type: string }, example: "full,none" }
     nob2b: { name: nob2b, in: query, description: "1 = hide offers whose only contract is B2B", schema: { type: string, enum: ["1"] } }
     voi: { name: voi, in: query, description: "Voivodeships, comma separated (keys from /meta)", schema: { type: string }, example: "malopolskie,slaskie" }
     voi_remote: { name: voi_remote, in: query, description: "1 = with voi, also include remote offers from all of Poland", schema: { type: string, enum: ["1"] } }
@@ -894,6 +1046,8 @@ components:
     followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
     reviewed: { name: reviewed, in: query, description: "1 = the note contains \"Reviewed\" or the older Polish \"Przejrzane\" (any case); 0 = it does not", schema: { type: string, enum: ["0", "1"] } }
     hide_applied: { name: hide_applied, in: query, description: "1 = leave out offers already applied to (status applied or interview) – the Remote tab sends it by default", schema: { type: string, enum: ["0", "1"] } }
+    max_min: { name: max_min, in: query, description: "Driving time from home at most N minutes (offers without a computed route are left out)", schema: { type: integer, minimum: 1 }, example: 45 }
+    english: { name: english, in: query, description: "Required English, comma separated: a (A1–A2), b (B1–B2), c (C1–C2), none (not stated / page not read). E.g. b,c = B1–C2", schema: { type: string }, example: "b,c" }
     max_km: { name: max_km, in: query, description: "Driving distance from home (Settings → home) at most N km", schema: { type: integer, minimum: 1 }, example: 80 }
     sort:
       name: sort
@@ -901,9 +1055,24 @@ components:
       schema: { type: string, enum: [newest, seen, fit, salary, company, distance], default: newest }
 
   schemas:
+    Credentials:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, maxLength: 200 }
+      required: [email, password]
+    User:
+      type: object
+      description: A panel account (never contains the password)
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        created_at: { type: string, description: When the account was created (ISO 8601) }
+      required: [id, email, created_at]
+      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00" }
     Error:
       type: object
-      description: Error response (status 400 / 404 / 405)
+      description: Error response (status 400 / 401 / 404 / 405 / 409)
       properties: { error: { type: string } }
       required: [error]
     OkResult:
@@ -968,6 +1137,7 @@ components:
           description: "Required English from the offer page: a = A1/A2, b = B1/B2, c = C1/C2, \"\" = not stated, null = page not read yet"
         contract: { type: string, nullable: true, description: "Internal: contract types packed as ',uop,b2b,'" }
         contracts: { type: array, items: { type: string }, description: "Contract types: uop, b2b, zlecenie, dzielo, staz" }
+        employment: { type: array, items: { type: string }, description: "Employment types (working time): full, part, temp; empty = not stated" }
         voivodeship: { type: string, nullable: true, description: "Internal: voivodeships packed as ',malopolskie,'" }
         voivodeships: { type: array, items: { type: string } }
         status: { $ref: "#/components/schemas/OfferStatus" }
@@ -1036,7 +1206,18 @@ components:
               share: { type: integer, description: "% of the counted offers" }
               in_cv: { type: boolean, description: The skill is in the compared CV profile(s) }
             required: [skill, count, share, in_cv]
-      required: [offers, skills]
+        missing:
+          type: array
+          description: The most demanded skills missing from the compared CV profile(s), at most 10
+          items:
+            type: object
+            properties:
+              skill: { type: string }
+              count: { type: integer }
+              share: { type: integer, description: "% of the counted offers" }
+              in_cv: { type: boolean, enum: [false] }
+            required: [skill, count, share, in_cv]
+      required: [offers, skills, missing]
     ApplicationCounters:
       type: object
       properties:
@@ -1054,6 +1235,36 @@ components:
             key: { type: string, nullable: true }
             name: { type: string }
 
+    Pace:
+      type: object
+      properties:
+        period: { type: string, enum: [day, week, month] }
+        buckets:
+          type: array
+          items:
+            type: object
+            properties:
+              start: { type: string, format: date, description: "First local day of the bucket" }
+              new: { type: integer }
+              remote: { type: integer }
+              interesting: { type: integer }
+              starred: { type: integer }
+              applied: { type: integer }
+            required: [start, new, remote, interesting, starred, applied]
+        today:
+          type: object
+          properties:
+            goal: { type: integer }
+            new: { type: integer }
+            target: { type: integer, description: "min(goal, new)" }
+            applied: { type: integer }
+            left: { type: integer }
+          required: [goal, new, target, applied, left]
+        backlog:
+          type: object
+          properties: { interesting: { type: integer }, starred: { type: integer } }
+          required: [interesting, starred]
+      required: [period, buckets, today, backlog]
     ApplicationStats:
       type: object
       properties:
@@ -1292,6 +1503,7 @@ components:
         voivodeships: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
         my_voivodeships: { type: array, items: { type: string } }
         contracts: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
+        employment_types: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs: full, part, temp" }
         cv_profiles:
           type: array
           items:
