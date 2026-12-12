@@ -33,7 +33,7 @@ def spa(path: str):
     dist: Path = current_app.config["FRONTEND_DIST"]
     if not is_built(dist):
         return ("<h2>The frontend is not built</h2><p>Run <code>npm install</code> and <code>npm run build</code> "
-                "in the <code>frontend</code> folder (start.bat does it for you if you have Node.js).</p>", 503)
+                "in the <code>frontend</code> folder (scripts\\start.bat does it for you if you have Node.js).</p>", 503)
     if is_present(path) and is_asset(dist, path):
         return send_from_directory(dist, path)
     return send_from_directory(dist, "index.html")

@@ -1,7 +1,7 @@
 @echo off
 rem Starts the panel: http://127.0.0.1:5055
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0.."
 title Job offers - panel
 call scripts\setup-env.bat || (pause & exit /b 1)
 

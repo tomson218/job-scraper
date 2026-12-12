@@ -2,7 +2,7 @@
 rem Fetches new offers without the panel (for Windows Task Scheduler) and checks whether
 rem saved offers are still online. Output is appended to data\refresh.log.
 chcp 65001 >nul
-cd /d "%~dp0"
+cd /d "%~dp0.."
 call scripts\setup-env.bat || exit /b 1
 if not exist data mkdir data
 pushd backend

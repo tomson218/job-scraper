@@ -9,21 +9,23 @@ Everything runs on your own computer (database: `data/offers.db`); nothing is se
 
 1. Install **Python 3.13** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
 2. Install **Node.js 20+ (LTS)** from [nodejs.org](https://nodejs.org/) – needed only once, to build the panel (React).
-3. Unpack the folder anywhere and double-click **`start.bat`**.
+3. Unpack the folder anywhere, open the **`scripts`** folder and double-click **`start.bat`**.
    The first run installs the Python packages, the Chromium browser and builds the panel (2–4 minutes).
 4. The panel opens at **http://127.0.0.1:5055**. The first time, click **Create one** on the login page and register
    with your e-mail and a password (at least 8 characters). Then click **Fetch new offers**.
 
 Keep the console window open while you use the panel.
 
-| File | Purpose |
+All Windows scripts are in the `scripts` folder (each one works from the project folder, wherever it is started from):
+
+| File | What it does |
 |---|---|
-| `start.bat` | starts the panel |
-| `refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
-| `check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone |
-| `check-interesting.bat` | the same for offers with the **Interesting** status |
-| `diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
-| `scripts/setup-env.bat` | shared first-run setup used by the three files above (Python venv, packages, Chromium) |
+| `scripts/start.bat` | starts the panel |
+| `scripts/refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
+| `scripts/check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone |
+| `scripts/check-interesting.bat` | the same for offers with the **Interesting** status |
+| `scripts/diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
+| `scripts/setup-env.bat` | shared first-run setup used by the files above (Python venv, packages, Chromium) |
 
 > **Upgrading from an older version?** All your data now lives in **one folder, `data/`**: the database was renamed
 > from `data/oferty.db` to `data/offers.db`, and `config.json` moved from the project root to `data/config.json`.
@@ -321,7 +323,7 @@ board's tags, the title and the offer page (read during the "still online" check
 
 1. Start → type **Task Scheduler** → *Create Basic Task…*
 2. Name: `Job offers`, trigger: **Daily**, e.g. 8:00 (you can add a second one at 16:00 later).
-3. Action: **Start a program** → choose `refresh.bat`, and set **Start in** to the application folder.
+3. Action: **Start a program** → choose `scripts\refresh.bat` (it finds the application folder by itself).
 4. Done. New offers appear in the **New** tab next time you run `start.bat`.
 
 ## Automatic backups
@@ -451,7 +453,7 @@ frontend/                 React + TypeScript + Vite + React Router + TanStack Qu
     lib/                  format.ts (dates, lists), utils.ts (cn)
   src/test/               MSW mock backend (server.ts), fixtures, render helpers (renderRoute, renderQueryHook)
   .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`)
-scripts/setup-env.bat     shared Windows setup for the .bat files
+scripts/                  Windows .bat files (start, refresh, check-starred, check-interesting, diagnostics, setup-env)
 .github/workflows/        ci.yml (tests + Docker build + smoke test), release.yml (publish images on a v* tag)
 data/                     YOUR data: offers.db, config.json, cv/ – also mounted into Docker
 ```

@@ -1,6 +1,6 @@
 """Job offers panel – entry point. The actual API lives in the `api/` package (one module per entity).
 
-    python backend/app.py [--no-browser]     (or start.bat)
+    python backend/app.py [--no-browser]     (or scripts\start.bat)
     gunicorn app:app                         (Docker)
 
 Endpoint documentation: http://127.0.0.1:5055/api/docs (source: api/openapi.yaml).
