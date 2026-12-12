@@ -204,6 +204,16 @@ def test_offers_have_cv_ranking(client, profiles, seed):
     assert result == expected
 
 
+def test_every_cv_in_the_ranking_lists_the_skills_it_has_and_misses(client, profiles, seed):
+    seed(models.Offer("justjoin", "Junior Data Analyst", "https://j/1", company="A", tags=["SQL", "Python"]))
+
+    ranking = client.get("/api/offers?status=all").get_json()["offers"][0]["cv_ranking"]
+
+    result = [(x["profile"], x["matched"], x["missing"]) for x in ranking]
+    expected = [("data", ["SQL"], ["Python"]), ("web", [], ["SQL", "Python"])]
+    assert result == expected
+
+
 def test_no_profiles_means_empty_ranking(client, seed):
     client.put("/api/config", json={"cv_profiles": []})  # the default config has sample profiles
     seed(models.Offer("justjoin", "Analyst", "https://j/1"))

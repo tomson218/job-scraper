@@ -460,7 +460,7 @@ describe('offer actions', () => {
 });
 
 describe('applying with the best-fitting CV', () => {
-	it('"Apply" lists CVs from the best one with a file link; picking one opens the offer and saves the sent CV', async () => {
+	it('"Apply" lists CVs from the best one with their skills and a file link; picking one opens the offer and saves the sent CV', async () => {
 		const open = vi.spyOn(window, 'open').mockReturnValue(null);
 		const { user } = await renderOffers();
 		const gamma = offerItem('Gamma');
@@ -482,8 +482,8 @@ describe('applying with the best-fitting CV', () => {
 		const expected = {
 			alfaApply: null,
 			shown: {
-				first: expect.stringMatching(/Data.*82%.*best/),
-				second: expect.stringMatching(/Web.*31%.*no file/),
+				first: expect.stringMatching(/Data.*82%.*best.*Have: SQL, Python.*Missing: Power BI/),
+				second: expect.stringMatching(/Web.*31%Missing: SQL, Python.*no file/),
 				fileHref: '/api/cv/cv1/file',
 			},
 			openedWith: [db.offers[2].url, '_blank', 'noopener,noreferrer'],

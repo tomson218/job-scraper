@@ -214,7 +214,8 @@ and **Settings** (`/settings`).
   board (**Offer text** button on the offer). Offers applied earlier get their text on the next "still online" check.
   The phrase filter also searches the saved texts. (CBOP pages are built in the browser, so their text is not saved.)
 - **Apply with the best-matching CV** – every offer has an **Apply** button showing which of your CVs fits it best
-  (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
+  (and its score). It lists all your CVs from the best to the worst match, each with the offer's skills it **has**
+  and the ones it is **missing** (shown whatever the CV filter is set to); you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
   (badge "CV sent: …", also in the Excel export).
 - **A CV tailored to the offer** – in the **Apply** list, the pen button next to a CV opens **Tailor CV**: the offer's
@@ -267,6 +268,9 @@ and **Settings** (`/settings`).
   a "match ≥ X%" filter and "best CV match" sorting.
 - **Excel** – downloads the currently filtered list as `.xlsx` with clickable links (contract, voivodeship, match,
   best CV, CV sent).
+- **CSV** – the same list and columns as `.csv` (UTF-8, comma-separated) for Google Sheets, scripts or other tools.
+  Text that a spreadsheet would read as a formula (starting with `=`, `+`, `-`, `@`) gets a leading `'`, so nothing
+  copied from a job board can run as a formula.
 
 ## Settings and CVs
 
@@ -413,7 +417,7 @@ endpoint is added or removed without updating the specification.
 | `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
 | `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
 | `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
-| `export.py` | `GET /api/export.xlsx` |
+| `export.py` | `GET /api/export.xlsx`, `GET /api/export.csv` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
 | `frontend.py` | everything else → the built React app (`frontend/dist`) |
 

@@ -18,6 +18,18 @@ interface Props {
 }
 
 const tone = (score: CvMatch['score']) => TONE_CLASS[scoreTone(score)];
+const hasSkills = (skills: CvMatch['matched']) => skills.length > 0;
+
+/** "Have: SQL, Python" / "Missing: Power BI" lines of one CV (only those with skills). */
+function skillLines(cv: CvMatch): { label: string; skills: string; className: string }[] {
+	const lines = [
+		{ label: 'Have', list: cv.matched, className: 'text-foreground' },
+		{ label: 'Missing', list: cv.missing, className: 'text-amber-700 dark:text-amber-400' },
+	];
+	return lines
+		.filter(line => hasSkills(line.list))
+		.map(line => ({ label: line.label, skills: line.list.join(', '), className: line.className }));
+}
 
 /** "Apply": CVs from the best matching, downloading the file, a CV tailored to the offer and applying with one click. */
 export function ApplyWithCv({ offer, onApply }: Props) {
@@ -47,7 +59,7 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 						</span>
 					</Button>
 				</PopoverTrigger>
-				<PopoverContent align='end' className='w-80'>
+				<PopoverContent align='end' className='w-96'>
 					<header className='mb-2'>
 						<h4 className='text-sm font-semibold'>Which CV to send?</h4>
 						<p className='text-hint'>From the best match for this offer</p>
@@ -72,6 +84,13 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 										</data>
 										{i === 0 && <Badge className='ml-1.5 h-4 px-1 text-[10px]'>best</Badge>}
 									</span>
+									{skillLines(cv).map(line => (
+										<span
+											key={line.label}
+											className='block text-[11px] leading-snug text-muted-foreground'>
+											{line.label}: <span className={line.className}>{line.skills}</span>
+										</span>
+									))}
 								</span>
 								{cv.has_file ? (
 									<Button variant='ghost' size='icon-sm' asChild>

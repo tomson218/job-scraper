@@ -1023,6 +1023,37 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SkillGaps" }
 
+  /export.csv:
+    get:
+      tags: [export]
+      summary: The filtered list as a CSV file (same filters and columns as /export.xlsx)
+      description: |
+        UTF-8 with a BOM, comma-separated, CRLF line ends. Cells a spreadsheet would read as a formula (starting
+        with = + - @) get a leading apostrophe, so text from job boards can never run as a formula.
+      operationId: exportCsv
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/sources"
+        - $ref: "#/components/parameters/cv"
+        - $ref: "#/components/parameters/sort"
+        - $ref: "#/components/parameters/hybrid"
+        - $ref: "#/components/parameters/no_abroad"
+        - $ref: "#/components/parameters/exp"
+        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/followup"
+        - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/max_min"
+        - $ref: "#/components/parameters/english"
+        - $ref: "#/components/parameters/reviewed"
+        - $ref: "#/components/parameters/hide_applied"
+      responses:
+        "200":
+          description: The CSV file (job_offers.csv)
+          content:
+            text/csv:
+              schema: { type: string }
+
   /export.xlsx:
     get:
       tags: [export]
@@ -1165,8 +1196,10 @@ components:
         profile: { type: string }
         profile_name: { type: string }
         score: { type: integer, minimum: 0, maximum: 100 }
+        matched: { type: array, items: { type: string }, description: "The offer's skills this profile has (up to 10)" }
+        missing: { type: array, items: { type: string }, description: "The offer's skills this profile lacks (up to 8)" }
         has_file: { type: boolean, description: The profile has an uploaded CV file }
-      required: [profile, profile_name, score, has_file]
+      required: [profile, profile_name, score, matched, missing, has_file]
     Offer:
       type: object
       properties:
@@ -1684,7 +1717,7 @@ components:
         req_years: null
         parts: { skills: 0.83, role: 1.0, level: 1.0 }
       cv_ranking:
-        - { profile: data, profile_name: Data, score: 91, has_file: true }
+        - { profile: data, profile_name: Data, score: 91, matched: [SQL, Python], missing: [Airflow], has_file: true }
         - { profile: web, profile_name: Web, score: 18, has_file: false }
     config:
       keywords: ["Data Analyst|Analityk danych", "SQL"]

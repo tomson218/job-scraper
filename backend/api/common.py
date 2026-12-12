@@ -109,7 +109,8 @@ def cv_profiles() -> list[dict]:
 
 def _cv_ranking(r: dict, profiles: list[dict], with_file: set[str]) -> list[dict]:
     return [{"profile": s["profile"], "profile_name": s["profile_name"], "score": s["score"],
-             "has_file": s["profile"] in with_file} for s in fit.ranked(r, profiles)]
+             "matched": s["matched"], "missing": s["missing"], "has_file": s["profile"] in with_file}
+            for s in fit.ranked(r, profiles)]
 
 
 def is_applied(offer: dict) -> bool:

@@ -1,4 +1,10 @@
-"""GET /api/export.xlsx – filtered offer list as an Excel sheet (same filters as /api/offers)."""
+"""GET /api/export.xlsx and /api/export.csv – the filtered offer list (same filters as /api/offers, all pages).
+
+Both have the same columns. The CSV is UTF-8 with a BOM (Excel then shows Polish letters correctly), comma-separated,
+and every cell that a spreadsheet would read as a formula (starting with = + - @) gets a leading apostrophe: titles and
+notes come from job boards, and a crafted one must not run as a formula when the file is opened.
+"""
+import csv
 import io
 
 from flask import Blueprint, send_file
@@ -21,6 +27,8 @@ COLUMNS = [("Job title", "title", 45), ("Company", "company", 28), ("Location", 
 STATUS_LABEL = {"new": "new", "interesting": "interesting", "applied": "applied", "interview": "interview",
                 "rejected": "rejected", "hidden": "hidden"}
 ALIVE_LABEL = {"ok": "online", "dead": "expired?", "unknown": "not checked"}
+#: what a spreadsheet treats as the start of a formula (also tab and carriage return)
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
 def is_remote_column(key: str) -> bool:
@@ -51,6 +59,16 @@ def is_alive_column(key: str) -> bool:
     return key == "alive"
 
 
+def is_formula_like(text: str) -> bool:
+    return text[:1] in FORMULA_STARTS
+
+
+def _csv_cell(value) -> str:
+    """Plain text of a cell, with formula-like text made inert."""
+    text = "" if value is None else str(value)
+    return "'" + text if is_formula_like(text) else text
+
+
 def _cell(key: str, v):
     if is_remote_column(key):
         return "yes" if is_present(v) else ""
@@ -69,12 +87,8 @@ def _cell(key: str, v):
     return v
 
 
-@bp.get("/export.xlsx")
-def export_xlsx():
-    from openpyxl import Workbook
-    from openpyxl.styles import Font, PatternFill
-    from openpyxl.utils import get_column_letter
-
+def _export_rows() -> list[dict]:
+    """All offers matching the request's filters, with the best CV and the name of the CV sent."""
     rows, _ = query_offers(ALL_ROWS, 0)
     profiles = cv_profiles()
     names = {p["id"]: p["name"] for p in profiles}
@@ -82,6 +96,26 @@ def export_xlsx():
         best = fit.best(r, profiles) if is_present(profiles) else None
         r["best_cv"] = f"{best['profile_name']} ({best['score']}%)" if is_present(best) else ""
         r["applied_cv_name"] = names.get(r.get("applied_cv") or "", r.get("applied_cv") or "")
+    return rows
+
+
+@bp.get("/export.csv")
+def export_csv():
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow([c[0] for c in COLUMNS])
+    writer.writerows([_csv_cell(_cell(key, r.get(key))) for _, key, _w in COLUMNS] for r in _export_rows())
+    body = io.BytesIO(out.getvalue().encode("utf-8-sig"))
+    return send_file(body, as_attachment=True, download_name="job_offers.csv", mimetype="text/csv")
+
+
+@bp.get("/export.xlsx")
+def export_xlsx():
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    rows = _export_rows()
 
     wb = Workbook()
     ws = wb.active
