@@ -23,14 +23,18 @@ import { BlacklistSection } from '@/features/settings/components/BlacklistSectio
 import { ChecksSection } from '@/features/settings/components/ChecksSection';
 import { SourcesSection } from '@/features/settings/components/SourcesSection';
 import { RunsSection } from '@/features/settings/components/RunsSection';
+import { AccountSection } from '@/features/auth/components/AccountSection';
 
-/** The /settings view – phrases, job boards, regions, liveness, scrape history (CV profiles: /cv). */
+/** The /settings view – phrases, job boards, regions, liveness, scrape history, account (CV profiles: /cv). */
 export function SettingsPage() {
 	const cfg = useConfig();
 	const meta = useMeta();
 	return (
 		<main className='page'>
-			<PageHeader title='Settings' description='Saved to data/config.json on your computer.' />
+			<PageHeader
+				title='Settings'
+				description='Saved to your account in the local database. Search phrases, job boards and fetching are shared by all accounts.'
+			/>
 			{cfg.data && meta.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
 				// (the "Zapisano" notification) would be lost; "Cofnij zmiany" goes back to the last saved data
@@ -110,6 +114,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			<SourcesSection draft={d} setSource={setSource} />
 
 			<RunsSection meta={meta} />
+
+			<AccountSection />
 
 			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>

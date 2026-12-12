@@ -1,6 +1,7 @@
 """Background jobs: fetching offers and checking whether they are still online (one at a time; progress kept in process memory)."""
 from flask import Blueprint, jsonify, request
 
+from api.common import current_user_id
 from scraper.runner import RUNNER
 
 bp = Blueprint("jobs", __name__)
@@ -24,9 +25,9 @@ def start_alive_check():
 
 @bp.post("/travel")
 def start_travel():
-    """Compute the commute from home: for offers without a result or the given uids (max 2000)."""
+    """Compute the logged-in account's commute from their home: offers without a result or the given uids."""
     uids = [str(u) for u in ((request.get_json(silent=True) or {}).get("uids") or [])][:2000] or None
-    started = RUNNER.start_travel(uids)
+    started = RUNNER.start_travel(current_user_id(), uids)
     return jsonify({**RUNNER.status(), "started": started})
 
 

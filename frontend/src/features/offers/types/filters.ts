@@ -18,6 +18,8 @@ export interface Filters {
 	sources: string[];
 	keyword: string | null;
 	contracts: string[];
+	/** employment types (working time): full / part / temp / none (not stated) */
+	employment: string[];
 	nob2b: boolean;
 	voi: string[];
 	voiRemote: boolean;
@@ -40,6 +42,10 @@ export interface Filters {
 	followup: boolean;
 	/** driving distance from home at most this many km (0 = any) */
 	maxKm: number;
+	/** driving time from home at most N minutes, 0 = any */
+	maxMinutes: number;
+	/** required English: a (A1–A2) / b (B1–B2) / c (C1–C2) / none (not stated) */
+	english: string[];
 	/** Remote tab: leave out offers already applied to (applied / interview) – on by default */
 	hideApplied: boolean;
 	/** offers marked "Reviewed" in the note */

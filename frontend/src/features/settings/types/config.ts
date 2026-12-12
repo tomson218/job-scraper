@@ -1,4 +1,5 @@
 // App settings (GET/PUT /api/config) – stored in data/config.json.
+import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
@@ -73,6 +74,8 @@ export interface Config {
 	headless: boolean;
 	sources: Record<string, SourceConfig>;
 	cv_profiles: CvProfile[];
+	/** personal details for CVs tailored to an offer */
+	cv_details: CvDetails;
 	my_voivodeships: string[];
 	alive_check?: AliveCheckConfig;
 	rules: Rule[];
@@ -81,6 +84,8 @@ export interface Config {
 	/** apply the rules automatically after every scrape */
 	rules_auto: boolean;
 	followup_days: number;
+	/** applications a day to aim for (Statistics → Pace), 1–200, default 10 */
+	daily_goal?: number;
 	/** saved filter views of the offer list */
 	saved_views: SavedView[];
 	/** travel origin: a name (geocoded) or coordinates */

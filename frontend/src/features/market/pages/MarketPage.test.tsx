@@ -52,4 +52,29 @@ describe('/market view – skill gap report', () => {
 
 		expect(result).toBe(expected);
 	});
+
+	it('"Learn first" lists the most demanded skills missing from the CV', async () => {
+		renderRoute('/market');
+		const section = await screen.findByRole('region', { name: 'Learn first' });
+
+		const result = within(section)
+			.getAllByRole('listitem')
+			.map(li => li.textContent);
+		const expected = ['Docker · 40% of offers'];
+
+		expect(result).toEqual(expected);
+	});
+
+	it('choosing a role narrows the report to that job title group', async () => {
+		const { user } = renderRoute('/market');
+		await screen.findByRole('table');
+
+		await user.selectOptions(screen.getByLabelText('Role'), 'Magazyn');
+		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&group=Magazyn'));
+
+		const result = screen.getByRole('heading', { name: /Learn first/ }).textContent;
+		const expected = 'Learn first – most demanded in Magazyn offers, missing from your CV';
+
+		expect(result).toBe(expected);
+	});
 });

@@ -1,6 +1,7 @@
-// Providers shared by the app and tests (React Query, tooltips, confirmations, notifications).
+// Providers shared by the app and tests (React Query, session expiry, tooltips, confirmations, notifications).
 import type { ReactNode } from 'react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { SessionExpiryListener } from '@/features/auth/components/SessionExpiryListener';
 import { ConfirmProvider } from '@/shared/components/Confirm';
 import { Toaster } from '@/shared/components/ui/sonner';
 import { TooltipProvider } from '@/shared/components/ui/tooltip';
@@ -8,6 +9,7 @@ import { TooltipProvider } from '@/shared/components/ui/tooltip';
 export function AppProviders({ client, children }: { client: QueryClient; children: ReactNode }) {
 	return (
 		<QueryClientProvider client={client}>
+			<SessionExpiryListener />
 			<TooltipProvider delayDuration={300}>
 				<ConfirmProvider>{children}</ConfirmProvider>
 			</TooltipProvider>

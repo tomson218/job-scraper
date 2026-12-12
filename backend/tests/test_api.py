@@ -16,7 +16,7 @@ def test_health(client):
     r = client.get("/api/health")
 
     result = (r.status_code, r.get_json())
-    expected = (200, {"ok": True})
+    expected = (200, {"ok": True, "cache": "off"})
     assert result == expected
 
 

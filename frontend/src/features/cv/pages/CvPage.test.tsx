@@ -184,3 +184,20 @@ describe('/cv view – CV files', () => {
 		expect(result).toEqual(expected);
 	});
 });
+
+describe('/cv view – details for generated CVs', () => {
+	it('saves the personal details together with the profiles', async () => {
+		const { user, form, client } = await openCv();
+
+		await user.type(within(form).getByRole('textbox', { name: 'Full name' }), 'Jan Kowalski');
+		await user.type(within(form).getByRole('textbox', { name: /^Experience/ }), 'Data Analyst – Alfa – 2024');
+		await user.click(within(form).getByRole('button', { name: 'Save' }));
+		await waitFor(() => expect(savedConfig(client).cv_details.full_name).toBe('Jan Kowalski'));
+
+		const saved = savedConfig(client).cv_details;
+		const result = { name: saved.full_name, experience: saved.experience, server: db.config.cv_details.full_name };
+		const expected = { name: 'Jan Kowalski', experience: 'Data Analyst – Alfa – 2024', server: 'Jan Kowalski' };
+
+		expect(result).toEqual(expected);
+	});
+});

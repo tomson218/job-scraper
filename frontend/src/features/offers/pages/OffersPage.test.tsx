@@ -42,6 +42,53 @@ describe('tabs and job groups', () => {
 	});
 });
 
+describe('English level', () => {
+	it('English chips filter by the required level and go to the URL', async () => {
+		db.offers.push(makeOffer({ uid: 'en', company: 'Anglo', english: 'c' }));
+		const { user, location } = await renderOffers();
+		const english = screen.getByRole('group', { name: 'English' });
+
+		await user.click(within(english).getByRole('button', { name: 'C1–C2' }));
+		await waitFor(() => expect(shownCount()).toBe(1));
+
+		const result = { anglo: hasText(document.body, 'Anglo'), url: location() };
+		const expected = { anglo: true, url: '/offers/active?english=c' };
+
+		expect(result).toEqual(expected);
+	});
+});
+
+describe('online check of a tab', () => {
+	it('"Check this tab" on the Remote tab sends only the remote offers', async () => {
+		const { user } = await renderOffers('/offers/remote', 'Beta');
+		const remoteUids = db.offers.filter(o => o.remote && !o.abroad).map(o => o.uid);
+
+		await user.click(screen.getByRole('button', { name: 'Check this tab' }));
+		await waitFor(() => expect(db.lastAliveUids).toBeDefined());
+
+		const result = db.lastAliveUids;
+		const expected = remoteUids;
+
+		expect(result).toEqual(expected);
+	});
+});
+
+describe('working time', () => {
+	it('a working-time chip filters the list, goes to the URL, and the offer shows its badge', async () => {
+		db.offers.push(makeOffer({ uid: 'p', company: 'Pół etatu sp.', employment: ['part'] }));
+		const { user, location } = await renderOffers();
+		const workingTime = screen.getByRole('group', { name: 'Working time' });
+
+		await user.click(within(workingTime).getByRole('button', { name: 'Part-time' }));
+		await waitFor(() => expect(shownCount()).toBe(1));
+
+		const result = { badgeShown: hasText(offerItem('Pół etatu sp.'), 'Part-time'), url: location() };
+		const expected = { badgeShown: true, url: '/offers/active?employment=part' };
+
+		expect(result).toEqual(expected);
+	});
+});
+
 describe('follow-up and employer link', () => {
 	it('an offer awaiting a reply: badge, and "Interview" moves it to the new tab', async () => {
 		Object.assign(findOffer('a'), { status: 'applied', followup_due: 16 });

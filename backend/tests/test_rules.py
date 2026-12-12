@@ -1,11 +1,13 @@
 """Voivodeships / remote, automatic rules, blacklists, job groups, follow-up, employer link."""
 from __future__ import annotations
 
+from conftest import USER
+
 import json
 
 import pytest
 
-from scraper import detect
+from scraper import detect, settings_store
 from scraper import config, db, geo, models, rules
 from scraper.alive import find_employer_url
 
@@ -15,14 +17,14 @@ def O(title, url, **kw):  # noqa: N802 – short offer constructor for tests
 
 
 def save_cfg(**kw):
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg.update(kw)
-    config.save(cfg)
+    settings_store.save(USER, cfg)
     return cfg
 
 
 def row(uid):
-    return db.get_offer(uid)
+    return db.get_offer(USER, uid)
 
 
 # ------------------------------------------------------------------ location
@@ -52,15 +54,15 @@ def test_voivodeship_with_remote_skips_offers_abroad(seed):
         O("A", 1, location="Kielce"), O("B", 2, location="Zdalnie", remote=True),
         O("C", 3, location="Zdalnie, Lisbon", remote=True), O("D", 4, location="Kraków"))
 
-    only, _ = db.query_offers(voivodeships=["swietokrzyskie"])
-    with_remote, _ = db.query_offers(voivodeships=["swietokrzyskie"], with_remote=True)
-    tab, _ = db.query_offers(status="remote")
+    only, _ = db.query_offers(USER, voivodeships=["swietokrzyskie"])
+    with_remote, _ = db.query_offers(USER, voivodeships=["swietokrzyskie"], with_remote=True)
+    tab, _ = db.query_offers(USER, status="remote")
 
     result = {
         "voivodeship_only": [o["uid"] for o in only],
         "with_remote": {o["uid"] for o in with_remote},
         "remote_tab": [o["uid"] for o in tab],
-        "remote_count": db.stats()["remote"],
+        "remote_count": db.stats(USER)["remote"],
     }
     expected = {
         "voivodeship_only": [kielce],
@@ -79,12 +81,12 @@ def test_hybrid_exp_and_group_filters(seed):
         con.execute("UPDATE offers SET req_years=2 WHERE uid=?", (known,))
 
     result = {
-        "hybrid": [o["uid"] for o in db.query_offers(hybrid=True)[0]],
-        "hybrid_or_remote": {o["uid"] for o in db.query_offers(hybrid=True, remote=True)[0]},
-        "exp_2": [o["uid"] for o in db.query_offers(exp="2")[0]],
-        "exp_unknown": {o["uid"] for o in db.query_offers(exp="unknown")[0]},
-        "group": [o["uid"] for o in db.query_offers(group=["magazyn"])[0]],  # "magazyn" matches "Magazynier"
-        "empty_group_total": db.query_offers(group=[])[1],
+        "hybrid": [o["uid"] for o in db.query_offers(USER, hybrid=True)[0]],
+        "hybrid_or_remote": {o["uid"] for o in db.query_offers(USER, hybrid=True, remote=True)[0]},
+        "exp_2": [o["uid"] for o in db.query_offers(USER, exp="2")[0]],
+        "exp_unknown": {o["uid"] for o in db.query_offers(USER, exp="unknown")[0]},
+        "group": [o["uid"] for o in db.query_offers(USER, group=["magazyn"])[0]],  # "magazyn" matches "Magazynier"
+        "empty_group_total": db.query_offers(USER, group=[])[1],
     }
     expected = {
         "hybrid": [hyb],
@@ -142,7 +144,7 @@ def ruled(seed):
 
 
 def test_rules_apply_in_order(ruled):
-    res = rules.apply(config.load())
+    res = rules.apply(settings_store.load(USER), USER)
 
     result = {
         "offers": [(row(u)["status"], row(u)["starred"], row(u)["rule_applied"]) for u in ruled],
@@ -168,10 +170,10 @@ def test_rules_apply_in_order(ruled):
 
 def test_rules_second_apply_changes_nothing_and_keeps_manual_unstar(ruled):
     """A second run changes nothing, and a star removed by hand does not come back."""
-    rules.apply(config.load())
-    db.update_offer(ruled[1], starred=0)
+    rules.apply(settings_store.load(USER), USER)
+    db.update_offer(USER, ruled[1], starred=0)
 
-    second = rules.apply(config.load())
+    second = rules.apply(settings_store.load(USER), USER)
 
     result = (second["total"], row(ruled[1])["starred"])
     expected = (0, 0)
@@ -179,10 +181,10 @@ def test_rules_second_apply_changes_nothing_and_keeps_manual_unstar(ruled):
 
 
 def test_rules_never_touch_offers_changed_by_hand(ruled):
-    db.update_offer(ruled[0], status="applied")
-    db.update_offer(ruled[5], starred=1)
+    db.update_offer(USER, ruled[0], status="applied")
+    db.update_offer(USER, ruled[5], starred=1)
 
-    rules.apply(config.load())
+    rules.apply(settings_store.load(USER), USER)
 
     result = (row(ruled[0])["status"], row(ruled[5])["status"])
     expected = ("applied", "new")
@@ -194,7 +196,7 @@ def test_content_flags_from_page_trigger_blacklist(seed):
     uid, = seed(O("Konsultant", 1, location="Kraków"))
     db.save_alive(uid, "ok", content_flags=["prawo jazdy kat. C"])
 
-    rules.apply(config.load())
+    rules.apply(settings_store.load(USER), USER)
 
     result = row(uid)["status"]
     expected = "hidden"
@@ -202,7 +204,7 @@ def test_content_flags_from_page_trigger_blacklist(seed):
 
 
 def test_preview_counts_without_saving(ruled):
-    p = rules.preview(config.load())
+    p = rules.preview(settings_store.load(USER), USER)
 
     result = {
         "counts": {r["id"]: r["count"] for r in p["rules"]},
@@ -220,17 +222,17 @@ def test_preview_counts_without_saving(ruled):
 
 
 def test_undo_reverts_rules_but_not_manual_changes(ruled):
-    rules.apply(config.load())
-    db.update_offer(ruled[2], status="applied")  # manual change after the rules – undo leaves it alone
+    rules.apply(settings_store.load(USER), USER)
+    db.update_offer(USER, ruled[2], status="applied")  # manual change after the rules – undo leaves it alone
 
-    res = rules.undo_last()
+    res = rules.undo_last(USER)
 
     result = {
         "undo": res,
         "first": (row(ruled[0])["status"], row(ruled[0])["rule_applied"]),
         "starred": row(ruled[1])["starred"],
         "manual": row(ruled[2])["status"],
-        "last_batch": rules.last_batch(),
+        "last_batch": rules.last_batch(USER),
     }
     expected = {
         "undo": {"reverted": 6, "skipped": 1},
@@ -310,9 +312,10 @@ def test_groups_in_meta_and_filter(client, seed):
 def overdue(seed):
     """An offer applied for long ago, waiting for a follow-up."""
     uid, = seed(O("Analityk", 1))
-    db.update_offer(uid, status="applied")
+    db.update_offer(USER, uid, status="applied")
     with db.connect() as con:
-        con.execute("UPDATE offers SET status_changed='2026-01-01T00:00:00+00:00' WHERE uid=?", (uid,))
+        con.execute("UPDATE offer_state SET status_changed='2026-01-01T00:00:00+00:00' WHERE user_id=? AND uid=?",
+                    (USER, uid))
     return uid
 
 
@@ -394,12 +397,12 @@ def test_find_employer_url(html, page, expected):
 def test_runner_applies_rules_after_scrape(monkeypatch, seed):
     from scraper import runner
     save_cfg(rules=USER_RULES, blacklist={"titles": [], "companies": [], "phrases": []},
-             sources={k: {"enabled": False} for k in config.load()["sources"]})
+             sources={k: {"enabled": False} for k in settings_store.load(USER)["sources"]})
     uid, = seed(O("Python Dev", 1, location="Kielce", tags=["B2B"]))
     r = runner.Runner()
 
     r.run(check_alive=False)
 
-    result = (row(uid)["status"], r.state["rules"]["total"])
+    result = (row(uid)["status"], r.state["rules"][USER]["total"])
     expected = ("rejected", 1)
     assert result == expected

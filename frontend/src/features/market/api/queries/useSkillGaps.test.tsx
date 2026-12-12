@@ -7,7 +7,9 @@ import { db } from '@/test/server';
 
 describe('useSkillGaps – skill gap report (TanStack Query)', () => {
 	it('sends the filters and caches the report under their parameters', async () => {
-		const { result: hook, client } = renderQueryHook(() => useSkillGaps({ days: 30, keyword: '', cv: 'cv1' }));
+		const { result: hook, client } = renderQueryHook(() =>
+			useSkillGaps({ days: 30, keyword: '', group: '', cv: 'cv1' }),
+		);
 		await waitFor(() => expect(hook.current.isSuccess).toBe(true));
 
 		const result = {

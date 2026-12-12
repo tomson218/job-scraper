@@ -51,6 +51,8 @@ export interface Offer {
 	repost?: Repost | null;
 	salary_compare?: SalaryCompare | null;
 	contracts: string[];
+	/** working time named in the offer: full / part / temp (empty = not stated) */
+	employment: string[];
 	voivodeships: string[];
 	fit: Fit | null;
 	/** all CV profiles from the best matching (empty list when there are no profiles) */

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 from . import geo
+from . import employment
 from .detect import detect_level, detect_work_mode, detect_remote, CONTRACT_ORDER, detect_contracts
 from .salary import HOURS_PER_MONTH, DAYS_PER_MONTH, format_salary
 from .textutil import clean, norm, company_core, canonical_url, pack
@@ -33,6 +34,7 @@ class Offer:
     tags: list[str] = field(default_factory=list)   # technologies / skills
     keywords: list[str] = field(default_factory=list)  # our phrases that match
     contracts: list[str] = field(default_factory=list)  # uop / b2b / zlecenie / dzielo / staz
+    employment: list[str] = field(default_factory=list)  # full / part / temp (working time)
     work_mode: str = ""              # remote / hybrid / office / "" (unknown); remote=True = remote work is possible
     company_url: str = ""            # link to the offer / application on the employer's site (if the board provides it)
 
@@ -62,6 +64,8 @@ class Offer:
         self.tags = list(dict.fromkeys(t.strip() for t in self.tags if t and t.strip()))[:15]
         self.contracts = sorted({*self.contracts, *detect_contracts(" | ".join([self.title, self.salary_text, *self.tags]))},
                                 key=CONTRACT_ORDER.index)
+        listing_text = " | ".join([self.title, self.salary_text, *self.tags])
+        self.employment = sorted({*self.employment, *employment.detect(listing_text)}, key=employment.ORDER.index)
         return self
 
     def monthly_range(self) -> tuple[Optional[float], Optional[float]]:
@@ -79,6 +83,7 @@ class Offer:
         d["salary_month_min"], d["salary_month_max"] = self.monthly_range()
         d["remote"] = int(bool(self.remote))
         d["contract"] = pack(self.contracts)
+        d["employment"] = pack(self.employment)
         d["voivodeship"] = pack(geo.voivodeships(self.location, EXTRA_CITIES))
         d["abroad"] = int(geo.is_abroad(self.location, EXTRA_CITIES))
         d.pop("contracts", None)

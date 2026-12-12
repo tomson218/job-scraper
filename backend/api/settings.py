@@ -1,15 +1,15 @@
-"""Settings (config.json): read and write with validation."""
+"""Settings (per account, in user_settings): read and write with validation."""
 from flask import Blueprint, jsonify, request
 
-from api.common import to_int
-from scraper import config, cv_files, fit, geo, notify, requirements, rules, views
+from api.common import current_user_id, to_int, user_cfg
+from scraper import config, cv_details, cv_files, db, fit, geo, notify, pace, requirements, rules, settings_store, views
 from scraper.common.predicates import is_dict, is_list, is_present
 
 bp = Blueprint("settings", __name__)
 
 
 def config_with_files(cfg: dict) -> dict:
-    """Adds uploaded-file info to CV profiles (it is not stored in config.json)."""
+    """Adds uploaded-file info to CV profiles (it is not stored with the settings)."""
     out = dict(cfg)
     out["rules"] = rules.normalize_rules(cfg.get("rules"))
     out["blacklist"] = rules.normalize_blacklist(cfg.get("blacklist"))
@@ -17,7 +17,8 @@ def config_with_files(cfg: dict) -> dict:
     out["requirements"] = requirements.normalize(cfg.get("requirements"))
     out["saved_views"] = views.normalize(cfg.get("saved_views"))
     out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
-    out["cv_profiles"] = [{**p, "file": cv_files.info(p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
+    out["cv_profiles"] = [{**p, "file": cv_files.info(current_user_id(), p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
+    out["cv_details"] = cv_details.normalize(cfg.get("cv_details"))
     return out
 
 
@@ -61,14 +62,14 @@ def normalize_home(new: dict, old: dict) -> dict:
 
 @bp.get("/config")
 def get_config():
-    return jsonify(config_with_files(config.load()))
+    return jsonify(config_with_files(user_cfg()))
 
 
 @bp.put("/config")
 def put_config():
     """Saves only known fields (unknown ones are ignored); job board names cannot be changed via the API."""
     new = request.get_json(force=True) or {}
-    cfg = config.load()
+    cfg = user_cfg()
     for key in ("keywords", "exclude_keywords"):
         if is_list(new.get(key)):
             cfg[key] = [str(x).strip() for x in new[key] if is_present(str(x).strip())]
@@ -99,6 +100,8 @@ def put_config():
         cfg.setdefault("travel", {})["after_scrape"] = bool(new["travel"]["after_scrape"])
     if is_sent("followup_days", new):
         cfg["followup_days"] = min(365, max(1, to_int(new["followup_days"], 14)))
+    if is_sent("daily_goal", new):
+        cfg["daily_goal"] = pace.goal_of(new)
     for k, v in (new.get("sources") or {}).items():
         if is_known_source(k, cfg) and is_dict(v):
             cfg["sources"][k].update({kk: vv for kk, vv in v.items() if is_editable_source_field(kk)})
@@ -108,9 +111,13 @@ def put_config():
         cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
     if is_sent("saved_views", new):
         cfg["saved_views"] = views.normalize(new["saved_views"])
-    config.save(cfg)
-    if is_sent("requirements", new):  # the Markdown copy that AI agents read (data/requirements.md)
+    if is_sent("cv_details", new):
+        cfg["cv_details"] = cv_details.normalize(new["cv_details"])
+    user_id = current_user_id()
+    settings_store.save(user_id, cfg)
+    if is_sent("requirements", new) and user_id == db.LEGACY_OWNER_ID:
+        # the Markdown copy that AI agents read (data/requirements.md) – user 1's, like config.json
         requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
-    if is_list(new.get("cv_profiles")):  # files of deleted profiles
-        cv_files.cleanup({p["id"] for p in cfg["cv_profiles"]})
+    if is_list(new.get("cv_profiles")):  # files of this account's deleted profiles
+        cv_files.cleanup(user_id, {p["id"] for p in cfg["cv_profiles"]})
     return jsonify(config_with_files(cfg))

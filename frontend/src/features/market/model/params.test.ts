@@ -3,14 +3,14 @@ import { toSkillGapParams } from '@/features/market/model/params';
 
 describe('toSkillGapParams', () => {
 	it('keeps only the set filters', () => {
-		const result = toSkillGapParams({ days: 30, keyword: '', cv: 'data' }).toString();
-		const expected = 'days=30&cv=data';
+		const result = toSkillGapParams({ days: 30, keyword: '', group: 'Data', cv: 'data' }).toString();
+		const expected = 'days=30&group=Data&cv=data';
 
 		expect(result).toBe(expected);
 	});
 
 	it('no filters -> no parameters', () => {
-		const result = toSkillGapParams({ days: 0, keyword: '', cv: '' }).toString();
+		const result = toSkillGapParams({ days: 0, keyword: '', group: '', cv: '' }).toString();
 		const expected = '';
 
 		expect(result).toBe(expected);

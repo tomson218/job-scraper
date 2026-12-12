@@ -61,8 +61,6 @@ def use(jti: str) -> Use:
             con.execute("UPDATE refresh_tokens SET revoked_at=?, rotated=1 WHERE jti=?", (now(), jti))
             return Use.FIRST
         if is_rotated(row) and is_within_grace(row):
-
-
             return Use.RACE
         con.execute("UPDATE refresh_tokens SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
                     (now(), row["user_id"]))

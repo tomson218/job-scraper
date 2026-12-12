@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from flask import request
+from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 
 from datetime import datetime, timezone
 
-from scraper import config, cv_files, db, fit, requirements, rules, rules_match, salary_insights
+from scraper import cv_files, db, fit, requirements, rules, rules_match, salary_insights, settings_store
 from scraper.common.predicates import is_none, is_present
 from scraper.textutil import unpack
 
@@ -19,6 +20,24 @@ def to_int(v, default: int = 0) -> int:
         return int(v)
     except (TypeError, ValueError):
         return default
+
+
+class NoUserError(RuntimeError):
+    """An endpoint asked for the logged-in account where there is none – a bug (never fall back to an account)."""
+
+
+def current_user_id() -> int:
+    """The logged-in account (JWT subject). Every /api endpoint behind the login gate has one."""
+    verify_jwt_in_request(optional=True)  # already verified by the login gate; outside it there is no account
+    identity = get_jwt_identity()
+    if not is_present(identity):
+        raise NoUserError("no logged-in account for this request")
+    return int(identity)
+
+
+def user_cfg() -> dict:
+    """The logged-in account's own settings (their user_settings row, merged over the defaults)."""
+    return settings_store.load(current_user_id())
 
 
 def is_flag_on(value: str | None) -> bool:
@@ -37,22 +56,27 @@ def is_group_named(group: dict, name: str) -> bool:
     return group["name"].lower() == name.lower()
 
 
+def group_patterns(name: str | None, cfg: dict) -> list[str] | None:
+    """Title patterns of the job group `name` (None = no group asked for, [] = unknown group: nothing matches)."""
+    if not is_present(name):
+        return None
+    g = next((g for g in rules.normalize_groups(cfg.get("title_groups")) if is_group_named(g, name)), None)
+    return g["patterns"] if is_present(g) else []
+
+
 def filters_from_request() -> dict:
     """Query parameters (?status=&q=&sources=a,b&...) -> db.query_offers arguments."""
     a = request.args
     split = lambda k: [x for x in a.get(k, "").split(",") if is_present(x)]  # noqa: E731
     sort = a.get("sort", "newest")
-    cfg = config.load()
-    group = None
-    if is_present(a.get("group")):
-        g = next((g for g in rules.normalize_groups(cfg.get("title_groups"))
-                  if is_group_named(g, a["group"])), None)
-        group = g["patterns"] if is_present(g) else []
+    cfg = user_cfg()
+    group = group_patterns(a.get("group"), cfg)
     return dict(q=a.get("q", "").strip(), sources=split("sources"), status=a.get("status", "active"),
                 levels=split("levels"), remote=is_flag_on(a.get("remote")), salary_only=is_flag_on(a.get("salary")),
-                keyword=a.get("keyword", ""), since=db.get_meta("last_seen_at", "") or "",
+                keyword=a.get("keyword", ""), since=db.last_seen_at(current_user_id()),
                 days=to_int(a.get("days")), sort="newest" if is_fit_sort(sort) else sort,
                 contracts=split("contracts"), hide_b2b_only=is_flag_on(a.get("nob2b")),
+                employment=split("employment"), max_minutes=to_int(a.get("max_min")), english=split("english"),
                 voivodeships=split("voi"), with_remote=is_flag_on(a.get("voi_remote")),
                 max_level=to_int(a.get("max_level")), level_unknown=is_flag_on(a.get("level_unknown", "1")),
                 hide_dead=is_flag_on(a.get("hide_dead")), hybrid=is_flag_on(a.get("hybrid")),
@@ -64,7 +88,7 @@ def filters_from_request() -> dict:
 
 
 def followup_days(cfg: dict | None = None) -> int:
-    return max(1, to_int((cfg or config.load()).get("followup_days"), 14))
+    return max(1, to_int((cfg or user_cfg()).get("followup_days"), 14))
 
 
 def _days_since(ts: str | None) -> int | None:
@@ -80,7 +104,7 @@ def _days_since(ts: str | None) -> int | None:
 
 
 def cv_profiles() -> list[dict]:
-    return fit.normalize_profiles(config.load().get("cv_profiles"))
+    return fit.normalize_profiles(user_cfg().get("cv_profiles"))
 
 
 def _cv_ranking(r: dict, profiles: list[dict], with_file: set[str]) -> list[dict]:
@@ -104,11 +128,11 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
     """
     which = request.args.get("cv", "")
     profiles = cv_profiles()
-    cfg = config.load()
+    cfg = user_cfg()
     fdays = followup_days(cfg)
     rule_names = rules.rule_names(cfg)
     req = requirements.normalize(cfg.get("requirements"))
-    with_file = {p["id"] for p in profiles if is_present(cv_files.get(p["id"]))} if ranking else set()
+    with_file = {p["id"] for p in profiles if is_present(cv_files.get(current_user_id(), p["id"]))} if ranking else set()
     groups = rules.normalize_groups(cfg.get("title_groups")) if ranking else []
     typical_pay = salary_insights.load(groups) if ranking else {}
     for r in rows:
@@ -117,6 +141,7 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
             r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
             r["salary_compare"] = salary_insights.compare(r, groups, typical_pay)
         r["contracts"] = unpack(r.get("contract"))
+        r["employment"] = unpack(r.get("employment"))
         r["voivodeships"] = unpack(r.get("voivodeship"))
         r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))
         r["rule_name"] = rule_names.get(r["rule_applied"], r["rule_applied"]) if is_present(r.get("rule_applied")) else None
@@ -144,7 +169,7 @@ def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[lis
     has_cv = is_present(request.args.get("cv"))
     needs_scoring = by_fit or is_present(min_fit)
     if is_present(needs_scoring) and has_cv:
-        rows, _ = db.query_offers(**filters_from_request(), limit=ALL_ROWS, offset=0)
+        rows, _ = db.query_offers(current_user_id(), **filters_from_request(), limit=ALL_ROWS, offset=0)
         rows = with_fit(rows)
         if is_present(min_fit):
             rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
@@ -154,5 +179,5 @@ def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[lis
         if ranking:
             with_fit(page, ranking=True)
         return page, len(rows)
-    rows, total = db.query_offers(**filters_from_request(), limit=limit, offset=offset)
+    rows, total = db.query_offers(current_user_id(), **filters_from_request(), limit=limit, offset=offset)
     return with_fit(rows, ranking=ranking), total

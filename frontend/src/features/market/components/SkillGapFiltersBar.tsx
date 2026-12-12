@@ -11,6 +11,8 @@ interface Props {
 	/** [id, name] of the CV profiles */
 	profiles: LabeledKey[];
 	keywords: string[];
+	/** job title group names (Settings → Job title groups) */
+	groups: string[];
 }
 
 const PERIODS: [number, string][] = [
@@ -22,7 +24,7 @@ const PERIODS: [number, string][] = [
 
 const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
 
-/** Report filters: CV profile, period, phrase, "only missing from the CV". */
+/** Report filters: role (job title group), CV profile, period, phrase, "only missing from the CV". */
 export function SkillGapFiltersBar({
 	filters: f,
 	onChange,
@@ -30,9 +32,20 @@ export function SkillGapFiltersBar({
 	onOnlyMissingChange,
 	profiles,
 	keywords,
+	groups,
 }: Props) {
 	return (
 		<fieldset className='field-row'>
+			<Field label='Role'>
+				<select className={selectClass} value={f.group} onChange={e => onChange({ group: e.target.value })}>
+					<option value=''>all offers</option>
+					{groups.map(g => (
+						<option key={g} value={g}>
+							{g}
+						</option>
+					))}
+				</select>
+			</Field>
 			<Field label='Compare with CV'>
 				<select className={selectClass} value={f.cv} onChange={e => onChange({ cv: e.target.value })}>
 					<option value=''>all profiles</option>

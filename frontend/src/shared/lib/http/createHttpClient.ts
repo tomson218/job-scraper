@@ -1,8 +1,12 @@
 import axios, { isAxiosError, isCancel, type AxiosInstance } from 'axios';
 import { toApiError } from '@/shared/lib/http/errors';
+import { refreshOnUnauthorized, withCsrfHeader } from '@/shared/lib/http/tokenRefresh';
 import type { HttpClientOptions } from '@/shared/lib/http/types';
 
-/** Creates a configured axios instance: baseURL, timeout, "a,b,c" params, errors -> ApiError. */
+/**
+ * Creates a configured axios instance: baseURL, timeout, "a,b,c" params, JWT cookies (CSRF header, refresh on 401),
+ * errors -> ApiError.
+ */
 export function createHttpClient({ baseURL, timeout = 60_000 }: HttpClientOptions): AxiosInstance {
 	const client = axios.create({
 		baseURL,
@@ -12,6 +16,9 @@ export function createHttpClient({ baseURL, timeout = 60_000 }: HttpClientOption
 		paramsSerializer: { serialize: serializeParams },
 	});
 
+	client.interceptors.request.use(withCsrfHeader);
+	// first: a 401 may be fixed by refreshing the access token; only then errors become ApiError
+	client.interceptors.response.use(res => res, refreshOnUnauthorized(client));
 	client.interceptors.response.use(
 		res => res,
 		(err: unknown) => {

@@ -25,6 +25,14 @@ interface Props {
 const ANY_EXP = 'any';
 const EXP_YEARS = ['1', '2', '3', '5'] as const;
 const KM_OPTIONS = [20, 40, 60, 80, 120, 200] as const;
+const MINUTE_OPTIONS = [15, 30, 45, 60, 90] as const;
+/** [value, label] of the English level chips; several chips = a range, e.g. B1–B2 + C1–C2 */
+const ENGLISH_OPTIONS: [string, string][] = [
+	['a', 'A1–A2'],
+	['b', 'B1–B2'],
+	['c', 'C1–C2'],
+	['none', 'not stated'],
+];
 const expLabel = (years: (typeof EXP_YEARS)[number]) =>
 	`Experience: up to ${years} ${years === '1' ? 'year' : 'years'}`;
 
@@ -117,6 +125,17 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				/>
 			</FilterRow>
 
+			<FilterRow legend='Working time'>
+				{[...(meta?.employment_types ?? []), ['none', 'no info'] as [string, string]].map(([k, label]) => (
+					<FilterChip
+						key={k}
+						on={f.employment.includes(k)}
+						onClick={() => update({ employment: toggle(f.employment, k) })}>
+						{label}
+					</FilterChip>
+				))}
+			</FilterRow>
+
 			<FilterRow aria-label='Location and level'>
 				<VoivodeshipPicker filters={f} update={update} />
 				<CheckField
@@ -174,6 +193,30 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 						))}
 					</SelectContent>
 				</Select>
+				<Select value={String(f.maxMinutes)} onValueChange={v => update({ maxMinutes: +v })}>
+					<SelectTrigger size='sm' aria-label='Maximum commute time' className='bg-card'>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value='0'>Drive time: any</SelectItem>
+						{MINUTE_OPTIONS.map(minutes => (
+							<SelectItem key={minutes} value={String(minutes)}>
+								Drive time: up to {minutes} min
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</FilterRow>
+
+			<FilterRow legend='English'>
+				{ENGLISH_OPTIONS.map(([k, label]) => (
+					<FilterChip
+						key={k}
+						on={f.english.includes(k)}
+						onClick={() => update({ english: toggle(f.english, k) })}>
+						{label}
+					</FilterChip>
+				))}
 			</FilterRow>
 
 			<ViewFilters filters={f} update={update} clear={clear} />

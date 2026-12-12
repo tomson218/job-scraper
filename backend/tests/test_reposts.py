@@ -1,6 +1,8 @@
 """Reposted ads: when an offer is marked as one you have seen before."""
 from __future__ import annotations
 
+from conftest import USER
+
 from scraper import db, reposts
 from scraper.models import Offer
 
@@ -49,7 +51,7 @@ def test_an_application_matters_more_than_a_newer_rejection():
 def test_offer_list_marks_the_new_link_of_a_rejected_ad(client, seed):
     old, new = seed(*(Offer(source=source, title="Data Analyst", company="ACME", location="Kraków",
                             url=f"https://example.com/{source}") for source in ("olx", "pracuj")))
-    db.update_offer(old, status="rejected")
+    db.update_offer(USER, old, status="rejected")
     with db.connect() as con:
         con.execute("UPDATE offers SET first_seen='2026-01-01T10:00:00+00:00' WHERE uid=?", (old,))
 

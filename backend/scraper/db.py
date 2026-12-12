@@ -1,4 +1,8 @@
-"""SQLite database: offers, statuses, notes, run history, offer liveness."""
+"""SQLite database: offers (shared by all accounts), each user's statuses / stars / notes, runs, liveness.
+
+Reading offers "as a user sees them" goes through `offers_of(user_id)`: the shared offer columns plus that user's
+row of offer_state (no row = status "new", not starred, no note). Writing a user's state goes to offer_state.
+"""
 from __future__ import annotations
 
 import os
@@ -6,6 +10,7 @@ import json
 import sqlite3
 import threading
 from contextlib import contextmanager
+from functools import lru_cache
 from typing import Iterable, Iterator
 
 from .config import DATA_DIR
@@ -13,8 +18,9 @@ from . import models
 from . import geo
 from . import reposts
 from .db_filters import APPLIED_SQL, REMOTE_TAB, build_query
-from .db_migrations import (_migrate_v2, _migrate_v3, _migrate_v4, _migrate_v5, _migrate_v6, _migrate_v7,
-                            merge_locations)
+from .db_migrations import (LEGACY_OWNER_ID, STATE_COLUMNS, _migrate_v10, _migrate_v11,
+                            _migrate_v2, _migrate_v3, _migrate_v4,
+                            _migrate_v5, _migrate_v6, _migrate_v7, _migrate_v8, _migrate_v9, merge_locations)
 from .db_schema import NEW_COLUMNS, SCHEMA, SCHEMA_VERSION
 from .detect import CONTRACT_ORDER
 from .db_time import ago as _ago, now
@@ -38,7 +44,7 @@ MAX_PAGE_TEXT = 60_000
 UPDATABLE = ("title", "company", "location", "remote", "salary_min", "salary_max", "salary_currency",
              "salary_period", "salary_text", "salary_month_min", "salary_month_max", "level",
              "published_at", "tags", "url", "dup_key", "contract", "voivodeship", "work_mode", "abroad",
-             "company_url")
+             "company_url", "employment")
 
 #: how many days after its last sighting a "parent" offer still picks up new variants
 VARIANT_WINDOW_DAYS = 14
@@ -72,6 +78,32 @@ def connect() -> Iterator[sqlite3.Connection]:
         con.close()
 
 
+@lru_cache(maxsize=1)
+def _offer_columns() -> tuple[str, ...]:
+    """Columns of `offers` that are shared offer data (not the pre-version-9 per-user columns)."""
+    with connect() as con:
+        names = [r["name"] for r in con.execute("PRAGMA main.table_info(offers)")]
+    return tuple(n for n in names if n not in STATE_COLUMNS)
+
+
+def offers_of(user_id: int) -> str:
+    """FROM source: offers as `user_id` sees them – named `offers`, so the usual WHERE clauses work on it."""
+    shared = ", ".join(f"o.{c}" for c in _offer_columns())
+    return (f"(SELECT {shared}, COALESCE(s.status, 'new') AS status, COALESCE(s.starred, 0) AS starred, "
+            "COALESCE(s.note, '') AS note, s.status_changed, s.applied_cv, s.rule_applied, s.followup_at, "
+            "s.interview_at, s.travel_km, s.travel_min, s.travel_place, s.travel_origin, s.travel_checked "
+            f"FROM main.offers o LEFT JOIN offer_state s ON s.uid = o.uid AND s.user_id = {int(user_id)}) AS offers")
+
+
+def _upsert_state_sql(fields: list[str], *, where: str = "") -> str:
+    """INSERT into offer_state for (user_id, uid) or UPDATE the given fields; only for offers that exist."""
+    cols = ", ".join(fields)
+    marks = ", ".join("?" * len(fields))
+    sets = ", ".join(f"{f}=excluded.{f}" for f in fields)
+    return (f"INSERT INTO offer_state(user_id, uid, {cols}) SELECT ?, uid, {marks} FROM main.offers WHERE uid=? "
+            f"ON CONFLICT(user_id, uid) DO UPDATE SET {sets}{where}")
+
+
 def _rename_legacy_db() -> None:
     """data/oferty.db (+ -wal, -shm) -> data/offers.db, if the new database does not exist yet."""
     global DB_PATH
@@ -92,7 +124,33 @@ def _rename_legacy_db() -> None:
         DB_PATH = legacy
 
 
+#: folder in data/backups/ with the copy made before the per-user migration (never pruned)
+BEFORE_V9_BACKUP = "before-per-user-data"
+
+
+def _has_offers(con: sqlite3.Connection) -> bool:
+    return con.execute("SELECT 1 FROM offers LIMIT 1").fetchone() is not None
+
+
+def _backup_before_v9(con: sqlite3.Connection) -> None:
+    """Copy of the whole database before moving everyone's data to user 1 (only when there is data)."""
+    if not _has_offers(con):
+        return
+    folder = DB_PATH.parent / "backups" / BEFORE_V9_BACKUP
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / DB_PATH.name
+    if target.exists():
+        return
+    copy = sqlite3.connect(target)
+    try:
+        con.commit()  # backup() waits for the write lock – an open transaction would hang it forever
+        con.backup(copy)
+    finally:
+        copy.close()
+
+
 def init() -> None:
+    _offer_columns.cache_clear()
     _rename_legacy_db()
     with _lock, connect() as con:
         con.executescript(SCHEMA)
@@ -102,6 +160,7 @@ def init() -> None:
                 con.execute(f"ALTER TABLE offers ADD COLUMN {col} {typ}")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupof ON offers(dup_of)")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_srcdup ON offers(source, dup_key)")
+        con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupkey ON offers(dup_key)")
         r = con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         version = json.loads(r["value"]) if r else 1
         if version < 2:
@@ -116,6 +175,15 @@ def init() -> None:
             _migrate_v6(con)
         if version < 7:
             _migrate_v7(con)
+        if version < 8:
+            _migrate_v8(con)
+        if version < 9:
+            _backup_before_v9(con)
+            _migrate_v9(con)
+        if version < 10:
+            _migrate_v10(con)
+        if version < 11:
+            _migrate_v11(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -171,6 +239,21 @@ def _absorb(con, main_uid: str, row: dict, ts: str) -> None:
                  ", ".join(kws), pack(contracts), ts, main_uid))
 
 
+def last_seen_at(user_id: int) -> str:
+    """When `user_id` last clicked "mark as reviewed" (the "New" tab shows offers found after it).
+    User 1 inherits the marker saved before accounts existed."""
+    own = get_meta(f"last_seen_at:{int(user_id)}")
+    if own is not None:
+        return own
+    return (get_meta("last_seen_at", "") or "") if user_id == LEGACY_OWNER_ID else ""
+
+
+def mark_seen(user_id: int) -> str:
+    ts = now()
+    set_meta(f"last_seen_at:{int(user_id)}", ts)
+    return ts
+
+
 def get_meta(key: str, default=None):
     with connect() as con:
         r = con.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
@@ -196,40 +279,54 @@ def last_runs(n: int = 10) -> list[dict]:
         return [{**dict(r), "stats": json.loads(r["stats"] or "{}")} for r in rows]
 
 
-def get_offer(uid: str) -> dict | None:
+def get_offer(user_id: int, uid: str) -> dict | None:
+    """The offer as `user_id` sees it (with their status, star, note...)."""
     with connect() as con:
-        r = con.execute("SELECT * FROM offers WHERE uid=?", (uid,)).fetchone()
+        r = con.execute(f"SELECT * FROM {offers_of(user_id)} WHERE uid=?", (uid,)).fetchone()
         return dict(r) if r else None
 
 
-def update_offer(uid: str, **fields) -> bool:
-    allowed = {k: v for k, v in fields.items()
-               if k in ("status", "starred", "note", "applied_cv", "company_url", "followup_at", "interview_at")}
-    if not allowed:
+#: what a user can change on an offer – their own state, plus the shared employer link
+USER_FIELDS = ("status", "starred", "note", "applied_cv", "followup_at", "interview_at")
+SHARED_FIELDS = ("company_url",)
+
+
+def offer_exists(con: sqlite3.Connection, uid: str) -> bool:
+    return con.execute("SELECT 1 FROM main.offers WHERE uid=?", (uid,)).fetchone() is not None
+
+
+def update_offer(user_id: int, uid: str, **fields) -> bool:
+    """Changes `user_id`'s status / star / note / ... of one offer (company_url is shared by everyone)."""
+    own = {k: v for k, v in fields.items() if k in USER_FIELDS}
+    shared = {k: v for k, v in fields.items() if k in SHARED_FIELDS}
+    if not (own or shared):
         return False
-    if "status" in allowed:
-        allowed["status_changed"] = now()
-        allowed.setdefault("followup_at", None)   # new status = follow-up counter restarts
-    sets = ", ".join(f"{k}=?" for k in allowed)
+    if "status" in own:
+        own["status_changed"] = now()
+        own.setdefault("followup_at", None)   # new status = follow-up counter restarts
     with _lock, connect() as con:
-        cur = con.execute(f"UPDATE offers SET {sets} WHERE uid=?", (*allowed.values(), uid))
-        return cur.rowcount > 0
+        if not offer_exists(con, uid):
+            return False
+        if own:
+            con.execute(_upsert_state_sql(list(own)), (user_id, *own.values(), uid))
+        if shared:
+            con.execute(f"UPDATE offers SET {', '.join(f'{k}=?' for k in shared)} WHERE uid=?",
+                        (*shared.values(), uid))
+    return True
 
 
-def update_many(uids: list[str], **fields) -> int:
+def update_many(user_id: int, uids: list[str], **fields) -> int:
+    """Status / star of many offers at once (for `user_id`). Returns the number of changed offers."""
     allowed = {k: v for k, v in fields.items() if k in ("status", "starred")}
     if not allowed or not uids:
         return 0
     if "status" in allowed:
         allowed["status_changed"] = now()
-    sets = ", ".join(f"{k}=?" for k in allowed)
+    sql = _upsert_state_sql(list(allowed))
     n = 0
     with _lock, connect() as con:
-        for i in range(0, len(uids), 500):
-            chunk = uids[i:i + 500]
-            cur = con.execute(f"UPDATE offers SET {sets} WHERE uid IN ({','.join('?' * len(chunk))})",
-                              (*allowed.values(), *chunk))
-            n += cur.rowcount
+        for uid in uids:
+            n += con.execute(sql, (user_id, *allowed.values(), uid)).rowcount
     return n
 
 
@@ -245,7 +342,7 @@ def is_empty_selection(uids: list[str]) -> bool:
     return len(uids) == 0
 
 
-def append_note(uids: list[str], text: str) -> int:
+def append_note(user_id: int, uids: list[str], text: str) -> int:
     """Adds `text` as a new line at the end of every offer's note – nothing already written is lost.
 
     Offers whose note already contains the text (case-insensitive) are skipped, so clicking twice does not
@@ -254,26 +351,30 @@ def append_note(uids: list[str], text: str) -> int:
     line = (text or "").strip()[:MAX_NOTE_APPEND]
     if is_empty_line(line) or is_empty_selection(uids):
         return 0
+    sql = _upsert_state_sql(["note"], where=" WHERE INSTR(LOWER(offer_state.note), LOWER(excluded.note))=0")
+    sql = sql.replace("note=excluded.note", "note=CASE WHEN TRIM(offer_state.note)='' THEN excluded.note "
+                                            "ELSE RTRIM(offer_state.note) || char(10) || excluded.note END")
     n = 0
     with _lock, connect() as con:
-        for i in range(0, len(uids), 500):
-            chunk = uids[i:i + 500]
-            cur = con.execute(
-                "UPDATE offers SET note=CASE WHEN TRIM(COALESCE(note,''))='' THEN ? "
-                "ELSE RTRIM(note) || char(10) || ? END "
-                f"WHERE uid IN ({','.join('?' * len(chunk))}) AND INSTR(LOWER(COALESCE(note,'')), LOWER(?))=0",
-                (line, line, *chunk, line))
-            n += cur.rowcount
+        for uid in uids:
+            n += con.execute(sql, (user_id, line, uid)).rowcount
     return n
 
 
 # ----------------------------------------------------------------- liveness
-_KEEP_TEXT_SQL = f"status IN ({','.join(repr(s) for s in KEEP_TEXT_STATUSES)})"
+#: someone applied to the offer – its page text is worth keeping
+_KEEP_TEXT_SQL = ("EXISTS (SELECT 1 FROM offer_state s WHERE s.uid = offers.uid AND s.status IN "
+                  f"({','.join(repr(s) for s in KEEP_TEXT_STATUSES)}))")
+#: every account rejected or hid the offer (with no accounts yet, nobody has)
+_DROPPED_BY_ALL_SQL = ("(SELECT COUNT(*) FROM offer_state s WHERE s.uid = offers.uid AND s.status IN ('rejected','hidden'))"
+                       " >= MAX(1, (SELECT COUNT(*) FROM users))")
+_STARRED_BY_ANYONE_SQL = "EXISTS (SELECT 1 FROM offer_state s WHERE s.uid = offers.uid AND s.starred = 1)"
 
 
 def offers_to_check(hours: float, limit: int, uids: list[str] | None = None) -> list[dict]:
-    """Offers due for a liveness check; applied offers without saved text are always due (to save the text)."""
-    cols = "uid, source, url, title, status, page_text_at"
+    """Offers due for a liveness check (shared by all accounts); offers someone applied to without saved text are
+    always due (to save the text). `keep_text` = someone applied, so the page text should be saved."""
+    cols = f"uid, source, url, title, {_KEEP_TEXT_SQL} AS keep_text, page_text_at"
     with connect() as con:
         if uids:
             ph = ",".join("?" * len(uids))
@@ -281,19 +382,19 @@ def offers_to_check(hours: float, limit: int, uids: list[str] | None = None) -> 
         else:
             rows = con.execute(
                 f"SELECT {cols} FROM offers WHERE dup_of IS NULL "
-                "AND status NOT IN ('rejected','hidden') AND COALESCE(alive,'') != 'dead' "
+                f"AND NOT {_DROPPED_BY_ALL_SQL} AND COALESCE(alive,'') != 'dead' "
                 "AND (alive_checked IS NULL OR alive_checked < ? OR (alive='unknown' AND alive_checked < ?) "
                 f"     OR ({_KEEP_TEXT_SQL} AND page_text_at IS NULL)) "
                 f"ORDER BY ({_KEEP_TEXT_SQL} AND page_text_at IS NULL) DESC, "
-                "alive_checked IS NOT NULL, alive_checked, starred DESC, first_seen DESC LIMIT ?",
+                f"alive_checked IS NOT NULL, alive_checked, {_STARRED_BY_ANYONE_SQL} DESC, first_seen DESC LIMIT ?",
                 (_ago(hours / 24), _ago(hours / 24 / 4), limit)).fetchall()
         return [dict(r) for r in rows]
 
 
-def offers_found_since(ts: str) -> list[dict]:
-    """New offers of one fetch (first seen at or after ts), without duplicates, rejected and hidden ones."""
+def offers_found_since(user_id: int, ts: str) -> list[dict]:
+    """New offers of one fetch (first seen at or after ts), without duplicates and those `user_id` dropped."""
     with connect() as con:
-        rows = con.execute("SELECT * FROM offers WHERE dup_of IS NULL AND first_seen >= ? "
+        rows = con.execute(f"SELECT * FROM {offers_of(user_id)} WHERE dup_of IS NULL AND first_seen >= ? "
                            "AND status NOT IN ('rejected','hidden') ORDER BY first_seen DESC", (ts,)).fetchall()
         return [dict(r) for r in rows]
 
@@ -317,63 +418,76 @@ def get_page_text(uid: str) -> dict | None:
         return {"text": r["page_text"], "saved_at": r["page_text_at"]} if r else None
 
 
-def offers_for_travel(origin: str, limit: int, uids: list[str] | None = None) -> list[dict]:
-    """Offers to compute the commute for: with a location, not abroad-only, not yet computed from this home."""
+def offers_for_travel(user_id: int, origin: str, limit: int, uids: list[str] | None = None) -> list[dict]:
+    """Offers to compute `user_id`'s commute for: with a location, not abroad-only, not yet computed from this home."""
     with connect() as con:
         if uids:
             ph = ",".join("?" * len(uids))
             rows = con.execute(f"SELECT uid, location FROM offers WHERE uid IN ({ph})", uids).fetchall()
         else:
             rows = con.execute(
-                "SELECT uid, location FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
+                f"SELECT uid, location FROM {offers_of(user_id)} WHERE dup_of IS NULL "
+                "AND status NOT IN ('rejected','hidden') "
                 "AND COALESCE(location,'') != '' AND COALESCE(abroad,0)=0 AND COALESCE(travel_origin,'') != ? "
                 "ORDER BY starred DESC, first_seen DESC LIMIT ?", (origin, limit)).fetchall()
         return [dict(r) for r in rows]
 
 
-def save_travel(uid: str, origin: str, km: float | None, minutes: float | None, place: str) -> None:
+def save_travel(user_id: int, uid: str, origin: str, km: float | None, minutes: float | None, place: str) -> None:
+    """`user_id`'s commute to the offer (it depends on their home)."""
+    fields = ["travel_km", "travel_min", "travel_place", "travel_origin", "travel_checked"]
     with _lock, connect() as con:
-        con.execute("UPDATE offers SET travel_km=?, travel_min=?, travel_place=?, travel_origin=?, travel_checked=? "
-                    "WHERE uid=?", (km, minutes, place, origin, now(), uid))
+        con.execute(_upsert_state_sql(fields), (user_id, km, minutes, place, origin, now(), uid))
+
+
+def dead_urls() -> list[str]:
+    """URLs of the offers found expired (for the Redis cache of expired offers)."""
+    with connect() as con:
+        return [r["url"] for r in con.execute("SELECT url FROM offers WHERE alive='dead' AND url != ''")]
 
 
 def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None,
-               content_flags: list[str] | None = None, company_url: str = "", english: str | None = None) -> None:
-    """Liveness check result. content_flags / english = None -> content not read (the previous value stays)."""
+               content_flags: list[str] | None = None, company_url: str = "", english: str | None = None,
+               employment: list[str] | None = None) -> None:
+    """Liveness check result. content_flags / english = None -> content not read (the previous value stays).
+    `employment` read from the page fills the employment type only when the listing did not state it."""
     with _lock, connect() as con:
         con.execute("UPDATE offers SET alive=?, alive_note=?, alive_checked=?, "
                     "req_years=COALESCE(?, req_years), page_skills=COALESCE(NULLIF(?, ''), page_skills), "
                     "content_flags=COALESCE(?, content_flags), english=COALESCE(?, english), "
-                    "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END WHERE uid=?",
+                    "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END, "
+                    "employment=CASE WHEN COALESCE(employment,'')='' THEN ? ELSE employment END WHERE uid=?",
                     (state, note, now(), req_years, ", ".join(page_skills or []),
                      None if content_flags is None else ", ".join(content_flags), english,
-                     company_url or "", uid))
+                     company_url or "", pack(employment or []), uid))
 
 
 # ----------------------------------------------------------------- reading
 
 
-def query_offers(*, limit: int = 300, offset: int = 0, **filters) -> tuple[list[dict], int]:
-    """A page of offers and the total number of matches; `filters` as in db_filters.build_query."""
+def query_offers(user_id: int, *, limit: int = 300, offset: int = 0, **filters) -> tuple[list[dict], int]:
+    """A page of offers as `user_id` sees them and the total number of matches; `filters` as in build_query."""
     where, args, order = build_query(**filters)
     sql_where = ("WHERE " + " AND ".join(where)) if where else ""
+    source = offers_of(user_id)
     with connect() as con:
-        total = con.execute(f"SELECT COUNT(*) FROM offers {sql_where}", args).fetchone()[0]
-        rows = con.execute(f"SELECT * FROM offers {sql_where} ORDER BY {order} LIMIT ? OFFSET ?",
+        total = con.execute(f"SELECT COUNT(*) FROM {source} {sql_where}", args).fetchone()[0]
+        rows = con.execute(f"SELECT * FROM {source} {sql_where} ORDER BY {order} LIMIT ? OFFSET ?",
                            (*args, limit, offset)).fetchall()
         offers = [dict(r) for r in rows]
-        _attach_related(con, offers)
+        _attach_related(con, user_id, offers)
     return offers, total
 
 
-def _attach_related(con, offers: list[dict]) -> None:
+def _attach_related(con, user_id: int, offers: list[dict]) -> None:
     # where else the same offer is listed (other boards) + how many variants were collapsed
     keys = list({o["dup_key"] for o in offers if o["dup_key"]})
     dups: dict[str, list] = {}
     for i in range(0, len(keys), 500):
         chunk = keys[i:i + 500]
         for r in con.execute(f"SELECT dup_key, source, url, location, status, applied_cv, alive, first_seen, last_seen "
-                             f"FROM offers WHERE dup_of IS NULL AND dup_key IN ({','.join('?' * len(chunk))})", chunk):
+                             f"FROM {offers_of(user_id)} WHERE dup_of IS NULL "
+                             f"AND dup_key IN ({','.join('?' * len(chunk))})", chunk):
             dups.setdefault(r["dup_key"], []).append(dict(r))
     uids = [o["uid"] for o in offers]
     variants: dict[str, int] = {}
@@ -393,26 +507,32 @@ def _attach_related(con, offers: list[dict]) -> None:
         o["variants"] = variants.get(o["uid"], 0)
 
 
-def followup_count(days: int) -> int:
-    """How many "Aplikowałem" offers have waited longer than `days` days without a reply / reminder."""
+def followup_count(user_id: int, days: int) -> int:
+    """How many of `user_id`'s applied offers have waited longer than `days` days without a reply / reminder."""
     with connect() as con:
-        return con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND status='applied' "
+        return con.execute(f"SELECT COUNT(*) FROM {offers_of(user_id)} WHERE dup_of IS NULL AND status='applied' "
                            "AND COALESCE(followup_at, status_changed, first_seen) < ?", (_ago(days),)).fetchone()[0]
 
 
-def stats() -> dict:
+def stats(user_id: int) -> dict:
+    """Counters of the panel as `user_id` sees the offers."""
+    src = offers_of(user_id)
     with connect() as con:
-        by_status = {r[0]: r[1] for r in con.execute("SELECT status, COUNT(*) FROM offers WHERE dup_of IS NULL GROUP BY status")}
+        by_status = {r[0]: r[1] for r in con.execute(
+            f"SELECT status, COUNT(*) FROM {src} WHERE dup_of IS NULL GROUP BY status")}
         by_source = {r[0]: r[1] for r in con.execute(
-            "SELECT source, COUNT(*) FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') GROUP BY source")}
-        starred = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND starred=1").fetchone()[0]
+            f"SELECT source, COUNT(*) FROM {src} WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
+            "GROUP BY source")}
+        starred = con.execute(f"SELECT COUNT(*) FROM {src} WHERE dup_of IS NULL AND starred=1").fetchone()[0]
         total = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL").fetchone()[0]
-        dead = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND alive='dead' "
+        dead = con.execute(f"SELECT COUNT(*) FROM {src} WHERE dup_of IS NULL AND alive='dead' "
                            "AND status NOT IN ('rejected','hidden')").fetchone()[0]
         variants = con.execute("SELECT COUNT(*) FROM offers WHERE dup_of IS NOT NULL").fetchone()[0]
-        remote = con.execute(f"SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND {REMOTE_TAB} AND NOT {APPLIED_SQL}").fetchone()[0]
+        remote = con.execute(
+            f"SELECT COUNT(*) FROM {src} WHERE dup_of IS NULL AND {REMOTE_TAB} AND NOT {APPLIED_SQL}").fetchone()[0]
         by_voi: dict[str, int] = {}
-        for (v,) in con.execute("SELECT voivodeship FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden')"):
+        for (v,) in con.execute(
+                f"SELECT voivodeship FROM {src} WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden')"):
             for x in unpack(v):
                 by_voi[x] = by_voi.get(x, 0) + 1
     return {"by_status": by_status, "by_source": by_source, "starred": starred, "total": total,
