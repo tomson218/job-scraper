@@ -16,6 +16,7 @@ Backend (`backend/`):
 - scraper/alive.py
 - scraper/travel.py
 - scraper/geo.py
+- scraper/cache.py (optional Redis: search results per board and phrase, expired offer URLs)
 - scraper/sources/
 
 Frontend: `frontend/src/features/jobs/`
@@ -32,6 +33,8 @@ Frontend: `frontend/src/features/jobs/`
 - Never log into the user's accounts; keep pauses between requests.
 - Polish page phrases (expired offer, cookie buttons) are matching data – do not translate them.
 - Tests never go online.
+- `Source.fetch` reads phrases through `ctx.cache` – an adapter's `search()` must not keep state between calls,
+  or cached runs behave differently. The cache is off without `REDIS_URL`; tests use fakeredis.
 
 ## Rules
 

@@ -55,11 +55,16 @@ paths:
       security: []
       responses:
         "200":
-          description: The API is up
+          description: The API is up; `cache` says whether the Redis cache (REDIS_URL) is on
           content:
             application/json:
-              schema: { type: object, properties: { ok: { type: boolean } }, required: [ok] }
-              example: { ok: true }
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  cache: { type: string, enum: [redis, "off"] }
+                required: [ok, cache]
+              example: { ok: true, cache: redis }
 
   /auth/register:
     post:

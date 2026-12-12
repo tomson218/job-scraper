@@ -1,6 +1,7 @@
 # Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
 #   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 only inside the Docker network)
+#   redis: cache of search results per job board and phrase, and of expired offers (backend/scraper/cache.py)
 #   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
 
 name: job-offers
@@ -14,6 +15,13 @@ services:
       TZ: Europe/Warsaw
       # the database lives in a folder mounted from the host – WAL mode (shared memory) is unreliable there
       JOBS_SQLITE_JOURNAL: delete
+      REDIS_URL: redis://redis:6379/0
+      # how long a phrase's results are reused (minutes) and an expired offer is remembered (days)
+      JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
+      JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
+    depends_on:
+      redis:
+        condition: service_healthy
     volumes:
       # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
       # removal of the container. Do not run start.bat and Docker on the same folder at the same time.
@@ -51,6 +59,9 @@ services:
       TZ: Europe/Warsaw
       INTERVAL_HOURS: ${SCRAPE_INTERVAL_HOURS:-8}
       JOBS_SQLITE_JOURNAL: delete
+      REDIS_URL: redis://redis:6379/0
+      JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
+      JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
     volumes:
       - ./data:/data
     shm_size: "1gb"
@@ -68,3 +79,19 @@ services:
         done
     healthcheck:
       disable: true
+
+  # Cache only (every key expires): losing it costs one slower fetch, never data. Kept in a volume across restarts.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:

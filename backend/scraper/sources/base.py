@@ -3,19 +3,21 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+from .. import cache
 from ..config import keyword_variants, keyword_label
 from ..models import Offer
 from ..net import Http
 
 
 class Context:
-    """What every adapter gets: HTTP, browser (lazy), configuration, log."""
+    """What every adapter gets: HTTP, browser (lazy), configuration, log, the optional Redis cache."""
 
     def __init__(self, cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool]):
         self.cfg = cfg
         self.log = log
         self.should_stop = should_stop
         self.http = Http(tuple(cfg.get("delay_seconds", (1.5, 3.5))))
+        self.cache = cache.get()
         self._browser = None
 
     @property
@@ -74,9 +76,10 @@ class Source:
             if self.ctx.should_stop():
                 break
             try:
-                got = self.search(self.search_term(entry))
+                term = self.search_term(entry)
+                got, is_cached = self.ctx.cache.search(self.key, term, self.max_pages, lambda: self.search(term))
                 self.tag(got, entry)
-                self.log(f"\"{self.search_term(entry)}\": {len(got)} offers")
+                self.log(f"\"{term}\": {len(got)} offers" + (" (from the cache)" if is_cached else ""))
                 out.extend(got)
                 errors_in_row = 0
             except Exception as e:  # one bad result does not spoil the whole board

@@ -71,6 +71,9 @@ class Runner:
                           alive={}, phase="scrape")
         self.log(f"Start: {len(enabled)} job boards, {len(cfg.get('keywords', []))} phrases")
         ctx = Context(cfg, self.log, self._stop.is_set)
+        warmed = ctx.cache.warm_expired(db.dead_urls)
+        if warmed:
+            self.log(f"Cache: {warmed} expired offers copied from the database to Redis")
         stats: dict = {}
         try:
             for cls in enabled:
@@ -215,12 +218,15 @@ class Runner:
                 self.log(traceback.format_exc(limit=3))
             return {"found": 0, "new": 0, "error": msg, "secs": round(time.time() - t0)}
 
+        expired = ctx.cache.expired_urls([o.url for o in offers])
+        if expired:
+            self.log(f"[{cls.name}] skipped {len(expired)} offers known to be expired")
         kws = cfg.get("keywords", [])
         strict = cfg["sources"].get(cls.key, {}).get("strict_title_match", False)
         exclude = cfg.get("exclude_keywords", [])
         kept, unique = [], {}
         for o in offers:
-            if not o.title or not o.url or is_excluded(o.title, exclude):
+            if not o.title or not o.url or o.url in expired or is_excluded(o.title, exclude):
                 continue
             extra = match_keywords(f"{o.title} {' '.join(o.tags)}", kws)
             if strict and not extra:

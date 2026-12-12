@@ -349,6 +349,7 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 | `frontend` | nginx: the built React panel + proxying `/api` to the backend (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
 | `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); port 5055 only inside the Docker network |
 | `scheduler` | optional: fetches offers every `SCRAPE_INTERVAL_HOURS` hours (default 8): `docker compose --profile scheduler up -d` |
+| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume |
 
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
@@ -364,6 +365,21 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 - The panel is only exposed on `127.0.0.1`. It has a login, but no HTTPS or rate limiting, so still do not expose it to your
   network. Set `JOBS_SECRET_KEY` for the backend to keep sessions valid when `data/secret_key` is not kept.
 - Logs: `docker compose logs -f backend`; stop: `docker compose down` (your `data/` folder is untouched).
+
+### Redis cache
+
+The backend uses Redis when `REDIS_URL` is set. Docker Compose sets it; `start.bat` does not, so on Windows without
+Redis everything works as before, only without the cache. `GET /api/health` says which: `"cache": "redis"` or `"off"`.
+
+- **Search results per job board and phrase** are kept for `CACHE_SEARCH_MINUTES` (default 120). A fetch repeated
+  within that time takes those phrases from the cache – the log says `(from the cache)` – instead of asking the job
+  board again, which is faster and keeps the scraper from being blocked.
+- **Expired offers.** Every offer the online check finds expired is remembered for `CACHE_EXPIRED_DAYS` (default 30),
+  and an empty Redis is filled once from the database. Offers that a job board still lists after they expired are
+  skipped when fetching (the log says how many). An offer found online again is forgotten.
+- It is only a cache: every key expires, and losing it costs one slower fetch, never data. Your offers stay in SQLite.
+- Without Docker: run any Redis and start the panel with e.g. `REDIS_URL=redis://127.0.0.1:6379/0`
+  (`JOBS_CACHE_SEARCH_MINUTES` and `JOBS_CACHE_EXPIRED_DAYS` set the times).
 
 ## API
 
@@ -495,7 +511,8 @@ and resource leaks (unclosed files / database connections) fail the test run.
 
 - **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.13, frontend Prettier check +
   ESLint + tests + type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
-  the API and /api/docs must respond, and the database must be created in the mounted `data/` folder).
+  the API (logged in) and /api/docs must respond, the backend must reach Redis, and the database must be created in the
+  mounted `data/` folder).
 - **`release.yml`** – on a version tag (`git tag v1.0.0 && git push origin v1.0.0`): runs the full CI and then publishes
   the images to GitHub Container Registry as `ghcr.io/<owner>/<repo>-backend` and `-frontend`.
 

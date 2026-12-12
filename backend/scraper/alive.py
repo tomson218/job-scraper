@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from . import db, employment, english, skills
+from . import cache, db, employment, english, skills
 from .textutil import canonical_url
 from .net import BASE_HEADERS, looks_like_challenge
 
@@ -364,6 +364,10 @@ def save_result(offer: dict, res: dict) -> None:
                   flags, res.get("company_url", ""), res.get("english"), res.get("employment"))
     if is_ok(res) and is_text_kept(offer) and not has_saved_text(offer):
         db.save_page_text(offer["uid"], res.get("text", ""))
+    if is_dead(res):
+        cache.get().mark_expired([offer["url"]])
+    if is_ok(res):
+        cache.get().forget_expired(offer["url"])
 
 
 class _Counter:
