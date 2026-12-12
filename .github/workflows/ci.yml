@@ -109,7 +109,11 @@ jobs:
           docker compose -f docker-compose.yml -f compose.ci.yml up -d --no-build --wait --wait-timeout 120
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok"'
-          curl -fsS "http://127.0.0.1:8080/api/offers?status=all&limit=1" | grep -q '"total"'
+          # the API needs a login: a guest gets 401, a fresh CI account (cookie jar) gets the list
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/api/offers?limit=1')" = 401
+          curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-smoke-password"}' http://127.0.0.1:8080/api/auth/register >/dev/null
+          curl -fsS -b cookies.txt "http://127.0.0.1:8080/api/offers?status=all&limit=1" | grep -q '"total"'
           curl -fsS http://127.0.0.1:8080/offers/active | grep -q 'id="root"'   # a React Router view (SPA in nginx)
           curl -fsS http://127.0.0.1:8080/api/docs | grep -q SwaggerUIBundle
           test -f data/offers.db                                                # the database landed in the mounted ./data
