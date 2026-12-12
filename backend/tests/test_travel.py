@@ -1,9 +1,11 @@
 """Driving distance and time from home: parsing offer locations, geocoding + routing (fake HTTP), filters, rules."""
 from __future__ import annotations
 
+from conftest import USER
+
 import pytest
 
-from scraper import config, db, models, rules, travel
+from scraper import config, db, models, rules, travel, settings_store
 from scraper.travel import Place
 
 HOME = (50.64, 20.30)
@@ -48,7 +50,7 @@ def no_sleep(_seconds):
 
 
 def run_travel(session, uids=None):
-    return travel.run(config.load(), lambda _msg: None, lambda: False, uids, session=session, sleep=no_sleep)
+    return travel.run(settings_store.load(USER), USER, lambda _msg: None, lambda: False, uids, session=session, sleep=no_sleep)
 
 
 def offer(url, location, **kw):
@@ -77,7 +79,7 @@ def test_nearest_city_of_a_multi_city_offer_is_used(seed):
 
     run_travel(FakeSession())
 
-    result = {k: db.get_offer(uid)[k] for k in ("travel_km", "travel_min", "travel_place")}
+    result = {k: db.get_offer(USER, uid)[k] for k in ("travel_km", "travel_min", "travel_place")}
     expected = {"travel_km": 80.2, "travel_min": 62, "travel_place": "Grzegórzki, Kraków"}
     assert result == expected
 
@@ -87,7 +89,7 @@ def test_remote_only_offer_is_marked_as_checked_without_a_route(seed):
 
     run_travel(FakeSession())
 
-    result = (db.get_offer(uid)["travel_km"], bool(db.get_offer(uid)["travel_checked"]))
+    result = (db.get_offer(USER, uid)["travel_km"], bool(db.get_offer(USER, uid)["travel_checked"]))
     expected = (None, True)
     assert result == expected
 
@@ -111,7 +113,7 @@ def test_unknown_district_falls_back_to_the_city(seed):
 
     run_travel(FakeSession())
 
-    result = db.get_offer(uid)["travel_km"]
+    result = db.get_offer(USER, uid)["travel_km"]
     expected = 38.6
     assert result == expected
 
@@ -119,20 +121,20 @@ def test_unknown_district_falls_back_to_the_city(seed):
 def test_changing_home_recomputes_distances(seed):
     uid, = seed(offer(1, "Kielce"))
     run_travel(FakeSession())
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["home"] = {"name": "Inny dom", "lat": 50.87, "lon": 20.63}
-    config.save(cfg)
+    settings_store.save(USER, cfg)
 
-    result = [o["uid"] for o in db.offers_for_travel("50.8700,20.6300", 100)]
+    result = [o["uid"] for o in db.offers_for_travel(USER, "50.8700,20.6300", 100)]
     expected = [uid]
     assert result == expected
 
 
 def test_unknown_home_stops_the_job(seed):
     seed(offer(1, "Kielce"))
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["home"] = {"name": "Nie ma takiego miejsca"}
-    config.save(cfg)
+    settings_store.save(USER, cfg)
 
     result = run_travel(FakeSession())["errors"]
     expected = 1
@@ -150,26 +152,26 @@ def distances(seed):
 def test_max_km_filter_keeps_only_close_offers(distances):
     near, _far, _unknown = distances
 
-    result = [o["uid"] for o in db.query_offers(max_km=50)[0]]
+    result = [o["uid"] for o in db.query_offers(USER, max_km=50)[0]]
     expected = [near]
     assert result == expected
 
 
 def test_distance_sort_puts_offers_without_a_route_last(distances):
-    result = [o["uid"] for o in db.query_offers(sort="distance")[0]]
+    result = [o["uid"] for o in db.query_offers(USER, sort="distance")[0]]
     expected = list(distances)
     assert result == expected
 
 
 def test_rule_with_max_km_matches_only_offers_within_range(distances):
     near, far, _unknown = distances
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["rules"] = [{"id": "near", "name": "Blisko", "when": {"max_km": 50}, "action": {"status": "interesting"}}]
     cfg["blacklist"] = {}
 
-    rules.apply(cfg)
+    rules.apply(cfg, USER)
 
-    result = (db.get_offer(near)["status"], db.get_offer(far)["status"])
+    result = (db.get_offer(USER, near)["status"], db.get_offer(USER, far)["status"])
     expected = ("interesting", "new")
     assert result == expected
 

@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 11
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -94,10 +94,13 @@ CREATE TABLE IF NOT EXISTS offer_state (
     followup_at TEXT,
     interview_at TEXT,
     travel_km REAL, travel_min REAL, travel_place TEXT, travel_origin TEXT, travel_checked TEXT,
+    starred_at TEXT,                         -- when the offer got its star (NULL = not starred / starred before v11)
     PRIMARY KEY (user_id, uid)
 );
 
--- each user's personal settings (version 9): CV profiles, rules, blacklists, requirements, notifications, home...
+-- each user's personal settings (version 9; the copy of the old config.json for user 1 came with version 10):
+-- CV profiles, rules, blacklists, requirements, notifications, home... (the panel reads them per account;
+-- background jobs and the command-line scripts still use data/config.json, which mirrors user 1's row)
 CREATE TABLE IF NOT EXISTS user_settings (
     user_id INTEGER PRIMARY KEY,
     settings TEXT NOT NULL,                  -- JSON
@@ -135,4 +138,6 @@ NEW_COLUMNS = {
                                           # NULL = the offer page has not been read yet
     # version 7
     "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
+    # version 11
+    "employment": "TEXT DEFAULT ''",      # working time ',full,part,' (scraper/employment.py), '' = not stated
 }

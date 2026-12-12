@@ -1,11 +1,13 @@
 """Email notifications after a fetch: settings, choosing offers, the message, sending (fake SMTP), API."""
 from __future__ import annotations
 
+from conftest import USER
+
 import smtplib
 
 import pytest
 
-from scraper import config, db, models, notify
+from scraper import config, db, models, notify, settings_store
 from scraper.runner import Runner
 
 SMTP = {"enabled": True, "smtp_host": "smtp.example.com", "smtp_port": 587, "security": "starttls",
@@ -54,9 +56,9 @@ def settings(**kw) -> dict:
 
 
 def save_notify(**kw) -> None:
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["notify"] = {**SMTP, **kw}
-    config.save(cfg)
+    settings_store.save(USER, cfg)
 
 
 def offer(n: int, **kw) -> models.Offer:
@@ -166,10 +168,10 @@ def test_missing_server_is_reported_before_connecting():
 def test_run_sends_one_email_with_new_marked_offers_only(seed):
     since = db.now()
     starred, plain = seed(offer(1), offer(2))
-    db.update_offer(starred, starred=1)
+    db.update_offer(USER, starred, starred=1)
     save_notify()
 
-    res = notify.run(config.load(), since, lambda _m: None, smtp=FakeSmtp)
+    res = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
 
     body = FakeSmtp.instances[0].sent[0].get_content()
     result = (res, "Analityk 1" in body, "Analityk 2" in body)
@@ -180,10 +182,10 @@ def test_run_sends_one_email_with_new_marked_offers_only(seed):
 def test_run_does_nothing_when_disabled(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(uid, starred=1)
+    db.update_offer(USER, uid, starred=1)
     save_notify(enabled=False)
 
-    result = notify.run(config.load(), since, lambda _m: None, smtp=FakeSmtp)
+    result = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
     expected = {"sent": 0, "offers": 0}
     assert result == expected
 
@@ -191,11 +193,11 @@ def test_run_does_nothing_when_disabled(seed):
 def test_run_reports_send_errors_without_raising(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(uid, starred=1)
+    db.update_offer(USER, uid, starred=1)
     save_notify()
     log: list[str] = []
 
-    res = notify.run(config.load(), since, log.append, smtp=RefusingSmtp)
+    res = notify.run(settings_store.load(USER), USER, since, log.append, smtp=RefusingSmtp)
 
     result = (res["sent"], log[-1].startswith("Notifications: the server rejected"))
     expected = (0, True)
@@ -204,7 +206,7 @@ def test_run_reports_send_errors_without_raising(seed):
 
 def test_runner_notifies_after_the_fetch(monkeypatch):
     calls: list[str] = []
-    monkeypatch.setattr(notify, "run", lambda cfg, since, log: calls.append(since) or {"sent": 0})
+    monkeypatch.setattr(notify, "run", lambda cfg, user_id, since, log: calls.append(user_id) or {"sent": 0})
     monkeypatch.setattr("scraper.runner.ALL", [])
 
     Runner().run(check_alive=False)
@@ -221,7 +223,7 @@ def test_config_api_hides_the_password_and_keeps_it_on_save(client):
     shown = client.put("/api/config", json={"notify": {**SMTP, "password": "", "to": "other@example.com"}})
 
     result = {"shown": {k: shown.get_json()["notify"][k] for k in ("password", "password_set", "to")},
-              "stored": config.load()["notify"]["password"]}
+              "stored": settings_store.load(USER)["notify"]["password"]}
     expected = {"shown": {"password": "", "password_set": True, "to": "other@example.com"}, "stored": "secret"}
     assert result == expected
 

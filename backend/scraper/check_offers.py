@@ -55,7 +55,8 @@ def check(group: str, run_check: Callable[[list[str]], dict] = RUNNER.run_alive)
     """Checks every offer of the group again (even ones checked recently) and returns the report."""
     config.load()  # migrates an old config.json the same way as every other start
     db.init()
-    uids = [o["uid"] for o in db_watch.followed(group)]
+    # the .bat scripts are the owner's tools: they check what user 1 (the first account) follows
+    uids = [o["uid"] for o in db_watch.followed(group, db.LEGACY_OWNER_ID)]
     if not is_present(uids):
         return f"\nYou have no {TITLE[group]} offers."
     print(f"Checking {len(uids)} {TITLE[group]} offers – this takes a moment…", flush=True)

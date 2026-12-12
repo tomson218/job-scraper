@@ -15,11 +15,11 @@ def is_known_group(group: str) -> bool:
     return group in GROUPS
 
 
-def followed(group: str) -> list[dict]:
-    """Main offers of the group (collapsed copies are left out), the newest first."""
+def followed(group: str, user_id: int) -> list[dict]:
+    """`user_id`'s main offers of the group (collapsed copies are left out), the newest first."""
     with db.connect() as con:
         rows = con.execute(
-            f"SELECT {_COLUMNS} FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
+            f"SELECT {_COLUMNS} FROM {db.offers_of(user_id)} WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
             f"AND {GROUPS[group]} ORDER BY first_seen DESC").fetchall()
         return [dict(r) for r in rows]
 

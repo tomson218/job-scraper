@@ -18,8 +18,9 @@ from . import models
 from . import geo
 from . import reposts
 from .db_filters import APPLIED_SQL, REMOTE_TAB, build_query
-from .db_migrations import (LEGACY_OWNER_ID, STATE_COLUMNS, _migrate_v2, _migrate_v3, _migrate_v4, _migrate_v5,
-                            _migrate_v6, _migrate_v7, _migrate_v8, _migrate_v9, merge_locations)
+from .db_migrations import (LEGACY_OWNER_ID, STATE_COLUMNS, _migrate_v10, _migrate_v11,
+                            _migrate_v2, _migrate_v3, _migrate_v4,
+                            _migrate_v5, _migrate_v6, _migrate_v7, _migrate_v8, _migrate_v9, merge_locations)
 from .db_schema import NEW_COLUMNS, SCHEMA, SCHEMA_VERSION
 from .detect import CONTRACT_ORDER
 from .db_time import ago as _ago, now
@@ -43,7 +44,7 @@ MAX_PAGE_TEXT = 60_000
 UPDATABLE = ("title", "company", "location", "remote", "salary_min", "salary_max", "salary_currency",
              "salary_period", "salary_text", "salary_month_min", "salary_month_max", "level",
              "published_at", "tags", "url", "dup_key", "contract", "voivodeship", "work_mode", "abroad",
-             "company_url")
+             "company_url", "employment")
 
 #: how many days after its last sighting a "parent" offer still picks up new variants
 VARIANT_WINDOW_DAYS = 14
@@ -142,6 +143,7 @@ def _backup_before_v9(con: sqlite3.Connection) -> None:
         return
     copy = sqlite3.connect(target)
     try:
+        con.commit()  # backup() waits for the write lock – an open transaction would hang it forever
         con.backup(copy)
     finally:
         copy.close()
@@ -158,6 +160,7 @@ def init() -> None:
                 con.execute(f"ALTER TABLE offers ADD COLUMN {col} {typ}")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupof ON offers(dup_of)")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_srcdup ON offers(source, dup_key)")
+        con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupkey ON offers(dup_key)")
         r = con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         version = json.loads(r["value"]) if r else 1
         if version < 2:
@@ -177,6 +180,10 @@ def init() -> None:
         if version < 9:
             _backup_before_v9(con)
             _migrate_v9(con)
+        if version < 10:
+            _migrate_v10(con)
+        if version < 11:
+            _migrate_v11(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -230,6 +237,21 @@ def _absorb(con, main_uid: str, row: dict, ts: str) -> None:
     con.execute("UPDATE offers SET location=?, voivodeship=?, abroad=?, keywords=?, contract=?, last_seen=? WHERE uid=?",
                 (loc, pack(geo.voivodeships(loc, models.EXTRA_CITIES)), int(geo.is_abroad(loc, models.EXTRA_CITIES)),
                  ", ".join(kws), pack(contracts), ts, main_uid))
+
+
+def last_seen_at(user_id: int) -> str:
+    """When `user_id` last clicked "mark as reviewed" (the "New" tab shows offers found after it).
+    User 1 inherits the marker saved before accounts existed."""
+    own = get_meta(f"last_seen_at:{int(user_id)}")
+    if own is not None:
+        return own
+    return (get_meta("last_seen_at", "") or "") if user_id == LEGACY_OWNER_ID else ""
+
+
+def mark_seen(user_id: int) -> str:
+    ts = now()
+    set_meta(f"last_seen_at:{int(user_id)}", ts)
+    return ts
 
 
 def get_meta(key: str, default=None):
@@ -419,16 +441,19 @@ def save_travel(user_id: int, uid: str, origin: str, km: float | None, minutes: 
 
 
 def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills: list[str] | None = None,
-               content_flags: list[str] | None = None, company_url: str = "", english: str | None = None) -> None:
-    """Liveness check result. content_flags / english = None -> content not read (the previous value stays)."""
+               content_flags: list[str] | None = None, company_url: str = "", english: str | None = None,
+               employment: list[str] | None = None) -> None:
+    """Liveness check result. content_flags / english = None -> content not read (the previous value stays).
+    `employment` read from the page fills the employment type only when the listing did not state it."""
     with _lock, connect() as con:
         con.execute("UPDATE offers SET alive=?, alive_note=?, alive_checked=?, "
                     "req_years=COALESCE(?, req_years), page_skills=COALESCE(NULLIF(?, ''), page_skills), "
                     "content_flags=COALESCE(?, content_flags), english=COALESCE(?, english), "
-                    "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END WHERE uid=?",
+                    "company_url=CASE WHEN COALESCE(company_url,'')='' THEN ? ELSE company_url END, "
+                    "employment=CASE WHEN COALESCE(employment,'')='' THEN ? ELSE employment END WHERE uid=?",
                     (state, note, now(), req_years, ", ".join(page_skills or []),
                      None if content_flags is None else ", ".join(content_flags), english,
-                     company_url or "", uid))
+                     company_url or "", pack(employment or []), uid))
 
 
 # ----------------------------------------------------------------- reading

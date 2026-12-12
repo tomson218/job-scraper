@@ -30,9 +30,37 @@ BLACKLIST_RULES = {
 
 
 # ----------------------------------------------------------------- database
-_CANDIDATES = ("SELECT uid, source, title, company, location, remote, abroad, voivodeship, contract, level, req_years, "
-               "tags, content_flags, salary_month_min, salary_month_max, alive_checked, travel_km FROM offers "
-               "WHERE dup_of IS NULL AND status='new' AND starred=0 AND rule_applied IS NULL")
+# Rules act on one account's own state (offer_state via db.offers_of); the caller always names the account.
+_CANDIDATE_COLUMNS = ("uid, source, title, company, location, remote, abroad, voivodeship, contract, level, "
+                      "req_years, tags, content_flags, salary_month_min, salary_month_max, alive_checked, "
+                      "travel_km, rule_applied")
+
+
+def _candidates_sql(user_id: int) -> str:
+    return (f"SELECT {_CANDIDATE_COLUMNS} FROM {db.offers_of(user_id)} "
+            "WHERE dup_of IS NULL AND status='new' AND starred=0 AND rule_applied IS NULL")
+
+
+def _apply_sql() -> str:
+    """Inserts/updates the account's state for one offer – only while it is still untouched (status new,
+    not starred, no rule yet), so a click in the panel in the meantime is never overwritten."""
+    return ("INSERT INTO offer_state(user_id, uid, status, starred, rule_applied, status_changed) "
+            "SELECT ?, uid, ?, ?, ?, CASE WHEN ? != 'new' THEN ? ELSE NULL END FROM main.offers "
+            "WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM offer_state s WHERE s.user_id = ? AND s.uid = offers.uid "
+            "AND (s.status != 'new' OR s.starred != 0 OR s.rule_applied IS NOT NULL)) "
+            "ON CONFLICT(user_id, uid) DO UPDATE SET status = excluded.status, starred = excluded.starred, "
+            "rule_applied = excluded.rule_applied, "
+            "status_changed = COALESCE(excluded.status_changed, offer_state.status_changed)")
+
+
+def _undo_sql() -> str:
+    """Restores the logged state – only while the offer still carries exactly what the rule set."""
+    return ("INSERT INTO offer_state(user_id, uid, status, starred, rule_applied) "
+            "SELECT ?, uid, ?, ?, ? FROM main.offers WHERE uid = ? "
+            "AND EXISTS (SELECT 1 FROM offer_state s WHERE s.user_id = ? AND s.uid = offers.uid "
+            "AND s.status = ? AND s.starred = ? AND s.rule_applied IS ?) "
+            "ON CONFLICT(user_id, uid) DO UPDATE SET status = excluded.status, starred = excluded.starred, "
+            "rule_applied = excluded.rule_applied")
 
 
 def _context(cfg: dict) -> dict:
@@ -40,13 +68,13 @@ def _context(cfg: dict) -> dict:
             "groups": {g["name"].lower(): g["patterns"] for g in normalize_groups(cfg.get("title_groups"))}}
 
 
-def plan(cfg: dict) -> tuple[list[tuple[dict, str, dict]], list[dict]]:
+def plan(cfg: dict, user_id: int) -> tuple[list[tuple[dict, str, dict]], list[dict]]:
     """What the rules from `cfg` would do (without saving): [(offer, rule id, action)], candidates."""
     rules = normalize_rules(cfg.get("rules"))
     bl = normalize_blacklist(cfg.get("blacklist"))
     ctx = _context(cfg)
     with db.connect() as con:
-        cands = [dict(r) for r in con.execute(_CANDIDATES)]
+        cands = [dict(r) for r in con.execute(_candidates_sql(user_id))]
     out = []
     for o in cands:
         d = decide(o, rules, bl, ctx)
@@ -59,8 +87,8 @@ def rule_names(cfg: dict) -> dict[str, str]:
     return {**BLACKLIST_RULES, **{r["id"]: r["name"] for r in normalize_rules(cfg.get("rules"))}}
 
 
-def preview(cfg: dict, samples: int = 5) -> dict:
-    changes, cands = plan(cfg)
+def preview(cfg: dict, user_id: int, samples: int = 5) -> dict:
+    changes, cands = plan(cfg, user_id)
     names = rule_names(cfg)
     by_rule: dict[str, list] = {}
     for o, rid, _a in changes:
@@ -77,55 +105,53 @@ def preview(cfg: dict, samples: int = 5) -> dict:
     }
 
 
-def apply(cfg: dict) -> dict:
-    """Applies the rules and records what changed (for undo). Returns {batch, total, by_rule}."""
-    changes, _ = plan(cfg)
+def apply(cfg: dict, user_id: int) -> dict:
+    """Applies the rules for one account and records what changed (for undo). Returns {batch, total, by_rule}."""
+    changes, _ = plan(cfg, user_id)
     if not changes:
         return {"batch": None, "total": 0, "by_rule": {}}
     ts = db.now()
+    sql = _apply_sql()
     with db._lock, db.connect() as con:
-        batch = (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log").fetchone()[0] or 0) + 1
+        batch = (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log WHERE user_id=?",
+                             (user_id,)).fetchone()[0] or 0) + 1
         for o, rid, action in changes:
             new_status = action.get("status", "new")
             new_starred = 1 if action.get("starred") else 0
-            # WHERE condition: nothing changed since it was read (e.g. a click in the panel in the meantime)
-            cur = con.execute(
-                "UPDATE offers SET status=?, starred=?, rule_applied=?, "
-                "status_changed=CASE WHEN ?!='new' THEN ? ELSE status_changed END "
-                "WHERE uid=? AND status='new' AND starred=0 AND rule_applied IS NULL",
-                (new_status, new_starred, rid, new_status, ts, o["uid"]))
+            cur = con.execute(sql, (user_id, new_status, new_starred, rid, new_status, ts, o["uid"], user_id))
             if cur.rowcount:
-                con.execute("INSERT INTO rule_log(batch, uid, rule, prev_status, prev_starred, prev_rule, "
-                            "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?)",
-                            (batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
-        n = con.execute("SELECT COUNT(*) FROM rule_log WHERE batch=?", (batch,)).fetchone()[0]
-        by_rule = dict(Counter(r[0] for r in con.execute("SELECT rule FROM rule_log WHERE batch=?", (batch,))))
-        con.execute("DELETE FROM rule_log WHERE batch <= ?", (batch - 20,))   # keep the last 20
+                con.execute("INSERT INTO rule_log(user_id, batch, uid, rule, prev_status, prev_starred, prev_rule, "
+                            "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                            (user_id, batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
+        n = con.execute("SELECT COUNT(*) FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch)).fetchone()[0]
+        by_rule = dict(Counter(r[0] for r in con.execute(
+            "SELECT rule FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch))))
+        con.execute("DELETE FROM rule_log WHERE user_id=? AND batch <= ?", (user_id, batch - 20))  # keep the last 20
     return {"batch": batch if n else None, "total": n, "by_rule": by_rule}
 
 
-def last_batch() -> dict | None:
+def last_batch(user_id: int) -> dict | None:
     with db.connect() as con:
         r = con.execute("SELECT batch, MAX(ts) ts, COUNT(*) n FROM rule_log "
-                        "WHERE batch=(SELECT MAX(batch) FROM rule_log)").fetchone()
+                        "WHERE user_id=? AND batch=(SELECT MAX(batch) FROM rule_log WHERE user_id=?)",
+                        (user_id, user_id)).fetchone()
     return {"batch": r["batch"], "ts": r["ts"], "count": r["n"]} if r and r["batch"] else None
 
 
-def undo_last() -> dict:
-    """Undoes the last rule application – only offers you have not changed manually since then."""
-    lb = last_batch()
+def undo_last(user_id: int) -> dict:
+    """Undoes the account's last rule application (offers changed manually since then stay as they are)."""
+    lb = last_batch(user_id)
     if not lb:
         return {"reverted": 0, "skipped": 0}
     reverted = 0
+    sql = _undo_sql()
     with db._lock, db.connect() as con:
-        rows = con.execute("SELECT * FROM rule_log WHERE batch=?", (lb["batch"],)).fetchall()
+        rows = con.execute("SELECT * FROM rule_log WHERE user_id=? AND batch=?", (user_id, lb["batch"])).fetchall()
         for r in rows:
-            cur = con.execute("UPDATE offers SET status=?, starred=?, rule_applied=? "
-                              "WHERE uid=? AND status=? AND starred=? AND rule_applied=?",
-                              (r["prev_status"], r["prev_starred"], r["prev_rule"], r["uid"],
-                               r["new_status"], r["new_starred"], r["rule"]))
+            cur = con.execute(sql, (user_id, r["prev_status"], r["prev_starred"] or 0, r["prev_rule"], r["uid"],
+                                    user_id, r["new_status"], r["new_starred"] or 0, r["rule"]))
             reverted += cur.rowcount
-        con.execute("DELETE FROM rule_log WHERE batch=?", (lb["batch"],))
+        con.execute("DELETE FROM rule_log WHERE user_id=? AND batch=?", (user_id, lb["batch"]))
     return {"reverted": reverted, "skipped": len(rows) - reverted}
 
 
@@ -133,26 +159,25 @@ def is_listed(company: str, companies: list[str]) -> bool:
     return company.lower() in (c.lower() for c in companies)
 
 
-def block_company(cfg: dict, company: str) -> tuple[dict, int]:
+def block_company(cfg: dict, company: str, user_id: int) -> tuple[dict, int]:
     """Adds the company to the blacklist and hides its offers you have not touched.
-
-    Returns the new blacklist (to be saved by the caller) and the number of hidden offers; "undo" restores them.
-    """
+    Returns the new blacklist (to be saved by the caller) and the number of hidden offers; "undo" restores them."""
     blacklist = normalize_blacklist(cfg.get("blacklist"))
     if not is_listed(company, blacklist["companies"]):
         blacklist["companies"].append(company)
     only_this = {"titles": [], "companies": [company], "phrases": []}
-    applied = apply({**cfg, "rules": [], "blacklist": only_this})
+    applied = apply({**cfg, "rules": [], "blacklist": only_this}, user_id)
     return blacklist, applied["total"]
 
 
-def group_counts(cfg: dict) -> list[dict]:
-    """Job groups with the number of active offers (tabs above the list)."""
+def group_counts(cfg: dict, user_id: int) -> list[dict]:
+    """Job groups with the number of the account's active offers (tabs above the list)."""
     out = []
     with db.connect() as con:
         for g in normalize_groups(cfg.get("title_groups")):
             where = " OR ".join("pnorm(title) LIKE ?" for _ in g["patterns"])
-            n = con.execute(f"SELECT COUNT(*) FROM offers WHERE dup_of IS NULL AND status NOT IN ('rejected','hidden') "
-                            f"AND ({where})", [f"% {geo.norm(p)}%" for p in g["patterns"]]).fetchone()[0]
+            n = con.execute(f"SELECT COUNT(*) FROM {db.offers_of(user_id)} WHERE dup_of IS NULL "
+                            f"AND status NOT IN ('rejected','hidden') AND ({where})",
+                            [f"% {geo.norm(p)}%" for p in g["patterns"]]).fetchone()[0]
             out.append({**g, "count": n})
     return out

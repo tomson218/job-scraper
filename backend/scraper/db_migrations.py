@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 from typing import Iterable
 
-from . import english, geo, models
+from . import config, employment, english, geo, models
+from .db_time import now
 from .detect import detect_contracts, detect_work_mode
 from .textutil import canonical_url, pack
 
@@ -167,6 +169,50 @@ def _migrate_v9(con: sqlite3.Connection) -> None:
         "CREATE TRIGGER IF NOT EXISTS tr_offer_state_update AFTER UPDATE OF status, applied_cv ON offer_state "
         "WHEN OLD.status IS NOT NEW.status OR (NEW.status='applied' AND OLD.applied_cv IS NOT NEW.applied_cv) "
         f"BEGIN {_INSERT_USER_EVENT_SQL}; END")
+
+
+def _migrate_v10(con: sqlite3.Connection) -> None:
+    """The current settings (data/config.json, merged with the defaults) become user 1's own settings row.
+
+    INSERT OR IGNORE: an existing row is never overwritten. The file itself stays – it mirrors user 1's row for
+    the background jobs and command-line scripts (see scraper/settings_store.py).
+    """
+    con.execute("INSERT OR IGNORE INTO user_settings(user_id, settings, updated_at) VALUES(?,?,?)",
+                (LEGACY_OWNER_ID, json.dumps(config.load(), ensure_ascii=False), now()))
+
+
+#: offer columns the employment type is read from
+_EMPLOYMENT_SOURCES = ("title", "tags", "salary_text", "page_text")
+
+
+def _migrate_v11(con: sqlite3.Connection) -> None:
+    """Employment type: read from the title, tags, salary and the saved offer text; the offer pages of the rest are
+    read by the next "still online" check."""
+    rows = con.execute("SELECT uid, title, tags, salary_text, page_text FROM offers").fetchall()
+    found = [(packed, r["uid"]) for r in rows
+             if (packed := pack(employment.detect(" | ".join(r[c] or "" for c in _EMPLOYMENT_SOURCES))))]
+    con.executemany("UPDATE offers SET employment=? WHERE uid=?", found)
+    _add_starred_at(con)
+
+
+def _add_starred_at(con: sqlite3.Connection) -> None:
+    """offer_state.starred_at, kept by a trigger on every write path (panel, bulk changes, rules).
+
+    Stars given by rules get the time from rule_log; older manual stars have no known time and stay NULL.
+    """
+    have = {r["name"] for r in con.execute("PRAGMA table_info(offer_state)")}
+    if "starred_at" not in have:
+        con.execute("ALTER TABLE offer_state ADD COLUMN starred_at TEXT")
+    con.execute(
+        "UPDATE offer_state SET starred_at = (SELECT MAX(r.ts) FROM rule_log r WHERE r.user_id = offer_state.user_id "
+        "AND r.uid = offer_state.uid AND r.new_starred = 1) WHERE starred = 1 AND starred_at IS NULL")
+    con.execute(
+        "CREATE TRIGGER IF NOT EXISTS tr_offer_state_star_insert AFTER INSERT ON offer_state WHEN NEW.starred = 1 "
+        f"BEGIN UPDATE offer_state SET starred_at = {_NOW_SQL} WHERE user_id = NEW.user_id AND uid = NEW.uid; END")
+    con.execute(
+        "CREATE TRIGGER IF NOT EXISTS tr_offer_state_star_update AFTER UPDATE OF starred ON offer_state "
+        "WHEN OLD.starred IS NOT NEW.starred BEGIN UPDATE offer_state SET starred_at = "
+        f"CASE WHEN NEW.starred = 1 THEN {_NOW_SQL} END WHERE user_id = NEW.user_id AND uid = NEW.uid; END")
 
 
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:

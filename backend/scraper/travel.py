@@ -216,9 +216,10 @@ def _nearest(points: list[tuple[Place, Point]], found: dict[str, tuple[float, fl
     return min(options, key=lambda x: x[0][0]) if options else None
 
 
-def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], uids: list[str] | None = None,
-        session: requests.Session | None = None, sleep: Callable[[float], None] = time.sleep) -> dict:
-    """Computes the route for offers without a result (or computed from another home). Returns statistics."""
+def run(cfg: dict, user_id: int, log: Callable[[str], None], should_stop: Callable[[], bool],
+        uids: list[str] | None = None, session: requests.Session | None = None,
+        sleep: Callable[[float], None] = time.sleep) -> dict:
+    """Computes `user_id`'s route (from the home in their `cfg`) for offers without a result. Returns statistics."""
     tc = cfg.get("travel") or {}
     session = session or new_session()
     geocoder = Geocoder(session, sleep)
@@ -231,7 +232,7 @@ def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], 
     if home is None:
         log(f"Commute: starting place \"{(cfg.get('home') or {}).get('name')}\" not found – fix it in Settings")
         return {**stats, "errors": 1}
-    offers = db.offers_for_travel(home.key, int(tc.get("max_per_run", 500)), uids)
+    offers = db.offers_for_travel(user_id, home.key, int(tc.get("max_per_run", 500)), uids)
     if not offers:
         log("Commute: everything computed")
         return stats
@@ -252,7 +253,7 @@ def run(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool], 
     for uid, pts in located.items():
         best = _nearest(pts, found)
         km, minutes, label = (best[0][0], best[0][1], best[1].query) if best else (None, None, "")
-        db.save_travel(uid, home.key, km, minutes, label)
+        db.save_travel(user_id, uid, home.key, km, minutes, label)
         stats["checked"] += 1
         stats["with_route"] += int(best is not None)
     log(f"Commute: computed {stats['checked']} offers ({stats['with_route']} with a route)")

@@ -3,7 +3,7 @@
 ## Helping the user with job applications
 
 When the user asks for help judging offers, writing a cover letter or preparing for an interview, read
-`data/requirements.md` first (written by the panel's **Requirements** view) – it holds their minimum salary, accepted
+`data/requirements.md` (the requirements of account 1, the owner) first (written by the panel's **Requirements** view) – it holds their minimum salary, accepted
 contracts, work modes, commute limit and preferences. Treat it as private data: never send it to outside services.
 
 ## Delegating to subagents – choose the model by difficulty

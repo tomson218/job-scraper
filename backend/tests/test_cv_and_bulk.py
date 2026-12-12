@@ -1,6 +1,8 @@
 """CV files (upload, download, matching offers, applying) and selecting all matching offers."""
 from __future__ import annotations
 
+from conftest import USER
+
 import io
 import zipfile
 
@@ -101,7 +103,7 @@ def test_new_upload_replaces_old_file(client, profiles):
 
     upload(client, "data", b"SQL", "nowe.txt")
 
-    result = [p.name for p in (cv_files.cv_dir() / "data").iterdir()]
+    result = [p.name for p in (cv_files.cv_dir(USER) / "data").iterdir()]
     expected = ["nowe.txt"]
     assert result == expected
 
@@ -110,7 +112,7 @@ def test_new_upload_replaces_old_file(client, profiles):
     ("data", "cv.exe", b"MZ", "unsupported file type"),
     ("data", "cv.txt", b"", "the file is empty"),
     ("data", "cv.pdf", b"to nie jest pdf", "could not read the file"),
-    ("zly id!", "cv.txt", b"Python", "identyfikator"),
+    ("zly id!", "cv.txt", b"Python", "invalid profile id"),
 ])
 def test_upload_validation(client, profiles, pid, name, data, msg):
     r = upload(client, pid, data, name)
@@ -118,7 +120,7 @@ def test_upload_validation(client, profiles, pid, name, data, msg):
     result = {
         "status_code": r.status_code,
         "has_message": msg in r.get_json()["error"],
-        "saved_file": cv_files.get("data"),  # nothing was saved
+        "saved_file": cv_files.get(USER, "data"),  # nothing was saved
     }
     expected = {"status_code": 400, "has_message": True, "saved_file": None}
     assert result == expected
@@ -143,7 +145,7 @@ def test_upload_requires_file_field(client, profiles):
 def test_filename_cannot_escape_cv_folder(client, profiles):
     upload(client, "data", b"Python", "../../evil.txt")
 
-    result = [p.name for p in (cv_files.cv_dir() / "data").iterdir()]
+    result = [p.name for p in (cv_files.cv_dir(USER) / "data").iterdir()]
     expected = ["evil.txt"]
     assert result == expected
 
@@ -164,7 +166,7 @@ def test_removing_profile_deletes_its_file(client, profiles):
 
     client.put("/api/config", json={"cv_profiles": [{"id": "data", "name": "Data"}]})
 
-    result = (cv_files.get("web"), (cv_files.cv_dir() / "web").exists())
+    result = (cv_files.get(USER, "web"), (cv_files.cv_dir(USER) / "web").exists())
     expected = (None, False)
     assert result == expected
 

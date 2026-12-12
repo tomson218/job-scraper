@@ -1,6 +1,8 @@
 """Interview date on an offer and its .ics file."""
 from __future__ import annotations
 
+from conftest import USER
+
 from scraper import db, ics
 from scraper.models import Offer
 
@@ -20,7 +22,7 @@ def test_interview_date_is_saved_listed_and_cleared(client, seed):
     saved = client.get("/api/offers?status=interview").get_json()["offers"][0]["interview_at"]
     client.patch(f"/api/offers/{uid}", json={"interview_at": None})
 
-    result = (saved, db.get_offer(uid)["interview_at"])
+    result = (saved, db.get_offer(USER, uid)["interview_at"])
     expected = ("2026-12-10T14:30", None)
     assert result == expected
 
@@ -38,7 +40,7 @@ def test_wrong_date_is_rejected(client, seed):
 
 def test_calendar_file_has_the_time_the_title_and_two_reminders(client, seed):
     uid, = seed(offer())
-    db.update_offer(uid, interview_at="2026-12-10T14:30")
+    db.update_offer(USER, uid, interview_at="2026-12-10T14:30")
 
     response = client.get(f"/api/offers/{uid}/interview.ics")
     lines = unfolded(response.get_data(as_text=True))
@@ -60,7 +62,7 @@ def test_calendar_file_has_the_time_the_title_and_two_reminders(client, seed):
 
 def test_long_lines_are_folded_to_75_bytes(client, seed):
     uid, = seed(offer("Starszy specjalista do spraw żółtej łąki " * 5))
-    db.update_offer(uid, interview_at="2026-12-10T14:30")
+    db.update_offer(USER, uid, interview_at="2026-12-10T14:30")
 
     text = client.get(f"/api/offers/{uid}/interview.ics").get_data(as_text=True)
 

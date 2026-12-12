@@ -22,7 +22,7 @@ import pytest  # noqa: E402
 import requests  # noqa: E402
 from flask.testing import FlaskClient  # noqa: E402
 
-from scraper import config, db, models, travel  # noqa: E402
+from scraper import config, db, models, travel, users  # noqa: E402
 
 
 class OfflineSession:
@@ -44,6 +44,7 @@ def isolated_storage(tmp_path, monkeypatch):
     # commute (OpenStreetMap): tests never go online – test_travel.py provides its own fake
     monkeypatch.setattr(travel, "new_session", OfflineSession)
     db.init()
+    users.register(TEST_EMAIL, TEST_PASSWORD)  # the owner, id 1 (USER)
     yield tmp_path
 
 
@@ -70,6 +71,8 @@ def app(tmp_path):
 
 TEST_EMAIL = "tester@example.com"
 TEST_PASSWORD = "correct horse battery"
+#: the owner account (id 1) – exists in every test, like the first account of a real install
+USER = 1
 
 
 @pytest.fixture
@@ -80,9 +83,9 @@ def anonymous_client(app):
 
 @pytest.fixture
 def client(app):
-    """A browser logged in as TEST_EMAIL – most of the API needs a logged-in user."""
+    """A browser logged in as the owner (TEST_EMAIL, id 1) – most of the API needs a logged-in user."""
     c = app.test_client()
-    c.post("/api/auth/register", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
+    c.post("/api/auth/login", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
     return c
 
 

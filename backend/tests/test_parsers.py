@@ -1,3 +1,4 @@
+from conftest import USER
 """Offline tests of parsers and the database (no internet): python -m pytest -q  or  python tests/test_parsers.py"""
 import json
 import os
@@ -198,9 +199,9 @@ def test_db_roundtrip():
 
     first_upsert = db.upsert([o1, o2])
     second_upsert = db.upsert([o1])
-    all_rows, all_total = db.query_offers(status="all")
-    db.update_offer(o1.uid, status="applied", starred=1)
-    applied_rows, applied_total = db.query_offers(status="applied")
+    all_rows, all_total = db.query_offers(USER, status="all")
+    db.update_offer(USER, o1.uid, status="applied", starred=1)
+    applied_rows, applied_total = db.query_offers(USER, status="applied")
 
     result = {
         "first_upsert": first_upsert,
@@ -213,7 +214,7 @@ def test_db_roundtrip():
     expected = {
         "first_upsert": 2,
         "second_upsert": 0,
-        "total": 2,
+        "total": 1,  # the same offer on two boards is one card (the other board is under "also on")
         "duplicate_detected": True,
         "applied_total": 1,
         "applied_starred": 1,
@@ -279,7 +280,7 @@ def test_variants_collapsed():
     c = models.Offer("justjoin", "Data Engineer", "https://j/3", company="Sii Polska", location="Łódź, Wrocław").finalize()
 
     new_count = db.upsert([a, b, c])
-    rows, total = db.query_offers(status="all")
+    rows, total = db.query_offers(USER, status="all")
     repeated = db.upsert([b])
 
     result = {
@@ -300,7 +301,7 @@ def test_variants_collapsed():
 
 
 def _companies(**kw) -> set[str]:
-    return {r["company"] for r in db.query_offers(status="all", **kw)[0]}
+    return {r["company"] for r in db.query_offers(USER, status="all", **kw)[0]}
 
 
 def test_filters():
@@ -339,12 +340,12 @@ def test_bulk_star_and_hide_dead():
         models.Offer("pracuj", "Analityk", "https://p/3", company="C", location="Zdalnie", remote=True, tags=["B2B", "UoP"]),
     ]
     db.upsert([o.finalize() for o in offers])
-    uids = [r["uid"] for r in db.query_offers(status="all")[0]]
+    uids = [r["uid"] for r in db.query_offers(USER, status="all")[0]]
 
-    starred = db.update_many(uids, starred=1)
+    starred = db.update_many(USER, uids, starred=1)
     db.save_alive(uids[0], "dead", "HTTP 404")
 
-    result = (starred, db.stats()["starred"], db.query_offers(status="all", hide_dead=True)[1])
+    result = (starred, db.stats(USER)["starred"], db.query_offers(USER, status="all", hide_dead=True)[1])
     expected = (3, 3, 2)
     assert result == expected
 
@@ -368,9 +369,9 @@ def test_migration_from_v1():
     db.DB_PATH = path
 
     db.init()
-    rows, total = db.query_offers(status="all")
+    rows, total = db.query_offers(USER, status="all")
     db.init()                               # a second migration breaks nothing
-    total_after_second_init = db.query_offers(status="all")[1]
+    total_after_second_init = db.query_offers(USER, status="all")[1]
 
     by = {r["source"]: r for r in rows}
     result = {

@@ -1,7 +1,9 @@
 """Skill gap report: counting offer skills vs the CV profiles, API filters."""
 from __future__ import annotations
 
-from scraper import config, market, models
+from conftest import USER
+
+from scraper import config, market, models, settings_store
 
 PROFILES = [{"id": "data", "name": "Data", "skills": ["SQL", "Python"], "roles": [], "years": 1, "level": "junior"},
             {"id": "web", "name": "Web", "skills": ["React"], "roles": [], "years": 1, "level": "junior"}]
@@ -12,9 +14,9 @@ def offer(**kw) -> dict:
 
 
 def save_profiles() -> None:
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["cv_profiles"] = PROFILES
-    config.save(cfg)
+    settings_store.save(USER, cfg)
 
 
 def test_skills_are_counted_once_per_offer_and_compared_with_the_cv():
@@ -25,13 +27,16 @@ def test_skills_are_counted_once_per_offer_and_compared_with_the_cv():
         {"skill": "Docker", "count": 2, "share": 67, "in_cv": False},
         {"skill": "React", "count": 1, "share": 33, "in_cv": False},
         {"skill": "SQL", "count": 1, "share": 33, "in_cv": True},
+    ], "missing": [
+        {"skill": "Docker", "count": 2, "share": 67, "in_cv": False},
+        {"skill": "React", "count": 1, "share": 33, "in_cv": False},
     ]}
     assert result == expected
 
 
 def test_no_offers_gives_an_empty_report():
     result = market.skill_gaps([], PROFILES)
-    expected = {"offers": 0, "skills": []}
+    expected = {"offers": 0, "skills": [], "missing": []}
     assert result == expected
 
 
@@ -64,4 +69,26 @@ def test_api_filters_by_phrase(client, seed):
 
     result = [s["skill"] for s in report["skills"]]
     expected = ["React"]
+    assert result == expected
+
+
+def test_missing_skills_count_beyond_the_listed_ones_and_skip_cv_skills():
+    offers = [offer(tags="SQL, Docker"), offer(tags="SQL, Kafka")]
+
+    result = market.skill_gaps(offers, PROFILES[:1], limit=1)["missing"]
+    expected = [{"skill": "Docker", "count": 1, "share": 50, "in_cv": False},
+                {"skill": "Kafka", "count": 1, "share": 50, "in_cv": False}]
+    assert result == expected
+
+
+def test_api_narrows_the_report_to_one_job_group(client, seed):
+    settings_store.save(USER, {**settings_store.load(USER), "title_groups": [{"name": "Data", "patterns": ["Data"]}]})
+    seed(models.Offer("pracuj", "Data Engineer", "https://p/d", company="A", tags=["Spark"]),
+         models.Offer("pracuj", "Frontend Developer", "https://p/f", company="B", tags=["React"]))
+
+    report = client.get("/api/market/skills?group=Data").get_json()
+
+    result = (report["offers"], "Spark" in [s["skill"] for s in report["skills"]],
+              "React" in [s["skill"] for s in report["skills"]])
+    expected = (1, True, False)
     assert result == expected

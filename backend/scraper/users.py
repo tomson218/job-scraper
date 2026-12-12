@@ -91,3 +91,9 @@ def get(user_id: object) -> dict | None:
     with db.connect() as con:
         row = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
     return None if is_none(row) else _public(row)
+
+
+def all_ids() -> list[int]:
+    """Ids of every account, oldest first – the background jobs run once for each."""
+    with db.connect() as con:
+        return [r["id"] for r in con.execute("SELECT id FROM users ORDER BY id")]

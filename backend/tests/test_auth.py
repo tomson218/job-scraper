@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from conftest import TEST_EMAIL, TEST_PASSWORD
+from conftest import TEST_EMAIL, TEST_PASSWORD, USER
 from flask_jwt_extended import create_access_token
 from scraper import db, refresh_tokens, secret_key, users
 from scraper.models import Offer
@@ -121,8 +121,6 @@ def test_logged_in_user_reaches_the_api(client):
 
 
 def test_authenticate_ignores_email_case_and_spaces():
-    users.register(TEST_EMAIL, TEST_PASSWORD)
-
     result = users.authenticate(f"  {TEST_EMAIL.upper()} ", TEST_PASSWORD)["email"]
     expected = TEST_EMAIL
     assert result == expected
@@ -154,7 +152,7 @@ def test_secret_key_from_the_environment_wins(tmp_path, monkeypatch):
 
 def test_migration_v8_adds_users_and_keeps_user_data(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/u", company="Alfa"))
-    db.update_offer(uid, status="applied", note="wysłane CV")
+    db.update_offer(USER, uid, status="applied", note="wysłane CV")
     with db.connect() as con:
         con.execute("DROP TABLE users")
         con.execute("UPDATE meta SET value='7' WHERE key='schema_version'")
@@ -162,7 +160,7 @@ def test_migration_v8_adds_users_and_keeps_user_data(seed):
     db.init()
     users.register(NEW_EMAIL, NEW_PASSWORD)
 
-    row = db.get_offer(uid)
+    row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], users.authenticate(NEW_EMAIL, NEW_PASSWORD)["email"],
               db.get_meta("schema_version"))
     expected = ("applied", "wysłane CV", NEW_EMAIL, db.SCHEMA_VERSION)

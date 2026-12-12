@@ -1,6 +1,8 @@
 """Checking whether starred / interesting offers are still online."""
 from __future__ import annotations
 
+from conftest import USER
+
 from scraper import check_offers, db
 from scraper.models import Offer
 
@@ -26,9 +28,9 @@ def fake_check(states: dict):
 
 def test_each_group_checks_only_its_own_offers_and_skips_rejected_ones(seed):
     star, interesting, plain, starred_rejected = seed(*(offer(n) for n in range(4)))
-    db.update_offer(star, starred=1)
-    db.update_offer(interesting, status="interesting")
-    db.update_offer(starred_rejected, starred=1, status="rejected")
+    db.update_offer(USER, star, starred=1)
+    db.update_offer(USER, interesting, status="interesting")
+    db.update_offer(USER, starred_rejected, starred=1, status="rejected")
     run_starred, run_interesting = fake_check({}), fake_check({})
 
     check_offers.check("starred", run_starred)
@@ -42,7 +44,7 @@ def test_each_group_checks_only_its_own_offers_and_skips_rejected_ones(seed):
 def test_report_lists_gone_offers_first_with_the_reason(seed):
     fine, gone, unclear = seed(*(offer(n) for n in range(3)))
     for uid in (fine, gone, unclear):
-        db.update_offer(uid, starred=1)
+        db.update_offer(USER, uid, starred=1)
 
     text = check_offers.check("starred", fake_check({gone: "dead", unclear: "unknown"}))
 
@@ -69,7 +71,7 @@ def test_nothing_to_check_says_so_and_does_not_start_the_check(seed):
 
 def test_an_old_result_is_not_trusted_when_the_check_crashed(seed):
     crashed, = seed(offer(1))
-    db.update_offer(crashed, starred=1)
+    db.update_offer(USER, crashed, starred=1)
     db.save_alive(crashed, "ok")
     with db.connect() as con:
         con.execute("UPDATE offers SET alive_checked='2020-01-01T00:00:00+00:00' WHERE uid=?", (crashed,))
