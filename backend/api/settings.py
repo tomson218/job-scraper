@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import current_user_id, to_int, user_cfg
-from scraper import config, cv_files, db, fit, geo, notify, pace, requirements, rules, settings_store, views
+from scraper import config, cv_details, cv_files, db, fit, geo, notify, pace, requirements, rules, settings_store, views
 from scraper.common.predicates import is_dict, is_list, is_present
 
 bp = Blueprint("settings", __name__)
@@ -18,6 +18,7 @@ def config_with_files(cfg: dict) -> dict:
     out["saved_views"] = views.normalize(cfg.get("saved_views"))
     out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
     out["cv_profiles"] = [{**p, "file": cv_files.info(current_user_id(), p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
+    out["cv_details"] = cv_details.normalize(cfg.get("cv_details"))
     return out
 
 
@@ -110,6 +111,8 @@ def put_config():
         cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
     if is_sent("saved_views", new):
         cfg["saved_views"] = views.normalize(new["saved_views"])
+    if is_sent("cv_details", new):
+        cfg["cv_details"] = cv_details.normalize(new["cv_details"])
     user_id = current_user_id()
     settings_store.save(user_id, cfg)
     if is_sent("requirements", new) and user_id == db.LEGACY_OWNER_ID:

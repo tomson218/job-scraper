@@ -217,6 +217,13 @@ and **Settings** (`/settings`).
   (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
   (badge "CV sent: …", also in the Excel export).
+- **A CV tailored to the offer** – in the **Apply** list, the pen button next to a CV opens **Tailor CV**: the offer's
+  skills you have (they go first), and the skills it asks for that your profile lacks, each with a checkbox – tick
+  only what you really know; nothing unticked ever gets into the CV. Optionally the ticked skills are also added to the
+  profile, so the match scores count them from then on. **Download CV (.docx)** gives a Word file you can still edit:
+  the offer's position as the headline (without "(k/m)"), a summary naming the skills this offer wants, your
+  experience, the rest of your skills, education, languages and the consent clause. It is a template, no AI: the text
+  comes only from your profile and your details (see My CVs).
 - **Selecting many offers** – checkbox per offer (Shift+click selects a range, Esc clears the selection), or
   **Select all matching the filters**, which selects every matching offer
   on all pages. The selection stays when you switch pages and is cleared when filters change. The action bar then lets you **move them to another section**
@@ -289,12 +296,17 @@ and **Settings** (`/settings`).
   settings. The SMTP password is stored in `data/config.json` (like the rest of your data) and is never shown in the panel.
 - Also: my regions, follow-up days, "still online" checks, job boards, recent fetches.
 
-**My CVs** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
+**My CVs** (`/cv`) – a separate view that saves only the CV profiles and CV details (it never overwrites the other settings):
 
 - up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
   to each profile – the skills found in it are added to the profile automatically – or use **Add a CV from a file**
   to create a new profile from a file in one step. You can also paste CV text to extract skills.
 - Files are stored locally in `data/users/<account id>/cv/<profile id>/`; removing a profile deletes its file when you save.
+- **Details for generated CVs** – name, e-mail, phone, city, links, your own summary, experience, education,
+  languages, the consent clause and the language of the headings (English or Polish), used by **Tailor CV**.
+  Experience and education are plain text: one job per block, blocks separated by an empty line, the first line is
+  the heading (position – company – dates), lines starting with `-` become bullet points. Name, e-mail and experience
+  are required before a CV can be made.
 
 A full refresh (12 phrases × 13 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
@@ -400,7 +412,7 @@ endpoint is added or removed without updating the specification.
 | `notify.py` | `POST /api/notify/test` – test email with the saved notification settings |
 | `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
 | `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
-| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
+| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
 | `export.py` | `GET /api/export.xlsx` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
 | `frontend.py` | everything else → the built React app (`frontend/dist`) |
@@ -429,6 +441,7 @@ backend/                  Python (Flask) – API + scraper
     geo.py                city / county / region -> voivodeship
     skills.py             technology dictionary, required years of experience from text
     fit.py                offer ↔ CV profile match score, ranking of CV profiles per offer
+    cv_tailor.py          a CV tailored to an offer (template, no AI); cv_docx.py writes it as a Word file
     cv_files.py           uploaded CV files (PDF / DOCX / TXT): storage in data/cv/ and text extraction
     alive.py              checking whether an offer is still online
     config.py             data/config.json (+ moving the old root config.json)
