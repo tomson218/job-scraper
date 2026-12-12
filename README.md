@@ -1,6 +1,6 @@
 # Job offers – scraper + panel
 
-Collects job offers from 10 Polish job boards into one local database and shows them in a browser panel.
+Collects job offers from 13 Polish job boards into one local database and shows them in a browser panel.
 Everything runs on your own computer (database: `data/offers.db`); nothing is sent anywhere.
 
 > The panel, the code, the scripts and this README are in English (the scraped offers stay in their original language).
@@ -110,6 +110,9 @@ lacks, and the typical pay:
 | solid.jobs | browser + links from the list | phrases are filtered locally |
 | inhire.io | browser + links from the list | phrases are filtered locally |
 | CBOP (oferty.praca.gov.pl) | the portal's public JSON API | the labour offices' database – strong for local and non-IT jobs; the phrase is matched against the job title |
+| praca.pl | search result page (HTML) | a large general board, strong outside IT; working time and contract from the tags; only offers with the phrase in the title are kept |
+| infopraca.pl | search result page (HTML) | a general board with many labour-office and agency offers; only offers with the phrase in the title are kept |
+| aplikuj.pl | the keyword page listed in the site's sitemap | its search is closed to robots, so each phrase reads the newest ~50 offers of its keyword page (`/praca/<phrase>`); only offers with the phrase in the title are kept |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
 For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.
@@ -293,7 +296,7 @@ and **Settings** (`/settings`).
   to create a new profile from a file in one step. You can also paste CV text to extract skills.
 - Files are stored locally in `data/users/<account id>/cv/<profile id>/`; removing a profile deletes its file when you save.
 
-A full refresh (12 phrases × 10 boards) takes a few to several minutes – the scraper pauses between requests so it does
+A full refresh (12 phrases × 13 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
 
 **Requirements** (`/requirements`) – what you expect from a job, saved only from this view:
@@ -390,7 +393,7 @@ Errors are JSON: `{"error": "<message>"}` with status 400 / 404 / 405.
 
 ## Troubleshooting
 
-- Run **`diagnostics.bat`** – it shows which job boards work, which do not, and why.
+- Run **`scripts\diagnostics.bat`** – it shows which job boards work, which do not, and why.
 - "no connection" → internet / firewall / VPN.
 - "HTTP 403/429" or "verification screen" → the job board blocks bots; turn on *show the browser window* and try later.
 - "EMPTY" with a working connection → the job board changed its site; share `data/diagnostics.txt` with whoever maintains the adapters.

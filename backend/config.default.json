@@ -80,6 +80,21 @@
     "cbop": {
       "enabled": true,
       "name": "CBOP (praca.gov.pl)"
+    },
+    "pracapl": {
+      "enabled": true,
+      "name": "praca.pl",
+      "strict_title_match": true
+    },
+    "infopraca": {
+      "enabled": true,
+      "name": "infopraca.pl",
+      "strict_title_match": true
+    },
+    "aplikuj": {
+      "enabled": true,
+      "name": "aplikuj.pl",
+      "strict_title_match": true
     }
   },
   "my_voivodeships": [

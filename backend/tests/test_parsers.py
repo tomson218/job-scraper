@@ -6,6 +6,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scraper import detect, salary
@@ -487,3 +489,19 @@ if __name__ == "__main__":
                 import traceback; traceback.print_exc()
                 print("FAIL", name, e)
     sys.exit(1 if fails else 0)
+
+
+@pytest.mark.parametrize("source, start, final, expected", [
+    ("pracapl", "https://www.praca.pl/analityk_11700001.html", "https://www.praca.pl/s-analityk.html", True),
+    ("pracapl", "https://www.praca.pl/analityk_11700001.html", "https://www.praca.pl/analityk_11700001.html?x=1", False),
+    ("infopraca", "https://www.infopraca.pl/praca/analityk/lodz/1834", "https://www.infopraca.pl/praca?q=x", True),
+    ("infopraca", "https://www.infopraca.pl/praca/analityk/lodz/1834", "https://www.infopraca.pl/praca/analityk-2/lodz/1834",
+     False),
+    ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/praca/analityk", True),
+    ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/oferta/3400001/analityk-x",
+     False),
+])
+def test_a_redirect_from_an_offer_to_a_list_means_it_was_taken_down(source, start, final, expected):
+    result = alive._redirected_away(source, start, final)
+
+    assert result == expected

@@ -39,6 +39,9 @@ OFFER_URL = {
     "remotive": r"/remote-jobs/",
     "solidjobs": r"/offer/",
     "cbop": r"/szczegoly-oferty/",
+    "pracapl": r"_\d{5,}\.html",
+    "infopraca": r"/praca/[^/]+/[^/]+/\d+",
+    "aplikuj": r"/oferta/\d+/",
 }
 
 EXPIRED_MARKERS = [
