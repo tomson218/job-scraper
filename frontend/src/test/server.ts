@@ -415,7 +415,8 @@ export const handlers = [
 			);
 		db.lastTailorRequest = body;
 		if (body.save_skills) db.config = { ...db.config, cv_profiles: withSkills(body.profile, body.skills) };
-		return new HttpResponse(new Blob(['PK fake docx']), {
+		// a string body: jsdom's Blob cannot be read by the fetch Response of every Node version (CI)
+		return new HttpResponse('PK fake docx', {
 			headers: {
 				'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 				'Content-Disposition': 'attachment; filename="CV Jan Kowalski - Alfa.docx"',
