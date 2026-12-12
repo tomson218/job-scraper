@@ -82,8 +82,22 @@ export function resetDb() {
 			salary_currency: 'PLN',
 			salary_period: 'month',
 			cv_ranking: [
-				{ profile: 'cv1', profile_name: 'Data', score: 82, has_file: true },
-				{ profile: 'cv2', profile_name: 'Web', score: 31, has_file: false },
+				{
+					profile: 'cv1',
+					profile_name: 'Data',
+					score: 82,
+					matched: ['SQL', 'Python'],
+					missing: ['Power BI'],
+					has_file: true,
+				},
+				{
+					profile: 'cv2',
+					profile_name: 'Web',
+					score: 31,
+					matched: [],
+					missing: ['SQL', 'Python'],
+					has_file: false,
+				},
 			],
 		}),
 	];

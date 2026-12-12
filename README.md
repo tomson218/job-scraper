@@ -214,7 +214,8 @@ and **Settings** (`/settings`).
   board (**Offer text** button on the offer). Offers applied earlier get their text on the next "still online" check.
   The phrase filter also searches the saved texts. (CBOP pages are built in the browser, so their text is not saved.)
 - **Apply with the best-matching CV** – every offer has an **Apply** button showing which of your CVs fits it best
-  (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
+  (and its score). It lists all your CVs from the best to the worst match, each with the offer's skills it **has**
+  and the ones it is **missing** (shown whatever the CV filter is set to); you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
   (badge "CV sent: …", also in the Excel export).
 - **A CV tailored to the offer** – in the **Apply** list, the pen button next to a CV opens **Tailor CV**: the offer's
