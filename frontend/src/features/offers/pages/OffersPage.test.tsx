@@ -211,3 +211,20 @@ describe('rules', () => {
 		expect(result).toBe(expected);
 	});
 });
+
+describe('export', () => {
+	it('CSV and Excel download the list with the current filters', async () => {
+		await renderOffers('/offers/active?q=sql', 'Alfa');
+
+		const href = (name: string) => new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'http://x');
+		const csv = href('CSV');
+		const excel = href('Excel');
+		const result = {
+			csv: [csv.pathname, csv.searchParams.get('q')],
+			sameFilters: csv.search === excel.search,
+		};
+		const expected = { csv: ['/api/export.csv', 'sql'], sameFilters: true };
+
+		expect(result).toEqual(expected);
+	});
+});

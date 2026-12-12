@@ -1,6 +1,7 @@
 """API tests (Flask test client) – no internet and no real scraping."""
 from __future__ import annotations
 
+import csv
 import io
 import json
 
@@ -292,6 +293,46 @@ def test_export_xlsx(client, sample_offers):
         "companies": ["Alfa", "Beta", "Gamma"],
         "link": "https://p/1",
     }
+    assert result == expected
+
+
+def _csv_rows(data: bytes) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
+
+
+def test_export_csv_has_the_excel_columns_and_follows_the_filters(client, sample_offers):
+    r = client.get("/api/export.csv", query_string={"status": "all", "sort": "company"})
+
+    rows = _csv_rows(r.data)
+    result = {
+        "status_code": r.status_code,
+        "mimetype": r.mimetype,
+        "file": r.headers["Content-Disposition"],
+        "starts_with_bom": r.data.startswith(b"\xef\xbb\xbf"),
+        "header": rows[0][:3],
+        "companies": [row[1] for row in rows[1:]],
+        "link": rows[1][-1],
+    }
+    expected = {
+        "status_code": 200,
+        "mimetype": "text/csv",
+        "file": "attachment; filename=job_offers.csv",
+        "starts_with_bom": True,
+        "header": ["Job title", "Company", "Location"],
+        "companies": ["Alfa", "Beta", "Gamma"],
+        "link": "https://p/1",
+    }
+    assert result == expected
+
+
+def test_export_csv_makes_formula_like_text_inert_and_keeps_polish_letters(client, sample_offers):
+    client.patch(f"/api/offers/{sample_offers[0]}", json={"note": '=HYPERLINK("http://evil","Zażółć")'})
+
+    rows = _csv_rows(client.get("/api/export.csv", query_string={"status": "all", "sort": "company"}).data)
+    note = rows[1][rows[0].index("Note")]
+
+    result = note
+    expected = '\'=HYPERLINK("http://evil","Zażółć")'
     assert result == expected
 
 

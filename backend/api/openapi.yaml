@@ -1023,6 +1023,37 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SkillGaps" }
 
+  /export.csv:
+    get:
+      tags: [export]
+      summary: The filtered list as a CSV file (same filters and columns as /export.xlsx)
+      description: |
+        UTF-8 with a BOM, comma-separated, CRLF line ends. Cells a spreadsheet would read as a formula (starting
+        with = + - @) get a leading apostrophe, so text from job boards can never run as a formula.
+      operationId: exportCsv
+      parameters:
+        - $ref: "#/components/parameters/status"
+        - $ref: "#/components/parameters/q"
+        - $ref: "#/components/parameters/sources"
+        - $ref: "#/components/parameters/cv"
+        - $ref: "#/components/parameters/sort"
+        - $ref: "#/components/parameters/hybrid"
+        - $ref: "#/components/parameters/no_abroad"
+        - $ref: "#/components/parameters/exp"
+        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/followup"
+        - $ref: "#/components/parameters/max_km"
+        - $ref: "#/components/parameters/max_min"
+        - $ref: "#/components/parameters/english"
+        - $ref: "#/components/parameters/reviewed"
+        - $ref: "#/components/parameters/hide_applied"
+      responses:
+        "200":
+          description: The CSV file (job_offers.csv)
+          content:
+            text/csv:
+              schema: { type: string }
+
   /export.xlsx:
     get:
       tags: [export]

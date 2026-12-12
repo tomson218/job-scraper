@@ -3,7 +3,7 @@ import { CheckCheck, Download } from 'lucide-react';
 import { Navigate, useLocation, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
-import { exportXlsxUrl } from '@/features/offers/api/links';
+import { exportCsvUrl, exportXlsxUrl } from '@/features/offers/api/links';
 import { useMarkSeen } from '@/features/offers/api/mutations/useMarkSeen';
 import { CheckShownButton } from '@/features/offers/components/CheckShownButton';
 import { OfferFilters } from '@/features/offers/components/OfferFilters';
@@ -58,6 +58,13 @@ function OffersView() {
 						<Button variant='outline' size='sm' asChild>
 							<a href={exportXlsxUrl(filters)} title='Download the filtered list (all pages) as .xlsx'>
 								<Download /> Excel
+							</a>
+						</Button>
+					</li>
+					<li>
+						<Button variant='outline' size='sm' asChild>
+							<a href={exportCsvUrl(filters)} title='Download the filtered list (all pages) as .csv'>
+								<Download /> CSV
 							</a>
 						</Button>
 					</li>

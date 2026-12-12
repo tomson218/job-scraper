@@ -267,6 +267,9 @@ and **Settings** (`/settings`).
   a "match ≥ X%" filter and "best CV match" sorting.
 - **Excel** – downloads the currently filtered list as `.xlsx` with clickable links (contract, voivodeship, match,
   best CV, CV sent).
+- **CSV** – the same list and columns as `.csv` (UTF-8, comma-separated) for Google Sheets, scripts or other tools.
+  Text that a spreadsheet would read as a formula (starting with `=`, `+`, `-`, `@`) gets a leading `'`, so nothing
+  copied from a job board can run as a formula.
 
 ## Settings and CVs
 
@@ -413,7 +416,7 @@ endpoint is added or removed without updating the specification.
 | `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
 | `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
 | `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
-| `export.py` | `GET /api/export.xlsx` |
+| `export.py` | `GET /api/export.xlsx`, `GET /api/export.csv` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
 | `frontend.py` | everything else → the built React app (`frontend/dist`) |
 
