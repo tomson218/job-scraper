@@ -9,6 +9,7 @@ export const DEFAULT_FILTERS: Filters = {
 	sources: [],
 	keyword: null,
 	contracts: [],
+	employment: [],
 	nob2b: false,
 	voi: [],
 	voiRemote: false,
@@ -24,6 +25,8 @@ export const DEFAULT_FILTERS: Filters = {
 	group: '',
 	followup: false,
 	maxKm: 0,
+	maxMinutes: 0,
+	english: [],
 	hideApplied: true,
 	reviewed: '',
 	salary: false,
@@ -50,6 +53,7 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	if (f.sources.length) p.set('sources', f.sources.join(','));
 	if (f.keyword) p.set('keyword', f.keyword);
 	if (f.contracts.length) p.set('contracts', f.contracts.join(','));
+	if (f.employment.length) p.set('employment', f.employment.join(','));
 	if (f.nob2b) p.set('nob2b', '1');
 	if (f.voi.length) {
 		p.set('voi', f.voi.join(','));
@@ -66,6 +70,8 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	if (f.exp) p.set('exp', f.exp);
 	if (f.group) p.set('group', f.group);
 	if (f.maxKm) p.set('max_km', String(f.maxKm));
+	if (f.maxMinutes) p.set('max_min', String(f.maxMinutes));
+	if (f.english.length) p.set('english', f.english.join(','));
 	if (f.reviewed) p.set('reviewed', f.reviewed);
 	if (f.hideApplied && f.status === 'remote') p.set('hide_applied', '1');
 	if (f.followup && f.status === 'applied') p.set('followup', '1');

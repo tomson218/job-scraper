@@ -34,6 +34,8 @@ export interface Meta {
 	voivodeships: LabeledKey[];
 	my_voivodeships: string[];
 	contracts: LabeledKey[];
+	/** [key, label]: full / part / temp */
+	employment_types: LabeledKey[];
 	cv_profiles: CvProfileSummary[];
 	stats: Stats;
 	last_seen_at: string;

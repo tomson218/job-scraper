@@ -43,6 +43,7 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 		sources: list(sp.get('sources')),
 		keyword: sp.get('keyword') || d.keyword,
 		contracts: list(sp.get('contracts')),
+		employment: list(sp.get('employment')),
 		nob2b: sp.get('nob2b') === '1',
 		voi: list(sp.get('voi')),
 		voiRemote: sp.get('voi_remote') === '1',
@@ -58,6 +59,8 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 		group: sp.get('group') ?? d.group,
 		followup: sp.get('followup') === '1',
 		maxKm: Math.max(0, int(sp.get('max_km'), d.maxKm)),
+		maxMinutes: Math.max(0, int(sp.get('max_min'), d.maxMinutes)),
+		english: list(sp.get('english')),
 		hideApplied: sp.get('hide_applied') !== '0',
 		reviewed: isReviewedFilter(reviewed) ? reviewed : d.reviewed,
 		salary: sp.get('salary') === '1',
@@ -85,6 +88,7 @@ export function searchFromFilters(f: Filters, paging: Paging = DEFAULT_PAGING): 
 	set('sources', f.sources.join(','), !f.sources.length);
 	set('keyword', f.keyword ?? '', !f.keyword);
 	set('contracts', f.contracts.join(','), !f.contracts.length);
+	set('employment', f.employment.join(','), !f.employment.length);
 	set('nob2b', 1, !f.nob2b);
 	set('voi', f.voi.join(','), !f.voi.length);
 	set('voi_remote', 1, f.voiRemote === d.voiRemote);
@@ -101,6 +105,8 @@ export function searchFromFilters(f: Filters, paging: Paging = DEFAULT_PAGING): 
 	set('followup', 1, !f.followup);
 	set('hide_applied', 0, f.hideApplied === d.hideApplied);
 	set('max_km', f.maxKm, !f.maxKm);
+	set('max_min', f.maxMinutes, !f.maxMinutes);
+	set('english', f.english.join(','), !f.english.length);
 	set('reviewed', f.reviewed, !f.reviewed);
 	set('salary', 1, !f.salary);
 	set('days', f.days, !f.days);

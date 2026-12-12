@@ -31,7 +31,10 @@ export function SettingsPage() {
 	const meta = useMeta();
 	return (
 		<main className='page'>
-			<PageHeader title='Settings' description='Saved to data/config.json on your computer.' />
+			<PageHeader
+				title='Settings'
+				description='Saved to your account in the local database. Search phrases, job boards and fetching are shared by all accounts.'
+			/>
 			{cfg.data && meta.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
 				// (the "Zapisano" notification) would be lost; "Cofnij zmiany" goes back to the last saved data

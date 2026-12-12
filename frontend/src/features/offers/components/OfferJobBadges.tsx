@@ -5,7 +5,7 @@ import { chip } from '@/features/offers/common/chip';
 import { BadgeItem } from '@/features/offers/components/BadgeItem';
 import { EnglishBadge } from '@/features/offers/components/EnglishBadge';
 import { RequirementsBadge } from '@/features/offers/components/RequirementsBadge';
-import { LEVEL_BADGE, isContractTag } from '@/features/offers/lib/format';
+import { EMPLOYMENT_BADGE, LEVEL_BADGE, isContractTag } from '@/features/offers/lib/format';
 import { formatTravel, yearsText } from '@/features/offers/lib/offerTexts';
 import { splitList } from '@/shared/lib/format';
 import { countOf } from '@/shared/common/countOf';
@@ -27,7 +27,7 @@ const isAbroad = (o: Offer) => !!o.abroad;
 const isYearsKnown = (o: Offer) => o.req_years != null;
 const isStarred = (o: Offer) => !!o.starred;
 
-/** Badges about the job: contract, level, work mode, commute, experience, English, warnings, technologies. */
+/** Badges about the job: contract, working time, level, work mode, commute, experience, English, warnings, technologies. */
 export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 	const kws = splitList(o.keywords);
 	const kwLower = kws.map(k => k.toLowerCase());
@@ -56,6 +56,13 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 						variant='outline'
 						className={cn(chip, c === 'uop' && 'border-primary font-semibold text-primary')}>
 						{contractNames[c] ?? c}
+					</Badge>
+				</BadgeItem>
+			))}
+			{o.employment.map(e => (
+				<BadgeItem key={e}>
+					<Badge variant='outline' className={chip}>
+						{EMPLOYMENT_BADGE[e] ?? e}
 					</Badge>
 				</BadgeItem>
 			))}

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { exportXlsxUrl } from '@/features/offers/api/links';
 import { useMarkSeen } from '@/features/offers/api/mutations/useMarkSeen';
+import { CheckShownButton } from '@/features/offers/components/CheckShownButton';
 import { OfferFilters } from '@/features/offers/components/OfferFilters';
 import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
@@ -36,6 +37,9 @@ function OffersView() {
 				<OfferTabs filters={filters} />
 				<menu className='flex gap-2 pb-1.5' aria-label='List actions'>
 					<RulesButton />
+					<li>
+						<CheckShownButton filters={filters} />
+					</li>
 					<li>
 						<Button
 							variant='outline'
