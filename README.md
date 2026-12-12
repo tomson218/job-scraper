@@ -132,11 +132,7 @@ delays, extra cities, the online check) are shared – one fetch serves everybod
 - CV files – `data/users/<account id>/cv/<profile id>/`.
 
 After a fetch the commute, the automatic rules and the e-mail run once for every account, each with its own settings;
-the online check looks for the excluding phrases of all accounts. **Everything saved before accounts existed belongs to
-the first account (id 1)**: the upgrade (database version 9 and 10) copied statuses, stars, notes, history and rule
-log to it, turned `data/config.json` into its settings and moves `data/cv/` to `data/users/1/cv/`. A full copy of the
-database from before the upgrade is in `data/backups/before-per-user-data/`; the old columns of `offers` are kept
-untouched as well. `data/config.json` keeps the shared settings plus a mirror of account 1's settings.
+the online check looks for the excluding phrases of all accounts.
 
 Logging in sets two JWTs as **HttpOnly, SameSite=Strict cookies** (JavaScript cannot read them):
 
@@ -308,8 +304,8 @@ not overload the job boards or get blocked.
   data (no salary, unknown contract) is never counted as a mismatch.
 - **Preferences** – desired salary, technologies you want, important benefits, availability, languages and free-text
   notes for an AI agent.
-- **For AI agents** – every save of account 1 also writes **`data/requirements.md`**; every account gets its own at
-  `/api/requirements.md`.
+- **For AI agents** – every account gets its requirements as Markdown at `/api/requirements.md`; saving them also
+  writes **`data/requirements.md`** for the owner of the computer.
   An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
   interviews.
 
