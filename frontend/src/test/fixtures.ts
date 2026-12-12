@@ -8,6 +8,8 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { SkillGaps } from '@/features/market/types/skillGaps';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { Config } from '@/features/settings/types/config';
+import type { CvDetails } from '@/features/cv/types/cvDetails';
+import type { TailoredCvPreview } from '@/features/cv/types/tailoredCv';
 
 let seq = 0;
 
@@ -114,6 +116,39 @@ export function makeRequirements(over: Partial<Requirements> = {}): Requirements
 	};
 }
 
+/** Personal details for generated CVs – empty, like a new account. */
+export function makeCvDetails(over: Partial<CvDetails> = {}): CvDetails {
+	return {
+		full_name: '',
+		email: '',
+		phone: '',
+		location: '',
+		links: '',
+		summary: '',
+		experience: '',
+		education: '',
+		languages: '',
+		clause: 'Wyrażam zgodę na przetwarzanie moich danych osobowych…',
+		language: 'en',
+		...over,
+	};
+}
+
+/** GET /api/cv/tailor/<uid> – a profile with SQL for an offer that also asks for Python and Power BI. */
+export function makeTailoredCvPreview(over: Partial<TailoredCvPreview> = {}): TailoredCvPreview {
+	return {
+		profile: 'cv1',
+		profile_name: 'Data',
+		headline: 'Data Analyst',
+		matched: ['SQL'],
+		missing: ['Python', 'Power BI'],
+		other: ['Excel'],
+		language: 'en',
+		missing_details: [],
+		...over,
+	};
+}
+
 export function makeConfig(over: Partial<Config> = {}): Config {
 	return {
 		keywords: ['SQL', 'C#|.NET'],
@@ -133,6 +168,7 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		cv_profiles: [
 			{ id: 'cv1', name: 'Data', roles: ['Data Engineer'], skills: ['SQL'], years: 1, level: 'junior' },
 		],
+		cv_details: makeCvDetails(),
 		my_voivodeships: ['swietokrzyskie'],
 		alive_check: { after_scrape: true, hours: 24 },
 		rules: [

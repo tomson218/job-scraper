@@ -15,6 +15,7 @@ Backend (`backend/`):
 - scraper/cv_files.py
 - scraper/fit.py
 - scraper/skills.py
+- scraper/cv_details.py, scraper/cv_tailor.py, scraper/cv_docx.py (a CV tailored to an offer, Word file)
 
 Frontend: `frontend/src/features/cv/`
 
@@ -22,11 +23,13 @@ Frontend: `frontend/src/features/cv/`
 
 - POST /api/cv/extract
 - POST, GET, DELETE /api/cv/<profile_id>/file
+- GET (preview), POST (.docx) /api/cv/tailor/<uid>
 
 ## Watch out
 
 - Files live in `data/cv/<profile id>/` – private, never commit or send anywhere.
-- The CV view saves only `cv_profiles`; it must not overwrite other settings.
+- The CV view saves only `cv_profiles` and `cv_details`; it must not overwrite other settings.
+- A tailored CV contains only skills from the profile or ticked by the user – never add offer skills on its own.
 
 ## Rules
 

@@ -795,6 +795,61 @@ paths:
               schema: { $ref: "#/components/schemas/CvExtractResult" }
               example: { skills: [SQL, Excel, Power BI, Python] }
 
+  /cv/tailor/{uid}:
+    parameters:
+      - { name: uid, in: path, required: true, description: Offer uid, schema: { type: string } }
+    get:
+      tags: [cv]
+      summary: Preview of a CV tailored to the offer
+      description: |
+        Splits the offer's skills into those in the CV profile (`matched`) and those it lacks (`missing` – the panel
+        asks "I have this skill" for each), plus the profile's other skills. `missing_details` lists required personal
+        details (`cv_details`) that are still empty – the file cannot be generated until they are filled in.
+      operationId: previewTailoredCv
+      parameters:
+        - { name: profile, in: query, required: false, description: CV profile id; empty = the best match for the offer, schema: { type: string } }
+      responses:
+        "200":
+          description: What the CV would contain
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TailoredCvPreview" }
+        "404":
+          description: No such offer or CV profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      tags: [cv]
+      summary: Download a CV tailored to the offer (Word, .docx)
+      description: |
+        Built from a template (no AI): the offer's position as the headline, the offer's skills you have first, then
+        the `skills` you ticked – only those the offer asks for get in – then the rest of the profile, and your
+        experience, education, languages and consent clause from `cv_details`. `save_skills: true` also adds the
+        ticked skills to the profile.
+      operationId: downloadTailoredCv
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TailoredCvRequest" }
+      responses:
+        "200":
+          description: The CV file
+          content:
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema: { type: string, format: binary }
+        "400":
+          description: Personal details are missing (name, e-mail or experience)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such offer or CV profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /cv/{profile_id}/file:
     parameters:
       - name: profile_id
@@ -1397,6 +1452,41 @@ components:
         level: { $ref: "#/components/schemas/Level" }
         file: { allOf: [{ $ref: "#/components/schemas/CvFileInfo" }], nullable: true, readOnly: true }
       required: [id, name]
+    CvDetails:
+      type: object
+      description: |
+        Personal details for generated CVs. Experience and education are text: blocks separated by an empty line,
+        the first line of a block is its heading, lines starting with "-" are bullet points.
+      properties:
+        full_name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        location: { type: string }
+        links: { type: string, description: One link per line (LinkedIn, GitHub, portfolio) }
+        summary: { type: string, description: Your own summary; empty = a sentence from the profile's years }
+        experience: { type: string }
+        education: { type: string }
+        languages: { type: string, description: One language per line }
+        clause: { type: string, description: Consent clause at the bottom (Polish recruiters expect it) }
+        language: { type: string, enum: [en, pl], description: Language of the CV headings }
+    TailoredCvPreview:
+      type: object
+      properties:
+        profile: { type: string }
+        profile_name: { type: string }
+        headline: { type: string, example: Analityk danych }
+        matched: { type: array, items: { type: string }, description: The offer's skills you have }
+        missing: { type: array, items: { type: string }, description: The offer's skills your profile lacks }
+        other: { type: array, items: { type: string }, description: The profile's skills the offer does not mention }
+        language: { type: string, enum: [en, pl] }
+        missing_details: { type: array, items: { type: string, enum: [full_name, email, experience] } }
+      required: [profile, profile_name, headline, matched, missing, other, language, missing_details]
+    TailoredCvRequest:
+      type: object
+      properties:
+        profile: { type: string, description: CV profile id; empty = the best match }
+        skills: { type: array, items: { type: string }, description: Missing skills you ticked "I have this skill" }
+        save_skills: { type: boolean, description: Also add the ticked skills to the profile }
     CvExtractRequest:
       type: object
       properties: { text: { type: string } }
@@ -1482,6 +1572,7 @@ components:
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
         saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
+        cv_details: { $ref: "#/components/schemas/CvDetails" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object
@@ -1498,6 +1589,7 @@ components:
         alive_check: { $ref: "#/components/schemas/AliveCheckConfig" }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        cv_details: { $ref: "#/components/schemas/CvDetails" }
     Meta:
       type: object
       properties:

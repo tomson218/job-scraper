@@ -1,4 +1,5 @@
 // App settings (GET/PUT /api/config) – stored in data/config.json.
+import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
@@ -73,6 +74,8 @@ export interface Config {
 	headless: boolean;
 	sources: Record<string, SourceConfig>;
 	cv_profiles: CvProfile[];
+	/** personal details for CVs tailored to an offer */
+	cv_details: CvDetails;
 	my_voivodeships: string[];
 	alive_check?: AliveCheckConfig;
 	rules: Rule[];

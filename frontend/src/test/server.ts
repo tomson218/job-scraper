@@ -7,6 +7,8 @@ import type { Pace } from '@/features/applications/types/pace';
 import type { Credentials } from '@/features/auth/types/credentials';
 import type { User } from '@/features/auth/types/user';
 import type { CvFileInfo, CvProfile } from '@/features/cv/types/cvProfile';
+import type { CvDetailsField } from '@/features/cv/types/cvDetails';
+import type { TailoredCvRequest } from '@/features/cv/types/tailoredCv';
 import type { Salaries } from '@/features/market/types/salaries';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { BulkUpdate, FollowupAction, OfferPatch } from '@/features/offers/types/requests';
@@ -22,6 +24,7 @@ import {
 	makeMeta,
 	makeOffer,
 	makeSkillGaps,
+	makeTailoredCvPreview,
 	makeUser,
 	TEST_PASSWORD,
 } from '@/test/fixtures';
@@ -46,6 +49,9 @@ export const db = {
 	lastMarketParams: '',
 	config: makeConfig(),
 	cvFiles: {} as Record<CvProfile['id'], CvFileInfo>,
+	/** GET /cv/tailor/:uid (missing_details is computed from config.cv_details) and the last POST body */
+	tailorPreview: makeTailoredCvPreview(),
+	lastTailorRequest: undefined as TailoredCvRequest | undefined,
 	lastSeenAt: '',
 	job: idleJob as JobStatus,
 	/** logged-in user (null = a guest – the panel sends them to /login) */
@@ -91,6 +97,8 @@ export function resetDb() {
 	db.skillGaps = makeSkillGaps();
 	db.lastMarketParams = '';
 	db.cvFiles = {};
+	db.tailorPreview = makeTailoredCvPreview();
+	db.lastTailorRequest = undefined;
 	db.lastSeenAt = '';
 	db.job = { ...idleJob };
 	db.user = makeUser();
@@ -393,6 +401,27 @@ export const handlers = [
 		db.cvFiles[String(params.id)] = info;
 		return HttpResponse.json({ file: info, skills: extractSkills(file.text), text_chars: file.text.length });
 	}),
+	http.get(api('/cv/tailor/:uid'), ({ request }) => {
+		const profile = new URL(request.url).searchParams.get('profile') || db.tailorPreview.profile;
+		return HttpResponse.json({ ...db.tailorPreview, profile, missing_details: missingCvDetails() });
+	}),
+	http.post(api('/cv/tailor/:uid'), async ({ request }) => {
+		const body = (await request.json()) as TailoredCvRequest;
+		const missing = missingCvDetails();
+		if (missing.length)
+			return HttpResponse.json(
+				{ error: `fill in your details in My CVs first: ${missing.join(', ')}` },
+				{ status: 400 },
+			);
+		db.lastTailorRequest = body;
+		if (body.save_skills) db.config = { ...db.config, cv_profiles: withSkills(body.profile, body.skills) };
+		return new HttpResponse(new Blob(['PK fake docx']), {
+			headers: {
+				'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+				'Content-Disposition': 'attachment; filename="CV Jan Kowalski - Alfa.docx"',
+			},
+		});
+	}),
 	http.delete(api('/cv/:id/file'), ({ params }) => {
 		const existed = String(params.id) in db.cvFiles;
 		delete db.cvFiles[String(params.id)];
@@ -441,3 +470,17 @@ export const handlers = [
 ];
 
 export const server = setupServer(...handlers);
+
+const REQUIRED_CV_DETAILS: CvDetailsField[] = ['full_name', 'email', 'experience'];
+
+/** Required personal details still empty (like cv_details.missing_fields in the backend). */
+function missingCvDetails(): CvDetailsField[] {
+	return REQUIRED_CV_DETAILS.filter(field => !db.config.cv_details[field]);
+}
+
+/** The CV profiles with ticked skills added to one of them (like cv_tailor.with_skills). */
+function withSkills(profileId: CvProfile['id'], skills: CvProfile['skills']): CvProfile[] {
+	return db.config.cv_profiles.map(p =>
+		p.id === profileId ? { ...p, skills: [...p.skills, ...skills.filter(s => !p.skills.includes(s))] } : p,
+	);
+}
