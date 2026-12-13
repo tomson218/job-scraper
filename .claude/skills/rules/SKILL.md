@@ -12,9 +12,9 @@ Automatic rules and blacklists: preview, apply, undo.
 Backend (`backend/`):
 
 - api/rules.py
-- scraper/rules.py (database: preview, apply, undo)
-- scraper/rules_match.py (conditions)
-- scraper/rules_config.py (cleaning the config)
+- scraper/rules/rules.py (database: preview, apply, undo)
+- scraper/rules/rules_match.py (conditions)
+- scraper/rules/rules_config.py (cleaning the config)
 
 Frontend: `frontend/src/features/rules/`
 

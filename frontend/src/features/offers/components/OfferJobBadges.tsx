@@ -8,7 +8,7 @@ import { RequirementsBadge } from '@/features/offers/components/RequirementsBadg
 import { EMPLOYMENT_BADGE, LEVEL_BADGE, isContractTag } from '@/features/offers/lib/format';
 import { formatTravel, yearsText } from '@/features/offers/lib/offerTexts';
 import { splitList } from '@/shared/lib/format';
-import { countOf } from '@/shared/common/countOf';
+import { label as tl, t } from '@/shared/i18n/translate';
 import type { LabelNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
 
@@ -36,9 +36,9 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 		.slice(0, 6);
 	const showTravel = hasTravel(o);
 	const travelText = formatTravel(o);
-	const travelTitle = `Drive from ${homeName} to: ${o.travel_place ?? ''}`;
+	const travelTitle = t('Drive from {from} to: {to}', { from: homeName, to: o.travel_place ?? '' });
 	const followupDue = isFollowupDue(o);
-	const followupText = `${countOf(o.followup_due ?? 0, 'day')} without a reply`;
+	const followupText = t('{count} day without a reply|{count} days without a reply', { count: o.followup_due ?? 0 });
 	const showReqIssues = hasRequirementIssues(o);
 	const reqIssues = o.req_issues ?? [];
 	const showYears = isYearsKnown(o);
@@ -46,8 +46,8 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 	const showYearsUnknown = isStarred(o) && !isYearsKnown(o);
 	const flags = o.content_flags ?? [];
 	const hasFlags = flags.length > 0;
-	const flagsText = `in the text: ${flags.join(', ')}`;
-	const ruleTitle = `Changed automatically by the rule "${o.rule_name ?? ''}"`;
+	const flagsText = t('in the text: {flags}', { flags: flags.join(', ') });
+	const ruleTitle = t('Changed automatically by the rule "{name}"', { name: o.rule_name ?? '' });
 	return (
 		<>
 			{o.contracts.map(c => (
@@ -55,14 +55,14 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 					<Badge
 						variant='outline'
 						className={cn(chip, c === 'uop' && 'border-primary font-semibold text-primary')}>
-						{contractNames[c] ?? c}
+						{tl(contractNames[c] ?? c)}
 					</Badge>
 				</BadgeItem>
 			))}
 			{o.employment.map(e => (
 				<BadgeItem key={e}>
 					<Badge variant='outline' className={chip}>
-						{EMPLOYMENT_BADGE[e] ?? e}
+						{tl(EMPLOYMENT_BADGE[e] ?? e)}
 					</Badge>
 				</BadgeItem>
 			))}
@@ -75,28 +75,28 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 							o.level === 'junior' && 'bg-accent font-semibold text-primary',
 							o.level === 'senior' && 'text-warn',
 						)}>
-						{LEVEL_BADGE[o.level]}
+						{t(LEVEL_BADGE[o.level])}
 					</Badge>
 				</BadgeItem>
 			)}
 			{!!o.remote && (
 				<BadgeItem>
 					<Badge variant='secondary' className={chip}>
-						Remote
+						{t('Remote')}
 					</Badge>
 				</BadgeItem>
 			)}
 			{isHybrid(o) && (
 				<BadgeItem>
 					<Badge variant='secondary' className={chip}>
-						Hybrid
+						{t('Hybrid')}
 					</Badge>
 				</BadgeItem>
 			)}
 			{isAbroad(o) && (
 				<BadgeItem>
-					<Badge variant='outline' className={chip} title='Located only abroad'>
-						abroad
+					<Badge variant='outline' className={chip} title={t('Located only abroad')}>
+						{t('abroad')}
 					</Badge>
 				</BadgeItem>
 			)}
@@ -119,8 +119,10 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 					<Badge
 						variant='outline'
 						className={cn(chip, 'border-warn text-warn')}
-						title='The offer does not state the required years of experience (or its page has not been checked yet)'>
-						? experience
+						title={t(
+							'The offer does not state the required years of experience (or its page has not been checked yet)',
+						)}>
+						{t('? experience')}
 					</Badge>
 				</BadgeItem>
 			)}
@@ -129,7 +131,7 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 			</BadgeItem>
 			{followupDue && (
 				<BadgeItem>
-					<Badge className={cn(chip, 'bg-warn font-semibold text-white')} title='Time for a follow-up'>
+					<Badge className={cn(chip, 'bg-warn font-semibold text-white')} title={t('Time for a follow-up')}>
 						<AlarmClock /> {followupText}
 					</Badge>
 				</BadgeItem>

@@ -10,6 +10,7 @@ import { cn } from '@/shared/lib/utils';
 import type { CvMatch } from '@/features/offers/types/fit';
 import type { Offer } from '@/features/offers/types/offer';
 import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	offer: Offer;
@@ -23,8 +24,8 @@ const hasSkills = (skills: CvMatch['matched']) => skills.length > 0;
 /** "Have: SQL, Python" / "Missing: Power BI" lines of one CV (only those with skills). */
 function skillLines(cv: CvMatch): { label: string; skills: string; className: string }[] {
 	const lines = [
-		{ label: 'Have', list: cv.matched, className: 'text-foreground' },
-		{ label: 'Missing', list: cv.missing, className: 'text-amber-700 dark:text-amber-400' },
+		{ label: t('Have'), list: cv.matched, className: 'text-foreground' },
+		{ label: t('Missing'), list: cv.missing, className: 'text-amber-700 dark:text-amber-400' },
 	];
 	return lines
 		.filter(line => hasSkills(line.list))
@@ -52,8 +53,8 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 						variant='outline'
 						size='sm'
 						className='border-primary/60'
-						aria-label={`Apply – best CV: ${best.profile_name}`}>
-						<Send /> Apply
+						aria-label={t('Apply – best CV: {name}', { name: best.profile_name })}>
+						<Send /> {t('Apply')}
 						<span className='text-xs font-normal text-muted-foreground'>
 							{best.profile_name} <b className={cn('tabular-nums', tone(best.score))}>{best.score}%</b>
 						</span>
@@ -61,10 +62,10 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 				</PopoverTrigger>
 				<PopoverContent align='end' className='w-96'>
 					<header className='mb-2'>
-						<h4 className='text-sm font-semibold'>Which CV to send?</h4>
-						<p className='text-hint'>From the best match for this offer</p>
+						<h4 className='text-sm font-semibold'>{t('Which CV to send?')}</h4>
+						<p className='text-hint'>{t('From the best match for this offer')}</p>
 					</header>
-					<ol className='stack-xs' aria-label='CV profiles from the best'>
+					<ol className='stack-xs' aria-label={t('CV profiles from the best')}>
 						{ranking.map((cv, i) => (
 							<li
 								key={cv.profile}
@@ -76,13 +77,13 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 								<span className='min-w-0 flex-1'>
 									<span className='block truncate text-sm font-medium'>{cv.profile_name}</span>
 									<span className='text-hint'>
-										match{' '}
+										{t('match')}{' '}
 										<data
 											value={cv.score}
 											className={cn('font-semibold tabular-nums', tone(cv.score))}>
 											{cv.score}%
 										</data>
-										{i === 0 && <Badge className='ml-1.5 h-4 px-1 text-[10px]'>best</Badge>}
+										{i === 0 && <Badge className='ml-1.5 h-4 px-1 text-[10px]'>{t('best')}</Badge>}
 									</span>
 									{skillLines(cv).map(line => (
 										<span
@@ -97,28 +98,30 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 										<a
 											href={cvFileUrl(cv.profile)}
 											download
-											aria-label={`Download CV file ${cv.profile_name}`}
-											title='Download CV file'>
+											aria-label={t('Download CV file {name}', { name: cv.profile_name })}
+											title={t('Download CV file')}>
 											<Download />
 										</a>
 									</Button>
 								) : (
-									<span className='text-[11px] text-muted-foreground' title='Upload a file in My CVs'>
-										no file
+									<span
+										className='text-[11px] text-muted-foreground'
+										title={t('Upload a file in My CVs')}>
+										{t('no file')}
 									</span>
 								)}
 								<Button
 									variant='ghost'
 									size='icon-sm'
-									aria-label={`Tailor CV ${cv.profile_name} for this offer`}
-									title='Make a CV for this offer (Word file)'
+									aria-label={t('Tailor CV {name} for this offer', { name: cv.profile_name })}
+									title={t('Make a CV for this offer (Word file)')}
 									onClick={() => startTailoring(cv.profile)}>
 									<FilePen />
 								</Button>
 								<Button
 									size='icon-sm'
-									aria-label={`Apply with CV ${cv.profile_name}`}
-									title='Open the offer and mark it "Applied" with this CV'
+									aria-label={t('Apply with CV {name}', { name: cv.profile_name })}
+									title={t('Open the offer and mark it "Applied" with this CV')}
 									onClick={() => onApply(offer, cv)}>
 									<ExternalLink />
 								</Button>

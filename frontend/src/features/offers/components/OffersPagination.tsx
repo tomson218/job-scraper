@@ -8,6 +8,7 @@ import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { OffersPage } from '@/features/offers/types/requests';
 import { cn } from '@/shared/lib/utils';
 import { Label } from '@/shared/components/ui/label';
+import { t } from '@/shared/i18n/translate';
 
 /** Page numbers to show: 1 … (current ±1) … last. */
 export function pageNumbers(page: Paging['page'], pages: Paging['page']): (Paging['page'] | '…')[] {
@@ -34,17 +35,19 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 
 	return (
 		<footer className='mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
-			<output className='text-muted-foreground'>{total ? `${from}–${to} of ${total}` : '0 offers'}</output>
+			<output className='text-muted-foreground'>
+				{total ? t('{from}–{to} of {total}', { from, to, total }) : t('0 offers')}
+			</output>
 			{pages > 1 && (
-				<Pagination className='mx-0 w-auto' aria-label='Offer pages'>
+				<Pagination className='mx-0 w-auto' aria-label={t('Offer pages')}>
 					<PaginationContent>
 						<PaginationItem>
 							<Link
 								to={href(Math.max(1, paging.page - 1))}
 								className={edge(paging.page <= 1)}
 								aria-disabled={paging.page <= 1}
-								aria-label='Previous page'>
-								<ChevronLeft /> <span className='hidden sm:inline'>Previous</span>
+								aria-label={t('Previous page')}>
+								<ChevronLeft /> <span className='hidden sm:inline'>{t('Previous')}</span>
 							</Link>
 						</PaginationItem>
 						{pageNumbers(paging.page, pages).map((p, i) => (
@@ -54,7 +57,7 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 								) : (
 									<Link
 										to={href(p)}
-										aria-label={`Page ${p}`}
+										aria-label={t('Page {page}', { page: p })}
 										aria-current={p === paging.page ? 'page' : undefined}
 										className={buttonVariants({
 											variant: p === paging.page ? 'outline' : 'ghost',
@@ -70,17 +73,17 @@ export function OffersPagination({ filters, paging, total, onSizeChange }: Props
 								to={href(Math.min(pages, paging.page + 1))}
 								className={edge(paging.page >= pages)}
 								aria-disabled={paging.page >= pages}
-								aria-label='Next page'>
-								<span className='hidden sm:inline'>Next</span> <ChevronRight />
+								aria-label={t('Next page')}>
+								<span className='hidden sm:inline'>{t('Next')}</span> <ChevronRight />
 							</Link>
 						</PaginationItem>
 					</PaginationContent>
 				</Pagination>
 			)}
 			<Label className='font-normal leading-normal flex items-center gap-2 text-muted-foreground'>
-				Per page
+				{t('Per page')}
 				<Select value={String(paging.size)} onValueChange={v => onSizeChange(Number(v))}>
-					<SelectTrigger size='sm' aria-label='Offers per page' className='bg-card'>
+					<SelectTrigger size='sm' aria-label={t('Offers per page')} className='bg-card'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>

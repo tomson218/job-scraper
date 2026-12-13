@@ -5,7 +5,9 @@ from conftest import USER
 
 import pytest
 
-from scraper import config, models, requirements, settings_store
+from scraper.settings import config, settings_store
+from scraper.parsing import models
+from scraper.offers import requirements
 
 
 def req(**kw) -> dict:

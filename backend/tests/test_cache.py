@@ -1,12 +1,12 @@
-"""Redis cache of search results and expired offers (scraper/cache.py), on fakeredis – no server needed."""
+"""Redis cache of search results and expired offers (scraper/storage/cache.py), on fakeredis – no server needed."""
 from __future__ import annotations
 
 import fakeredis
 import pytest
 
-from scraper import cache
-from scraper.cache import OfferCache
-from scraper.models import Offer
+from scraper.storage import cache
+from scraper.storage.cache import OfferCache
+from scraper.parsing.models import Offer
 
 
 class _BrokenRedis:
@@ -161,7 +161,7 @@ class _CountingBoard:
 
 @pytest.fixture
 def fetch_with_redis(monkeypatch):
-    from scraper import runner
+    from scraper.jobs import runner
     monkeypatch.setattr(cache, "_instance", OfferCache(fakeredis.FakeRedis()))
     _CountingBoard.calls = []
     monkeypatch.setattr(runner, "ALL", [_CountingBoard.make()])
@@ -179,7 +179,7 @@ def test_a_second_fetch_reads_every_phrase_from_the_cache(fetch_with_redis):
 
 
 def test_offers_known_to_be_expired_are_skipped_when_fetching(fetch_with_redis):
-    from scraper import db
+    from scraper.storage import db
     cache.get().mark_expired([GONE_URL])
 
     fetch_with_redis()

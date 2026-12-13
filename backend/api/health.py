@@ -1,7 +1,7 @@
 """GET /api/health – lightweight check for the Docker healthcheck; also says whether the Redis cache is on."""
 from flask import Blueprint, jsonify
 
-from scraper import cache
+from scraper.storage import cache
 
 bp = Blueprint("health", __name__)
 

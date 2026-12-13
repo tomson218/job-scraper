@@ -8,8 +8,12 @@ import json
 import pytest
 
 from conftest import USER
-from scraper import config, cv_files, db, runner, settings_store, users
-from scraper.models import Offer
+from scraper.settings import config, settings_store
+from scraper.cv import cv_files
+from scraper.storage import db
+from scraper.jobs import runner
+from scraper.accounts import users
+from scraper.parsing.models import Offer
 
 SECOND_EMAIL = "second@example.com"
 SECOND_PASSWORD = "another long password"
@@ -180,7 +184,7 @@ def test_after_a_fetch_every_account_gets_its_own_rules(monkeypatch, seed):
     settings_store.save(USER, {**settings_store.load(USER), "rules": [star_all], "blacklist": no_blacklist})
     settings_store.save(2, {**settings_store.load(2), "rules": [hide_all], "blacklist": no_blacklist})
     uid, = seed(offer(1))
-    monkeypatch.setattr("scraper.runner.ALL", [])
+    monkeypatch.setattr("scraper.jobs.runner.ALL", [])
 
     runner.Runner().run(check_alive=False)
 

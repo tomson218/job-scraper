@@ -2,12 +2,12 @@
 The home page is sometimes behind Cloudflare, the API usually is not."""
 from urllib.parse import quote
 
-from ..generic import offers_from_links, walk
-from ..models import Offer
-from ..detect import normalize_level, match_keywords
-from ..salary import to_float
-from ..textutil import iso
-from ..net import Blocked
+from scraper.web.generic import offers_from_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import normalize_level, match_keywords
+from scraper.parsing.salary import to_float
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked
 from .base import Source
 
 API = "https://nofluffjobs.com/api/search/posting"

@@ -7,9 +7,13 @@ import json
 
 import pytest
 
-from scraper import detect, settings_store
-from scraper import config, db, geo, models, rules
-from scraper.alive import find_employer_url
+from scraper.parsing import detect
+from scraper.settings import settings_store
+from scraper.settings import config
+from scraper.storage import db
+from scraper.parsing import geo, models
+from scraper.rules import rules
+from scraper.jobs.alive import find_employer_url
 
 
 def O(title, url, **kw):  # noqa: N802 – short offer constructor for tests
@@ -395,7 +399,7 @@ def test_find_employer_url(html, page, expected):
 
 
 def test_runner_applies_rules_after_scrape(monkeypatch, seed):
-    from scraper import runner
+    from scraper.jobs import runner
     save_cfg(rules=USER_RULES, blacklist={"titles": [], "companies": [], "phrases": []},
              sources={k: {"enabled": False} for k in settings_store.load(USER)["sources"]})
     uid, = seed(O("Python Dev", 1, location="Kielce", tags=["B2B"]))

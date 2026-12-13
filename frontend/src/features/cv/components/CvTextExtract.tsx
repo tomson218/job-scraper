@@ -9,6 +9,7 @@ import { useExtractCvSkills } from '@/features/cv/api/mutations/useExtractCvSkil
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvExtractRequest } from '@/features/cv/types/requests';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	profiles: CvProfile[];
@@ -24,12 +25,12 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 
 	const runExtract = () => {
 		const p = profiles.find(x => x.id === targetId) ?? profiles[0];
-		if (!p) return void toast.warning('Add a profile first');
+		if (!p) return void toast.warning(t('Add a profile first'));
 		extract.mutate(cvText, {
 			onSuccess: r => {
 				const { skills, added } = mergeSkills(p.skills, r.skills);
 				onSkills(p.id, skills);
-				toast(added.length ? `Added: ${added.join(', ')}` : 'No new skills found');
+				toast(added.length ? t('Added: {skills}', { skills: added.join(', ') }) : t('No new skills found'));
 			},
 			onError: e => toast.error(e.message),
 		});
@@ -39,8 +40,8 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 		<Collapsible>
 			<CollapsibleTrigger asChild>
 				<Button type='button' variant='link' className='group px-0'>
-					<ChevronRight className='transition-transform group-data-[state=open]:rotate-90' /> Extract skills
-					from pasted CV text
+					<ChevronRight className='transition-transform group-data-[state=open]:rotate-90' />{' '}
+					{t('Extract skills from pasted CV text')}
 				</Button>
 			</CollapsibleTrigger>
 			<CollapsibleContent className='grid gap-2 pt-1'>
@@ -49,21 +50,21 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 					className='field-sizing-fixed'
 					value={cvText}
 					onChange={e => setCvText(e.target.value)}
-					aria-label='CV text'
-					placeholder='Paste the text of your CV here (it stays on your computer)…'
+					aria-label={t('CV text')}
+					placeholder={t('Paste the text of your CV here (it stays on your computer)…')}
 				/>
 				<fieldset className='field-row items-stretch gap-2'>
 					<Select
 						value={(profiles.find(x => x.id === targetId) ?? profiles[0])?.id ?? ''}
 						onValueChange={setTargetId}
 						disabled={!profiles.length}>
-						<SelectTrigger aria-label='Which profile'>
-							<SelectValue placeholder='no profiles' />
+						<SelectTrigger aria-label={t('Which profile')}>
+							<SelectValue placeholder={t('no profiles')} />
 						</SelectTrigger>
 						<SelectContent>
 							{profiles.map((p, i) => (
 								<SelectItem key={p.id} value={p.id}>
-									to profile: {p.name || `CV ${i + 1}`}
+									{t('to profile: {name}', { name: p.name || `CV ${i + 1}` })}
 								</SelectItem>
 							))}
 						</SelectContent>
@@ -73,7 +74,7 @@ export function CvTextExtract({ profiles, onSkills }: Props) {
 						variant='outline'
 						disabled={extract.isPending || !cvText.trim()}
 						onClick={runExtract}>
-						{extract.isPending && <Loader2 className='animate-spin' />} Add the skills found
+						{extract.isPending && <Loader2 className='animate-spin' />} {t('Add the skills found')}
 					</Button>
 				</fieldset>
 			</CollapsibleContent>

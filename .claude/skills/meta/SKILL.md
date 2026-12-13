@@ -13,7 +13,7 @@ Backend (`backend/`):
 
 - api/meta.py
 - api/health.py
-- scraper/db.py (stats)
+- scraper/storage/db.py (stats)
 
 Frontend: `frontend/src/features/meta/`
 

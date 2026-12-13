@@ -54,3 +54,9 @@ export function renderQueryHook<Result>(
 
 /** Waits until the offer list renders (first queries done). */
 export const waitForOffers = (company = 'Alfa') => screen.findByText(company);
+
+/** Picks `option` in the shadcn Select (OptionSelect) named `label`: opens it and clicks the option. */
+export async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+	await user.click(screen.getByRole('combobox', { name: label }));
+	await user.click(await screen.findByRole('option', { name: option }));
+}

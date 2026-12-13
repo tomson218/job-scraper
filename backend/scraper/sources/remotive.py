@@ -3,11 +3,11 @@ API terms: at most a few requests per day, so we fetch the whole list in ONE
 request and filter locally; the next fetch only after min_hours_between_runs."""
 from datetime import datetime, timezone
 
-from .. import db
-from ..models import Offer
-from ..detect import match_keywords
-from ..salary import parse_salary_text
-from ..textutil import iso
+from scraper.storage import db
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import match_keywords
+from scraper.parsing.salary import parse_salary_text
+from scraper.parsing.textutil import iso
 from .base import Source
 
 API = "https://remotive.com/api/remote-jobs"

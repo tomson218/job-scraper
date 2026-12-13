@@ -25,7 +25,9 @@ from pathlib import Path
 
 from flask import Flask, jsonify
 
-from scraper import config, db, models
+from scraper.settings import config
+from scraper.storage import db
+from scraper.parsing import models
 
 DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 

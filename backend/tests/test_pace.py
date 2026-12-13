@@ -1,4 +1,4 @@
-"""Pace of the job search (scraper/pace.py): buckets per day / week / month, today's goal capped by supply."""
+"""Pace of the job search (scraper/insights/pace.py): buckets per day / week / month, today's goal capped by supply."""
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
@@ -7,8 +7,10 @@ from conftest import USER
 
 import pytest
 
-from scraper import db, pace, settings_store
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.insights import pace
+from scraper.settings import settings_store
+from scraper.parsing.models import Offer
 
 
 def utc(day: date, hour: int = 12) -> str:

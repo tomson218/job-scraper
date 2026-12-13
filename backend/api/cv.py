@@ -4,7 +4,9 @@ import io
 from flask import Blueprint, jsonify, request, send_file
 
 from api.common import current_user_id, cv_profiles, user_cfg
-from scraper import cv_details, cv_docx, cv_files, cv_tailor, db, fit, settings_store
+from scraper.cv import cv_details, cv_docx, cv_files, cv_tailor, fit
+from scraper.storage import db
+from scraper.settings import settings_store
 from scraper.common.predicates import is_list, is_none, is_present
 
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

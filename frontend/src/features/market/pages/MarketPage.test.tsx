@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderRoute } from '@/test/render';
+import { chooseOption, renderRoute } from '@/test/render';
 import { db } from '@/test/server';
 
 const rowNames = () =>
@@ -43,8 +43,8 @@ describe('/market view – skill gap report', () => {
 		const { user } = renderRoute('/market');
 		await screen.findByRole('table');
 
-		await user.selectOptions(screen.getByLabelText('Compare with CV'), 'cv1');
-		await user.selectOptions(screen.getByLabelText('Offers from'), '0');
+		await chooseOption(user, 'Compare with CV', 'Data');
+		await chooseOption(user, 'Offers from', 'all');
 		await waitFor(() => expect(db.lastMarketParams).toBe('cv=cv1'));
 
 		const result = db.lastMarketParams;
@@ -69,7 +69,7 @@ describe('/market view – skill gap report', () => {
 		const { user } = renderRoute('/market');
 		await screen.findByRole('table');
 
-		await user.selectOptions(screen.getByLabelText('Role'), 'Magazyn');
+		await chooseOption(user, 'Role', 'Magazyn');
 		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&group=Magazyn'));
 
 		const result = screen.getByRole('heading', { name: /Learn first/ }).textContent;

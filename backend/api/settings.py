@@ -2,7 +2,14 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import current_user_id, to_int, user_cfg
-from scraper import config, cv_details, cv_files, db, fit, geo, notify, pace, requirements, rules, settings_store, views
+from scraper.settings import config, settings_store
+from scraper.cv import cv_details, cv_files, fit
+from scraper.storage import db
+from scraper.parsing import geo
+from scraper.jobs import notify
+from scraper.insights import pace
+from scraper.offers import requirements, views
+from scraper.rules import rules
 from scraper.common.predicates import is_dict, is_list, is_present
 
 bp = Blueprint("settings", __name__)
@@ -20,6 +27,14 @@ def config_with_files(cfg: dict) -> dict:
     out["cv_profiles"] = [{**p, "file": cv_files.info(current_user_id(), p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
     out["cv_details"] = cv_details.normalize(cfg.get("cv_details"))
     return out
+
+
+#: languages of the panel (the frontend translates; the API stays in English)
+UI_LANGUAGES = ("en", "pl")
+
+
+def is_known_ui_language(value: object) -> bool:
+    return value in UI_LANGUAGES
 
 
 def is_blank_coordinate(value: object) -> bool:
@@ -111,6 +126,8 @@ def put_config():
         cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
     if is_sent("saved_views", new):
         cfg["saved_views"] = views.normalize(new["saved_views"])
+    if is_known_ui_language(new.get("ui_language")):
+        cfg["ui_language"] = new["ui_language"]
     if is_sent("cv_details", new):
         cfg["cv_details"] = cv_details.normalize(new["cv_details"])
     user_id = current_user_id()

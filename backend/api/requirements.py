@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, Response
 
 from api.common import user_cfg
-from scraper import requirements
+from scraper.offers import requirements
 
 bp = Blueprint("requirements", __name__)
 

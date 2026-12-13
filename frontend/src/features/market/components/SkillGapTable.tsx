@@ -1,6 +1,7 @@
 import { Check, CircleAlert } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { SkillDemand } from '@/features/market/types/skillGaps';
+import { t } from '@/shared/i18n/translate';
 
 const isMissing = (s: SkillDemand) => !s.in_cv;
 
@@ -20,11 +21,11 @@ function SkillRow({ s }: { s: SkillDemand }) {
 			<td>
 				{missing ? (
 					<span className='inline-flex items-center gap-1 text-warn'>
-						<CircleAlert className='size-4' /> not in CV
+						<CircleAlert className='size-4' /> {t('not in CV')}
 					</span>
 				) : (
 					<span className='inline-flex items-center gap-1 text-muted-foreground'>
-						<Check className='size-4' /> you have it
+						<Check className='size-4' /> {t('you have it')}
 					</span>
 				)}
 			</td>
@@ -38,12 +39,12 @@ export function SkillGapTable({ skills }: { skills: SkillDemand[] }) {
 		<table className='data-table'>
 			<thead>
 				<tr className='border-b text-left text-xs text-muted-foreground'>
-					<th scope='col'>Skill</th>
-					<th scope='col'>How often</th>
+					<th scope='col'>{t('Skill')}</th>
+					<th scope='col'>{t('How often')}</th>
 					<th scope='col' className='num'>
-						Offers
+						{t('Offers')}
 					</th>
-					<th scope='col'>In CV</th>
+					<th scope='col'>{t('In CV')}</th>
 				</tr>
 			</thead>
 			<tbody>

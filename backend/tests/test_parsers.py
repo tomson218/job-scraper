@@ -10,10 +10,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scraper import detect, salary
-from scraper import db, models, geo, fit, skills, alive
-from scraper.config import merge_keywords
-from scraper.generic import offers_from_links, soup_links, offers_from_json
+from scraper.parsing import detect, salary
+from scraper.storage import db
+from scraper.parsing import models, geo, skills
+from scraper.cv import fit
+from scraper.jobs import alive
+from scraper.settings.config import merge_keywords
+from scraper.web.generic import offers_from_links, soup_links, offers_from_json
 from scraper.sources.justjoin import JustJoin
 from scraper.sources.nofluffjobs import NoFluffJobs
 from scraper.sources.olx import Olx

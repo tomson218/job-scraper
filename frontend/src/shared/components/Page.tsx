@@ -1,6 +1,7 @@
 // Shared elements of the router views (pages).
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { t } from '@/shared/i18n/translate';
 
 /** View header: title (h2 – h1 is in the app header), description and optional actions. */
 export function PageHeader({
@@ -28,10 +29,10 @@ export function PageState({ error }: { error?: Error | null }) {
 	return (
 		<p className='flex items-center gap-2 py-10 text-muted-foreground' role={error ? 'alert' : 'status'}>
 			{error ? (
-				`Could not load data: ${error.message}`
+				t('Could not load data: {message}', { message: error.message })
 			) : (
 				<>
-					<Loader2 className='size-4 animate-spin' /> loading…
+					<Loader2 className='size-4 animate-spin' /> {t('loading…')}
 				</>
 			)}
 		</p>

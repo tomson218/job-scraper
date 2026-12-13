@@ -5,8 +5,9 @@ from datetime import timedelta
 
 from conftest import TEST_EMAIL, TEST_PASSWORD, USER
 from flask_jwt_extended import create_access_token
-from scraper import db, refresh_tokens, secret_key, users
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.accounts import refresh_tokens, secret_key, users
+from scraper.parsing.models import Offer
 
 NEW_EMAIL = "new.user@example.com"
 NEW_PASSWORD = "a long enough password"

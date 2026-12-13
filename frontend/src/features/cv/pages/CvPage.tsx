@@ -9,6 +9,7 @@ import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
+import { t } from '@/shared/i18n/translate';
 
 /** The /cv view – CV profiles with files. For each offer the panel shows which CV fits best. */
 export function CvPage() {
@@ -16,8 +17,10 @@ export function CvPage() {
 	return (
 		<main className='page'>
 			<PageHeader
-				title='My CVs'
-				description='Up to 20 profiles with CV files (PDF, DOCX, TXT). Every offer shows which CV fits it best – the "Apply" button.'
+				title={t('My CVs')}
+				description={t(
+					'Up to 20 profiles with CV files (PDF, DOCX, TXT). Every offer shows which CV fits it best – the "Apply" button.',
+				)}
 			/>
 			{cfg.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
@@ -40,8 +43,8 @@ function CvForm({ initial, initialDetails }: { initial: CvProfile[]; initialDeta
 		save.mutate(
 			{ cv_profiles: profiles, cv_details: details },
 			{
-				onSuccess: () => toast.success('CV profiles saved'),
-				onError: e => toast.error('Not saved: ' + e.message),
+				onSuccess: () => toast.success(t('CV profiles saved')),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 
@@ -61,10 +64,10 @@ function CvForm({ initial, initialDetails }: { initial: CvProfile[]; initialDeta
 			<CvDetailsForm details={details} onChange={patch => setDetails(cur => ({ ...cur, ...patch }))} />
 			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={undo}>
-					<RotateCcw /> Undo changes
+					<RotateCcw /> {t('Undo changes')}
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} {t('Save')}
 				</Button>
 			</footer>
 		</form>

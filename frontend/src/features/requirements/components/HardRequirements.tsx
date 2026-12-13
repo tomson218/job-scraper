@@ -3,6 +3,8 @@ import { CheckField } from '@/shared/components/CheckField';
 import { Field, Section } from '@/shared/components/FormParts';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { label as tl, t } from '@/shared/i18n/translate';
 import { toggle } from '@/shared/common/toggle';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import type { RequirementsDraft } from '@/features/requirements/types/draft';
@@ -15,7 +17,7 @@ interface Props {
 	onChange: (patch: Partial<RequirementsDraft>) => void;
 }
 
-const WORK_MODES: [AcceptedWorkMode, string][] = [
+const WORK_MODES: [AcceptedWorkMode, TextKey][] = [
 	['remote', 'Remote'],
 	['hybrid', 'Hybrid'],
 	['office', 'On-site'],
@@ -31,29 +33,29 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 	});
 
 	return (
-		<Section title='Hard requirements' hint='offers that clearly break them get a ⚠ badge in the list'>
+		<Section title={t('Hard requirements')} hint={t('offers that clearly break them get a ⚠ badge in the list')}>
 			<fieldset className='field-row'>
-				<Field label='Minimum on employment contract (UoP)' hint='PLN gross / month'>
-					<Input placeholder='e.g. 8000' {...amount('min_salary_uop')} />
+				<Field label={t('Minimum on employment contract (UoP)')} hint={t('PLN gross / month')}>
+					<Input placeholder={t('e.g. 8000')} {...amount('min_salary_uop')} />
 				</Field>
-				<Field label='Minimum on B2B' hint='PLN net / month (invoice)'>
-					<Input placeholder='e.g. 12000' {...amount('min_salary_b2b')} />
+				<Field label={t('Minimum on B2B')} hint={t('PLN net / month (invoice)')}>
+					<Input placeholder={t('e.g. 12000')} {...amount('min_salary_b2b')} />
 				</Field>
-				<Field label='Max commute' hint='km by car from home'>
-					<Input placeholder='e.g. 60' {...amount('max_km')} />
+				<Field label={t('Max commute')} hint={t('km by car from home')}>
+					<Input placeholder={t('e.g. 60')} {...amount('max_km')} />
 				</Field>
-				<Field label='Max commute time' hint='minutes'>
-					<Input placeholder='e.g. 45' {...amount('max_minutes')} />
+				<Field label={t('Max commute time')} hint={t('minutes')}>
+					<Input placeholder={t('e.g. 45')} {...amount('max_minutes')} />
 				</Field>
 			</fieldset>
 			<fieldset className='stack-sm'>
-				<legend className='text-sm font-semibold'>Accepted contracts</legend>
-				<small className='text-hint'>nothing selected = any contract</small>
+				<legend className='text-sm font-semibold'>{t('Accepted contracts')}</legend>
+				<small className='text-hint'>{t('nothing selected = any contract')}</small>
 				<fieldset className='field-row items-stretch'>
 					{contractOptions.map(([key, label]) => (
 						<CheckField
 							key={key}
-							label={label}
+							label={tl(label)}
 							checked={d.contracts.includes(key)}
 							onChange={() => onChange({ contracts: toggle(d.contracts, key) })}
 						/>
@@ -61,20 +63,20 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 				</fieldset>
 			</fieldset>
 			<fieldset className='stack-sm'>
-				<legend className='text-sm font-semibold'>Accepted work mode</legend>
-				<small className='text-hint'>nothing selected = any mode</small>
+				<legend className='text-sm font-semibold'>{t('Accepted work mode')}</legend>
+				<small className='text-hint'>{t('nothing selected = any mode')}</small>
 				<fieldset className='field-row items-stretch'>
 					{WORK_MODES.map(([key, label]) => (
 						<CheckField
 							key={key}
-							label={label}
+							label={t(label)}
 							checked={d.work_modes.includes(key)}
 							onChange={() => onChange({ work_modes: toggle(d.work_modes, key) })}
 						/>
 					))}
 				</fieldset>
 			</fieldset>
-			<Field label='Technologies I avoid' hint='one per line or comma-separated, e.g. PHP, WordPress'>
+			<Field label={t('Technologies I avoid')} hint={t('one per line or comma-separated, e.g. PHP, WordPress')}>
 				<Textarea
 					rows={2}
 					className='max-w-xl'

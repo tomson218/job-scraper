@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import config, market, models, settings_store
+from scraper.settings import config, settings_store
+from scraper.insights import market
+from scraper.parsing import models
 
 PROFILES = [{"id": "data", "name": "Data", "skills": ["SQL", "Python"], "roles": [], "years": 1, "level": "junior"},
             {"id": "web", "name": "Web", "skills": ["React"], "roles": [], "years": 1, "level": "junior"}]

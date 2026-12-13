@@ -3,7 +3,10 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import alive, config, db, models, settings_store
+from scraper.jobs import alive
+from scraper.settings import config, settings_store
+from scraper.storage import db
+from scraper.parsing import models
 
 PAGE = """<html><head><script>var x = 1;</script></head><body>
 <nav>Menu Oferty Firmy</nav>

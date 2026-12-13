@@ -3,6 +3,7 @@ import { BriefcaseBusiness } from 'lucide-react';
 import { useCurrentUser } from '@/features/auth/api/queries/useCurrentUser';
 import { afterLoginPath } from '@/features/auth/model/redirect';
 import { PageState } from '@/shared/components/Page';
+import { t } from '@/shared/i18n/translate';
 
 /** Frame of /login and /register. A logged-in user is sent on (back to the page they wanted). */
 export function AuthLayout() {
@@ -19,7 +20,7 @@ export function AuthLayout() {
 					aria-hidden='true'>
 					<BriefcaseBusiness className='size-5' />
 				</span>
-				<h1 className='text-xl font-semibold tracking-tight'>Job offers</h1>
+				<h1 className='text-xl font-semibold tracking-tight'>{t('Job offers')}</h1>
 			</header>
 			{isPending ? <PageState error={error} /> : <Outlet />}
 		</main>

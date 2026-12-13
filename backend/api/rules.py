@@ -2,7 +2,8 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import current_user_id, user_cfg
-from scraper import rules, settings_store
+from scraper.rules import rules
+from scraper.settings import settings_store
 
 bp = Blueprint("rules", __name__)
 

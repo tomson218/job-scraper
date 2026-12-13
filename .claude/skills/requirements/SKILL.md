@@ -13,7 +13,7 @@ Backend (`backend/`):
 
 - api/requirements.py
 - api/settings.py (saving, PUT /api/config)
-- scraper/requirements.py
+- scraper/offers/requirements.py
 
 Frontend: `frontend/src/features/requirements/`
 

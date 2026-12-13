@@ -20,13 +20,16 @@ import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { TailoredCvFile } from '@/features/cv/types/tailoredCv';
 import type { Offer } from '@/features/offers/types/offer';
 
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
 interface Props {
 	offer: Offer;
 	profileId: CvProfile['id'];
 	onClose: () => void;
 }
 
-const FIELD_LABELS: Record<CvDetailsField, string> = {
+const FIELD_LABELS: Record<CvDetailsField, TextKey> = {
 	full_name: 'full name',
 	email: 'e-mail',
 	experience: 'experience',
@@ -53,14 +56,14 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 	const [saveSkills, setSaveSkills] = useState(false);
 
 	const p = preview.data;
-	const missingDetails = (p?.missing_details ?? []).map(f => FIELD_LABELS[f]).join(', ');
+	const missingDetails = (p?.missing_details ?? []).map(f => t(FIELD_LABELS[f])).join(', ');
 	const needsDetails = missingDetails !== '';
 	const hasMatched = (p?.matched.length ?? 0) > 0;
 	const hasMissing = (p?.missing.length ?? 0) > 0;
 	const hasOther = (p?.other.length ?? 0) > 0;
 	const hasTicked = ticked.length > 0;
 	const canDownload = !!p && !needsDetails && !download.isPending;
-	const loadError = preview.error ? `Could not load: ${preview.error.message}` : '';
+	const loadError = preview.error ? t('Could not load: {message}', { message: preview.error.message }) : '';
 
 	const handleOpenChange = (open: boolean) => {
 		if (!open) onClose();
@@ -73,10 +76,10 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 			{
 				onSuccess: file => {
 					saveFile(file);
-					toast.success(`CV saved: ${file.fileName}`);
+					toast.success(t('CV saved: {name}', { name: file.fileName }));
 					onClose();
 				},
-				onError: e => toast.error('CV not made: ' + e.message),
+				onError: e => toast.error(t('CV not made: {message}', { message: e.message })),
 			},
 		);
 	};
@@ -85,26 +88,29 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 		<Dialog open onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-xl'>
 				<DialogHeader>
-					<DialogTitle className='line-clamp-2'>Tailor CV: {p?.headline ?? offer.title}</DialogTitle>
+					<DialogTitle className='line-clamp-2'>
+						{t('Tailor CV: {title}', { title: p?.headline ?? offer.title })}
+					</DialogTitle>
 					<DialogDescription>
-						{offer.company} · profile {p?.profile_name ?? '…'} · Word file you can still edit
+						{offer.company} · {t('profile {name}', { name: p?.profile_name ?? '…' })} ·{' '}
+						{t('Word file you can still edit')}
 					</DialogDescription>
 				</DialogHeader>
-				{preview.isPending && <Loader2 className='mx-auto size-5 animate-spin' aria-label='loading' />}
+				{preview.isPending && <Loader2 className='mx-auto size-5 animate-spin' aria-label={t('loading')} />}
 				{loadError && <p role='alert'>{loadError}</p>}
 				{p && (
 					<section className='stack-md text-sm'>
 						{needsDetails && (
 							<p role='alert' className='rounded-lg border border-amber-500/50 bg-amber-500/10 p-2'>
-								Fill in your {missingDetails} in{' '}
+								{t('Fill in your {fields} in', { fields: missingDetails })}{' '}
 								<Link to='/cv' className='underline underline-offset-2' onClick={onClose}>
-									My CVs → Details for generated CVs
-								</Link>{' '}
-								first.
+									{t('My CVs → Details for generated CVs')}
+								</Link>
+								{t(' first.')}
 							</p>
 						)}
-						<section className='stack-xs' aria-label='Your skills this offer asks for'>
-							<h4 className='font-semibold'>Your skills this offer asks for – listed first</h4>
+						<section className='stack-xs' aria-label={t('Your skills this offer asks for')}>
+							<h4 className='font-semibold'>{t('Your skills this offer asks for – listed first')}</h4>
 							{hasMatched ? (
 								<ul className='cluster gap-1'>
 									{p.matched.map(s => (
@@ -114,13 +120,13 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 									))}
 								</ul>
 							) : (
-								<p className='text-hint'>None of the offer’s skills are in this profile.</p>
+								<p className='text-hint'>{t('None of the offer’s skills are in this profile.')}</p>
 							)}
 						</section>
 						{hasMissing && (
 							<fieldset className='stack-xs'>
 								<legend className='mb-1 font-semibold'>
-									Asked for, not in your profile – tick only what you really know
+									{t('Asked for, not in your profile – tick only what you really know')}
 								</legend>
 								{p.missing.map(s => (
 									<CheckField
@@ -132,11 +138,17 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 								))}
 							</fieldset>
 						)}
-						{hasOther && <p className='text-hint'>Also listed, after them: {p.other.join(', ')}.</p>}
+						{hasOther && (
+							<p className='text-hint'>
+								{t('Also listed, after them: {skills}.', { skills: p.other.join(', ') })}
+							</p>
+						)}
 						{hasTicked && (
 							<CheckField
-								label={`Also add the ticked skills to the profile “${p.profile_name}”`}
-								title='Your match scores will count them from now on'
+								label={t('Also add the ticked skills to the profile “{name}”', {
+									name: p.profile_name,
+								})}
+								title={t('Your match scores will count them from now on')}
 								checked={saveSkills}
 								onChange={setSaveSkills}
 							/>
@@ -145,7 +157,8 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 				)}
 				<DialogFooter>
 					<Button type='button' onClick={submit} disabled={!canDownload}>
-						{download.isPending ? <Loader2 className='animate-spin' /> : <Download />} Download CV (.docx)
+						{download.isPending ? <Loader2 className='animate-spin' /> : <Download />}{' '}
+						{t('Download CV (.docx)')}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

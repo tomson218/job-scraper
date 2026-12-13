@@ -2,12 +2,12 @@
 (api.justjoin.it does not work; a proxy on the same domain does: /api/candidate-api/)"""
 from urllib.parse import quote
 
-from ..generic import offers_from_links, walk
-from ..models import Offer
-from ..detect import normalize_level, detect_contracts, CONTRACT_LABELS
-from ..salary import to_float
-from ..textutil import iso
-from ..net import Blocked
+from scraper.web.generic import offers_from_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import normalize_level, detect_contracts, CONTRACT_LABELS
+from scraper.parsing.salary import to_float
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked
 from .base import Source
 
 API = "https://justjoin.it/api/candidate-api/offers"

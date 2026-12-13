@@ -13,8 +13,8 @@ Backend (`backend/`):
 
 - api/settings.py
 - api/notify.py
-- scraper/config.py
-- scraper/notify.py
+- scraper/settings/config.py
+- scraper/jobs/notify.py
 - config.default.json
 
 Frontend: `frontend/src/features/settings/`

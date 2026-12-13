@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import db
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.parsing.models import Offer
 
 
 def test_api_filters_by_commute_time_and_english(client, seed):

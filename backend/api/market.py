@@ -4,7 +4,9 @@ from __future__ import annotations
 from flask import Blueprint, jsonify, request
 
 from api.common import ALL_ROWS, current_user_id, cv_profiles, group_patterns, to_int, user_cfg
-from scraper import db, market, rules, salary_insights
+from scraper.storage import db
+from scraper.insights import market, salary_insights
+from scraper.rules import rules
 
 bp = Blueprint("market", __name__)
 

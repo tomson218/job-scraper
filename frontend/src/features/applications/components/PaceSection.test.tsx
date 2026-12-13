@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderRoute } from '@/test/render';
+import { chooseOption, renderRoute } from '@/test/render';
 import { db } from '@/test/server';
 
 const today = () => screen.findByRole('article', { name: 'Today' });
@@ -55,7 +55,7 @@ describe("PaceSection – the pace of the search and today's goal", () => {
 		const { user } = renderRoute('/statistics');
 		await screen.findByRole('table', { name: 'Per day' });
 
-		await user.selectOptions(screen.getByLabelText('Show'), 'week');
+		await chooseOption(user, 'Show', 'per week');
 
 		const result = (await screen.findByRole('table', { name: 'Per week' })).tagName;
 		const expected = 'TABLE';

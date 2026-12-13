@@ -1,7 +1,10 @@
 import { countWithShare } from '@/features/applications/lib/share';
 import type { ApplicationGroup } from '@/features/applications/types/applicationStats';
 
-const COLUMNS = ['Applications', 'Reply', 'Interview', 'Rejected', 'Waiting'];
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
+const COLUMNS: TextKey[] = ['Applications', 'Reply', 'Interview', 'Rejected', 'Waiting'];
 
 function GroupRow({ group }: { group: ApplicationGroup }) {
 	const total = group.applications;
@@ -28,10 +31,10 @@ export function ApplicationTable({ title, groups }: { title: string; groups: App
 			<caption>{title}</caption>
 			<thead>
 				<tr>
-					<th scope='col'>Name</th>
+					<th scope='col'>{t('Name')}</th>
 					{COLUMNS.map(column => (
 						<th key={column} scope='col' className='num'>
-							{column}
+							{t(column)}
 						</th>
 					))}
 				</tr>

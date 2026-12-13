@@ -6,7 +6,7 @@ cd /d "%~dp0.."
 call scripts\setup-env.bat || exit /b 1
 if not exist data mkdir data
 pushd backend
-"..\%PY%" -m scraper.run >> "..\data\refresh.log" 2>&1
+"..\%PY%" -m scraper.jobs.run >> "..\data\refresh.log" 2>&1
 set RESULT=%ERRORLEVEL%
 popd
 exit /b %RESULT%

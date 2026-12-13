@@ -11,6 +11,7 @@ import type { RequirementsDraft } from '@/features/requirements/types/draft';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
+import { t } from '@/shared/i18n/translate';
 
 const MARKDOWN_URL = '/api/requirements.md';
 
@@ -19,16 +20,16 @@ export function RequirementsPage() {
 	const cfg = useConfig();
 	const description = (
 		<>
-			What you expect from a job. Also saved to the file <code>data/requirements.md</code> (preview:{' '}
+			{t('What you expect from a job. Also saved to the file')} <code>data/requirements.md</code> ({t('preview:')}{' '}
 			<a className='underline' href={MARKDOWN_URL} target='_blank' rel='noreferrer'>
 				requirements.md
 			</a>
-			) – the AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.
+			) {t('– the AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.')}
 		</>
 	);
 	return (
 		<main className='page'>
-			<PageHeader title='My requirements' description={description} />
+			<PageHeader title={t('My requirements')} description={description} />
 			{cfg.data ? <RequirementsForm initial={cfg.data.requirements} /> : <PageState error={cfg.error} />}
 		</main>
 	);
@@ -47,9 +48,9 @@ function RequirementsForm({ initial }: { initial: Requirements }) {
 			{
 				onSuccess: cfg => {
 					setDraft(toRequirementsDraft(cfg.requirements)); // show what the server kept (e.g. "abc" -> empty)
-					toast.success('Requirements saved');
+					toast.success(t('Requirements saved'));
 				},
-				onError: e => toast.error('Not saved: ' + e.message),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 
@@ -64,10 +65,10 @@ function RequirementsForm({ initial }: { initial: Requirements }) {
 			<Preferences draft={draft} onChange={update} />
 			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setDraft(toRequirementsDraft(initial))}>
-					<RotateCcw /> Undo changes
+					<RotateCcw /> {t('Undo changes')}
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} {t('Save')}
 				</Button>
 			</footer>
 		</form>

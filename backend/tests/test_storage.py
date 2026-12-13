@@ -4,7 +4,8 @@ import sqlite3
 
 import pytest
 
-from scraper import db, models
+from scraper.storage import db
+from scraper.parsing import models
 
 
 @pytest.fixture

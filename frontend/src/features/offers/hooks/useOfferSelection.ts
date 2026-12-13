@@ -5,6 +5,7 @@ import { toParams } from '@/features/offers/filters/model';
 import type { Filters } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferPickHandler, OfferSelection } from '@/features/offers/types/ui';
+import { t } from '@/shared/i18n/translate';
 
 /** Selected offers: single, Shift+click range, or all matching the filters. */
 export function useOfferSelection(filters: Filters, offers: Offer[]) {
@@ -65,7 +66,7 @@ export function useOfferSelection(filters: Filters, offers: Offer[]) {
 			setSelected(new Set(r.uids));
 			setAllMatching(true);
 		} catch (e) {
-			toast.error('Could not load the offer list: ' + (e as Error).message);
+			toast.error(t('Could not load the offer list: {message}', { message: (e as Error).message }));
 		} finally {
 			setLoadingAll(false);
 		}

@@ -22,7 +22,11 @@ import pytest  # noqa: E402
 import requests  # noqa: E402
 from flask.testing import FlaskClient  # noqa: E402
 
-from scraper import config, db, models, travel, users  # noqa: E402
+from scraper.settings import config
+from scraper.storage import db
+from scraper.parsing import models
+from scraper.jobs import travel
+from scraper.accounts import users
 
 
 class OfflineSession:

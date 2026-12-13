@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/shared/components/ui/switch';
 import { CheckField } from '@/shared/components/CheckField';
 import { cn } from '@/shared/lib/utils';
+import { label as tl, t } from '@/shared/i18n/translate';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Rule, RuleWhen } from '@/features/settings/types/config';
 
@@ -54,22 +55,22 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 				<Switch
 					checked={r.enabled}
 					onCheckedChange={enabled => onChange({ ...r, enabled })}
-					aria-label='Rule enabled'
+					aria-label={t('Rule enabled')}
 				/>
 				<Input
 					className='h-8 min-w-60 flex-1'
 					value={r.name}
-					aria-label='Rule name'
+					aria-label={t('Rule name')}
 					onChange={e => onChange({ ...r, name: e.target.value })}
 				/>
 				<Select value={actionKey(r.action)} onValueChange={v => onChange({ ...r, action: actionByKey(v) })}>
-					<SelectTrigger size='sm' aria-label='Action' className='w-44'>
+					<SelectTrigger size='sm' aria-label={t('Action')} className='w-44'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
 						{ACTIONS.map(([k, label]) => (
 							<SelectItem key={k} value={k}>
-								→ {label}
+								→ {tl(label)}
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -80,7 +81,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					size='icon-sm'
 					disabled={isFirst}
 					onClick={() => onMove(-1)}
-					aria-label='Move up'>
+					aria-label={t('Move up')}>
 					<ArrowUp />
 				</Button>
 				<Button
@@ -89,7 +90,7 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					size='icon-sm'
 					disabled={isLast}
 					onClick={() => onMove(1)}
-					aria-label='Move down'>
+					aria-label={t('Move down')}>
 					<ArrowDown />
 				</Button>
 				<Button
@@ -97,17 +98,21 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 					variant='ghost'
 					size='icon-sm'
 					onClick={onRemove}
-					aria-label='Delete rule'
+					aria-label={t('Delete rule')}
 					className='text-destructive'>
 					<Trash2 />
 				</Button>
 			</header>
 
-			<RuleRow label='Where' hint='any one is enough'>
-				<CheckField label='remote from Poland' checked={!!w.remote} onChange={remote => setWhen({ remote })} />
-				<CheckField label='my regions' checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
+			<RuleRow label={t('Where')} hint={t('any one is enough')}>
+				<CheckField
+					label={t('remote from Poland')}
+					checked={!!w.remote}
+					onChange={remote => setWhen({ remote })}
+				/>
+				<CheckField label={t('my regions')} checked={!!w.my_voi} onChange={my_voi => setWhen({ my_voi })} />
 				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
-					commute up to
+					{t('commute up to')}
 					<Input
 						type='number'
 						min={1}
@@ -115,107 +120,108 @@ export function RuleCard({ rule: r, position, meta, isFirst, isLast, onChange, o
 						className='h-8 w-20'
 						placeholder='—'
 						value={kmValue}
-						aria-label='Maximum commute from home (km)'
+						aria-label={t('Maximum commute from home (km)')}
 						onChange={e => setWhen({ max_km: kmFromInput(e.target.value) })}
 					/>
 					km
 				</Label>
 				{meta.voivodeships.map(([k, label]) => (
 					<RuleChip key={k} on={isIn(w.voi, k)} onClick={() => setWhen({ voi: toggled(w.voi, k) })}>
-						{label}
+						{tl(label)}
 					</RuleChip>
 				))}
 			</RuleRow>
 
-			<RuleRow label='Experience'>
+			<RuleRow label={t('Experience')}>
 				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
-					at most
+					{t('at most')}
 					<Input
 						type='number'
 						min={0}
 						max={20}
 						className='h-8 w-20'
-						placeholder='any'
+						placeholder={t('any')}
 						value={yearsValue}
-						aria-label='Maximum years of experience'
+						aria-label={t('Maximum years of experience')}
 						onChange={e => setWhen({ max_years: yearsFromInput(e.target.value) })}
 					/>
-					years
+					{t('years')}
 				</Label>
 				{showYearsHint && (
 					<small className='text-hint'>
-						when the offer does not state the years – it matches unless it is "senior" ("? experience"
-						badge)
+						{t(
+							'when the offer does not state the years – it matches unless it is "senior" ("? experience" badge)',
+						)}
 					</small>
 				)}
 			</RuleRow>
 
-			<RuleRow label='Contract'>
-				<span className='text-subtle'>only:</span>
+			<RuleRow label={t('Contract')}>
+				<span className='text-subtle'>{t('only:')}</span>
 				{meta.contracts.map(([k, label]) => (
 					<RuleChip
 						key={k}
 						on={isIn(w.contract_only, k)}
 						onClick={() => setWhen({ contract_only: toggled(w.contract_only, k) })}>
-						{label}
+						{tl(label)}
 					</RuleChip>
 				))}
-				<span className='ml-2 text-sm text-muted-foreground'>contains:</span>
+				<span className='ml-2 text-sm text-muted-foreground'>{t('contains:')}</span>
 				{meta.contracts.map(([k, label]) => (
 					<RuleChip
 						key={k}
 						on={isIn(w.contract_any, k)}
 						onClick={() => setWhen({ contract_any: toggled(w.contract_any, k) })}>
-						{label}
+						{tl(label)}
 					</RuleChip>
 				))}
 			</RuleRow>
 
-			<RuleRow label='Level'>
+			<RuleRow label={t('Level')}>
 				{LEVELS.map(([k, label]) => (
 					<RuleChip key={k} on={isIn(w.levels, k)} onClick={() => setWhen({ levels: toggled(w.levels, k) })}>
-						{label}
+						{tl(label)}
 					</RuleChip>
 				))}
 				<Select value={groupValue} onValueChange={v => setWhen({ group: v === ANY_GROUP ? '' : v })}>
-					<SelectTrigger size='sm' aria-label='Job title group' className='ml-2'>
+					<SelectTrigger size='sm' aria-label={t('Job title group')} className='ml-2'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value={ANY_GROUP}>any job title group</SelectItem>
+						<SelectItem value={ANY_GROUP}>{t('any job title group')}</SelectItem>
 						{meta.title_groups.map(g => (
 							<SelectItem key={g.name} value={g.name}>
-								group: {g.name}
+								{t('group: {name}', { name: g.name })}
 							</SelectItem>
 						))}
 					</SelectContent>
 				</Select>
 			</RuleRow>
 
-			<RuleRow label='Text'>
+			<RuleRow label={t('Text')}>
 				<RuleListInput
-					label='title contains'
+					label={t('title contains')}
 					value={w.title_any}
 					onChange={title_any => setWhen({ title_any })}
 				/>
 				<RuleListInput
-					label='company contains'
+					label={t('company contains')}
 					value={w.company_any}
 					onChange={company_any => setWhen({ company_any })}
 				/>
 				<Label className='font-normal leading-normal flex items-center gap-2 text-sm'>
-					salary from
+					{t('salary from')}
 					<Input
 						type='number'
 						min={0}
 						step={500}
 						className='h-8 w-28'
-						placeholder='any'
+						placeholder={t('any')}
 						value={salaryValue}
-						aria-label='Minimum salary (PLN/month)'
+						aria-label={t('Minimum salary (PLN/month)')}
 						onChange={e => setWhen({ min_salary: Math.max(0, +e.target.value || 0) })}
 					/>
-					PLN/month
+					{t('PLN/month')}
 				</Label>
 			</RuleRow>
 		</li>

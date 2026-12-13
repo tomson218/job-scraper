@@ -1,12 +1,12 @@
 """theprotocol.it (Grupa Pracuj) – a Next.js page; data from __NEXT_DATA__ or from links."""
 from urllib.parse import quote
 
-from ..generic import offers_from_json, offers_from_links, soup_links, walk
-from ..models import Offer
-from ..detect import normalize_level, work_mode_from
-from ..salary import to_float
-from ..textutil import iso
-from ..net import Blocked, next_data
+from scraper.web.generic import offers_from_json, offers_from_links, soup_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import normalize_level, work_mode_from
+from scraper.parsing.salary import to_float
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked, next_data
 from .base import Source
 
 LINK_RX = r"theprotocol\.it/szczegoly/praca/"

@@ -9,6 +9,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
+import { t } from '@/shared/i18n/translate';
 
 type ConfirmFn = (title: string, description?: string) => Promise<boolean>;
 const ConfirmCtx = createContext<ConfirmFn>(async () => false);
@@ -38,8 +39,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 						{state?.description && <AlertDialogDescription>{state.description}</AlertDialogDescription>}
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel onClick={() => done(false)}>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={() => done(true)}>Yes</AlertDialogAction>
+						<AlertDialogCancel onClick={() => done(false)}>{t('Cancel')}</AlertDialogCancel>
+						<AlertDialogAction onClick={() => done(true)}>{t('Yes')}</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>

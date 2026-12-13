@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { usePreviewRules } from '@/features/rules/api/rules';
 import type { RulePreviewItem, RulesPreview, RulesPreviewBody } from '@/features/rules/types/rules';
-import { countOf } from '@/shared/common/countOf';
+import { t } from '@/shared/i18n/translate';
 
 const sampleText = (s: RulePreviewItem['samples'][number]) => (s.company ? `${s.title} (${s.company})` : s.title);
 const hasMore = (r: RulePreviewItem) => r.count > r.samples.length;
@@ -26,36 +26,52 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 		alive.mutate(uncheckedUids, {
 			onSuccess: r =>
 				r.started
-					? toast(`Checking ${countOf(checkedNow, 'offer')} – then click "Preview" again`)
-					: toast.warning('Another task is running – try again in a moment'),
+					? toast(
+							t(
+								'Checking {count} offer – then click "Preview" again|Checking {count} offers – then click "Preview" again',
+								{ count: checkedNow },
+							),
+						)
+					: toast.warning(t('Another task is running – try again in a moment')),
 		});
 
 	return (
-		<section className='grid gap-2 rounded-xl border border-dashed p-3.5' aria-label='Rules preview'>
+		<section className='grid gap-2 rounded-xl border border-dashed p-3.5' aria-label={t('Rules preview')}>
 			<p className='cluster'>
 				<Button type='button' variant='secondary' size='sm' onClick={run} disabled={preview.isPending}>
-					{preview.isPending ? <Loader2 className='animate-spin' /> : <Eye />} Preview: what will the rules
-					do?
+					{preview.isPending ? <Loader2 className='animate-spin' /> : <Eye />}{' '}
+					{t('Preview: what will the rules do?')}
 				</Button>
-				<small className='text-hint'>computed from the unsaved form – nothing changes in the offers</small>
+				<small className='text-hint'>
+					{t('computed from the unsaved form – nothing changes in the offers')}
+				</small>
 			</p>
 			{data && (
 				<>
 					<p className='text-sm'>
-						The rules will look at <b>{data.candidates}</b> offers (new, not starred, not touched by rules)
-						and change <b>{data.total}</b>.
+						{t(
+							'The rules will look at {candidates} offers (new, not starred, not touched by rules) and change {total}.',
+							{
+								candidates: data.candidates,
+								total: data.total,
+							},
+						)}
 					</p>
 					{hasUnchecked && (
 						<p className='flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
-							{uncheckedUids.length} of them have no checked page content yet (years of experience,
-							excluding phrases).
+							{t(
+								'{count} of them have no checked page content yet (years of experience, excluding phrases).',
+								{
+									count: uncheckedUids.length,
+								},
+							)}
 							<Button
 								type='button'
 								variant='outline'
 								size='sm'
 								onClick={checkFirst}
 								disabled={alive.isPending}>
-								<ScanSearch /> Check them first
+								<ScanSearch /> {t('Check them first')}
 							</Button>
 						</p>
 					)}

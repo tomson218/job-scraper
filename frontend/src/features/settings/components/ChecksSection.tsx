@@ -1,6 +1,7 @@
 import { Input } from '@/shared/components/ui/input';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	draft: Draft;
@@ -11,8 +12,8 @@ interface Props {
 export function ChecksSection({ draft: d, onChange: set }: Props) {
 	return (
 		<>
-			<Section title='Follow-up after applying'>
-				<Field label='Remind after (days without a reply)'>
+			<Section title={t('Follow-up after applying')}>
+				<Field label={t('Remind after (days without a reply)')}>
 					<Input
 						type='number'
 						min={1}
@@ -24,14 +25,14 @@ export function ChecksSection({ draft: d, onChange: set }: Props) {
 				</Field>
 			</Section>
 
-			<Section title='Offer liveness'>
+			<Section title={t('Offer liveness')}>
 				<fieldset className='field-row gap-6'>
 					<SwitchRow
 						checked={d.aliveAfter}
 						onChange={aliveAfter => set({ aliveAfter })}
-						label='Check automatically after every fetch'
+						label={t('Check automatically after every fetch')}
 					/>
-					<Field label='Check again after (hours)'>
+					<Field label={t('Check again after (hours)')}>
 						<Input
 							type='number'
 							min={1}

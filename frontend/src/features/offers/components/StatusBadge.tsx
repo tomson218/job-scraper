@@ -3,6 +3,7 @@ import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
 import type { OfferStatus } from '@/features/offers/types/status';
+import { t } from '@/shared/i18n/translate';
 
 const chip = 'h-5 rounded-md px-1.5 text-[11.5px] font-semibold';
 
@@ -26,7 +27,7 @@ export function StatusBadge({ status }: { status: OfferStatus }) {
 	if (isNew(status)) return null;
 	return (
 		<Badge variant='outline' className={cn(chip, STATUS_COLOR[status])} data-status={status}>
-			{STATUS_LABEL[status]}
+			{t(STATUS_LABEL[status])}
 		</Badge>
 	);
 }
@@ -35,7 +36,7 @@ export function StatusBadge({ status }: { status: OfferStatus }) {
 export function StarredBadge() {
 	return (
 		<Badge variant='outline' className={cn(chip, STARRED_COLOR)} data-status='starred'>
-			<Star className='fill-current' /> Starred
+			<Star className='fill-current' /> {t('Starred')}
 		</Badge>
 	);
 }

@@ -105,11 +105,28 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
   (Enforced by `src/test/imports.test.ts` – the test fails if any `index.ts` appears in `src/`.)
 - Only the `@/…` alias, no relative imports `./` `../` (enforced by `src/test/imports.test.ts`).
 
+## Texts (English / Polish)
+
+- Every text the user sees goes through `t()` from `@/shared/i18n/translate`: `t('Save')`,
+  `t('Fetching: {name}', { name })`. The English text is the key; its Polish version goes into
+  `src/shared/i18n/pl/<area>.ts` (common, offers, cv, settings, insights). A key missing there fails the type check.
+- Counted texts: `t('{count} offer|{count} offers', { count })` – English `one|other`, Polish `one|few|many`
+  (`'{count} oferta|{count} oferty|{count} ofert'`). A test checks the three forms and the `{parameters}`.
+- Call `t()` while rendering, never at module level. Constant lists keep English keys typed as `TextKey` and are
+  translated where they are shown: `t(STATUS_LABEL[status])`. Labels that come with the data (e.g. contract names from
+  `/api/meta`) go through `label()`, which translates only what the dictionary knows.
+- Dates and numbers: `toLocaleString(locale())` from `@/shared/i18n/language`, not a fixed `'en-GB'`.
+- Tests run in English (`setup.ts` resets the language); switch with `setLanguage('pl')` to test Polish.
+
 ## Other (frontend)
 
 - TypeScript `strict`, no `any`; API response types live in `types/`, fields reuse model types instead of copying them.
 - Talk to the API only through TanStack Query hooks in `api/`; components never call `http` directly.
 - Accessibility: semantic elements, `aria-label` on icon buttons.
+- Form controls are shadcn/ui components, never raw tags: `Button`, `Input`, `Label`, `Textarea`, `Checkbox`/`CheckField`,
+  `Switch`/`SwitchRow`, and for a drop-down `OptionSelect` (`@/shared/components/OptionSelect` – a shadcn `Select` from an
+  options list, `''` allowed) or `Select` itself. ESLint rejects `<button>`, `<input>`, `<label>`, `<select>`, `<option>`
+  and `<textarea>` outside `src/shared/components/ui/`. In tests pick an option with `chooseOption(user, label, option)`.
 - HTML5 semantics over `<div>`: `header`, `main`, `section`, `fieldset` (a row of controls), `figure`, `table` – no `<div>` in components.
 - Repeated layout lives in one place, `src/styles/layout.css` (`@layer components`): `page`, `page-width`, `stack-*`, `cluster`,
   `field-row`, `text-hint`, `data-table`, `sticky-bar`… Use these classes instead of repeating Tailwind utility strings, so the

@@ -6,9 +6,9 @@ so if a board changes its URLs you can fix it in the settings without touching t
 A URL may contain {kw} – then it is opened separately for every phrase."""
 from urllib.parse import quote
 
-from ..generic import offers_from_links
-from ..models import Offer
-from ..detect import match_keywords
+from scraper.web.generic import offers_from_links
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import match_keywords
 from .base import Source
 
 

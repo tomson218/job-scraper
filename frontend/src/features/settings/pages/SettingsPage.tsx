@@ -24,6 +24,7 @@ import { ChecksSection } from '@/features/settings/components/ChecksSection';
 import { SourcesSection } from '@/features/settings/components/SourcesSection';
 import { RunsSection } from '@/features/settings/components/RunsSection';
 import { AccountSection } from '@/features/auth/components/AccountSection';
+import { t } from '@/shared/i18n/translate';
 
 /** The /settings view – phrases, job boards, regions, liveness, scrape history, account (CV profiles: /cv). */
 export function SettingsPage() {
@@ -32,8 +33,10 @@ export function SettingsPage() {
 	return (
 		<main className='page'>
 			<PageHeader
-				title='Settings'
-				description='Saved to your account in the local database. Search phrases, job boards and fetching are shared by all accounts.'
+				title={t('Settings')}
+				description={t(
+					'Saved to your account in the local database. Search phrases, job boards and fetching are shared by all accounts.',
+				)}
 			/>
 			{cfg.data && meta.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
@@ -60,8 +63,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 	const submit = () =>
 		save.mutate(toConfigUpdate(d), {
-			onSuccess: () => toast.success('Settings saved'),
-			onError: e => toast.error('Not saved: ' + e.message),
+			onSuccess: () => toast.success(t('Settings saved')),
+			onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 		});
 
 	return (
@@ -73,10 +76,10 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			}}>
 			<SearchSection draft={d} onChange={set} />
 
-			<Section title='My regions' hint='the "my regions" shortcut in the region filter'>
+			<Section title={t('My regions')} hint={t('the "my regions" shortcut in the region filter')}>
 				<fieldset
 					className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-2'
-					aria-label='My regions'>
+					aria-label={t('My regions')}>
 					{meta.voivodeships.map(([k, label]) => (
 						<CheckField
 							key={k}
@@ -89,16 +92,17 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			</Section>
 
 			<Section
-				title='Automatic rules'
-				hint='they sort new offers; the first matching rule wins, blacklists run before them'>
+				title={t('Automatic rules')}
+				hint={t('they sort new offers; the first matching rule wins, blacklists run before them')}>
 				<SwitchRow
 					checked={d.rulesAuto}
 					onChange={rulesAuto => set({ rulesAuto })}
-					label='Apply automatically after every fetch (after the "still online" check)'
+					label={t('Apply automatically after every fetch (after the "still online" check)')}
 				/>
 				<p className='text-hint'>
-					Rules only touch offers with the status "new", not starred and not changed by a rule before – they
-					never overwrite your own changes. Undo the last run with "Undo rules" above the offer list.
+					{t(
+						'Rules only touch offers with the status "new", not starred and not changed by a rule before – they never overwrite your own changes. Undo the last run with "Undo rules" above the offer list.',
+					)}
 				</p>
 				<RulesEditor rules={d.rules} onChange={rules => set({ rules })} meta={meta} previewBody={previewBody} />
 			</Section>
@@ -119,10 +123,10 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 
 			<footer className='sticky-bar'>
 				<Button type='button' variant='outline' onClick={() => setD(toDraft(initial))}>
-					<RotateCcw /> Undo changes
+					<RotateCcw /> {t('Undo changes')}
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Save
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} {t('Save')}
 				</Button>
 			</footer>
 		</form>

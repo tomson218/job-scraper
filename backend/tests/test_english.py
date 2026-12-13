@@ -1,12 +1,14 @@
-"""Required English level detected from the offer text (scraper/english.py) and its path to the API."""
+"""Required English level detected from the offer text (scraper/parsing/english.py) and its path to the API."""
 from __future__ import annotations
 
 from conftest import USER
 
 import pytest
 
-from scraper import alive, db, english
-from scraper.models import Offer
+from scraper.jobs import alive
+from scraper.storage import db
+from scraper.parsing import english
+from scraper.parsing.models import Offer
 
 
 @pytest.mark.parametrize("text, expected", [

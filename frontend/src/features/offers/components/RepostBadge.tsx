@@ -5,7 +5,10 @@ import { dateTime } from '@/shared/lib/format';
 import { chip } from '@/features/offers/common/chip';
 import type { Repost } from '@/features/offers/types/repost';
 
-const TEXT: Record<Repost['kind'], string> = {
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
+const TEXT: Record<Repost['kind'], TextKey> = {
 	applied: 'You applied to this before',
 	rejected: 'You rejected this before',
 	hidden: 'You hid this before',
@@ -21,11 +24,14 @@ const KIND_CLASS: Record<Repost['kind'], string> = {
 
 /** Marks an ad seen before under another link; clicking opens the earlier one. */
 export function RepostBadge({ repost, sourceName }: { repost: Repost; sourceName: string }) {
-	const title = `Open the earlier ad: ${sourceName}, found ${dateTime(repost.first_seen)}`;
+	const title = t('Open the earlier ad: {source}, found {when}', {
+		source: sourceName,
+		when: dateTime(repost.first_seen),
+	});
 	return (
 		<Badge variant='outline' className={cn(chip, 'font-semibold', KIND_CLASS[repost.kind])} asChild>
 			<a href={repost.url} target='_blank' rel='noopener noreferrer' title={title}>
-				<Repeat /> {TEXT[repost.kind]}
+				<Repeat /> {t(TEXT[repost.kind])}
 			</a>
 		</Badge>
 	);

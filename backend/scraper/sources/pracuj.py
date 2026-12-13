@@ -2,12 +2,12 @@
 Pracuj often puts up bot protection – then we switch to the browser."""
 from urllib.parse import quote
 
-from ..generic import offers_from_json, offers_from_links, walk
-from ..models import Offer
-from ..detect import normalize_level, work_mode_from
-from ..salary import parse_salary_text
-from ..textutil import iso
-from ..net import Blocked, next_data
+from scraper.web.generic import offers_from_json, offers_from_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import normalize_level, work_mode_from
+from scraper.parsing.salary import parse_salary_text
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked, next_data
 from .base import Source
 
 LINK_RX = r"pracuj\.pl/praca/[^?#]*,oferta,\d+"
@@ -64,7 +64,7 @@ class Pracuj(Source):
                 for o in offers_from_json(data, self.key, _url_from_json):
                     offers.setdefault(o.url, o)
         if not offers:
-            from ..generic import soup_links
+            from scraper.web.generic import soup_links
             for o in offers_from_links(soup_links(html, "https://www.pracuj.pl"), self.key, LINK_RX):
                 offers.setdefault(o.url, o)
         return list(offers.values())

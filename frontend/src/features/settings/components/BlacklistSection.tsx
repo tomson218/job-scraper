@@ -1,6 +1,7 @@
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Field, Section } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	draft: Draft;
@@ -11,13 +12,13 @@ interface Props {
 export function BlacklistSection({ draft: d, onChange: set }: Props) {
 	return (
 		<>
-			<Section title='Blacklists' hint='matching new offers go to Hidden'>
-				<fieldset className='grid gap-4 md:grid-cols-3' aria-label='Blacklists'>
+			<Section title={t('Blacklists')} hint={t('matching new offers go to Hidden')}>
+				<fieldset className='grid gap-4 md:grid-cols-3' aria-label={t('Blacklists')}>
 					<Field
-						label='Job title contains (one per line)'
+						label={t('Job title contains (one per line)')}
 						hint={
 							<>
-								e.g. <code>magazynier</code>, <code>praca na produkcji</code>
+								{t('e.g.')} <code>magazynier</code>, <code>praca na produkcji</code>
 							</>
 						}>
 						<Textarea
@@ -28,7 +29,7 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 							onChange={e => set({ blTitles: e.target.value })}
 						/>
 					</Field>
-					<Field label='Company contains (one per line)'>
+					<Field label={t('Company contains (one per line)')}>
 						<Textarea
 							rows={5}
 							spellCheck={false}
@@ -38,8 +39,8 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 						/>
 					</Field>
 					<Field
-						label='Excluding phrases in the offer text'
-						hint='checked during "Check if still online" (and in the title / tags)'>
+						label={t('Excluding phrases in the offer text')}
+						hint={t('checked during "Check if still online" (and in the title / tags)')}>
 						<Textarea
 							rows={5}
 							spellCheck={false}
@@ -51,13 +52,15 @@ export function BlacklistSection({ draft: d, onChange: set }: Props) {
 				</fieldset>
 			</Section>
 
-			<Section title='Job title groups' hint='the "Job titles" tabs above the offer list'>
+			<Section title={t('Job title groups')} hint={t('the "Job titles" tabs above the offer list')}>
 				<Field
-					label='One group per line: Name: pattern | pattern'
+					label={t('One group per line: Name: pattern | pattern')}
 					hint={
 						<>
-							a pattern matches the start of a word in the title, ignoring case and Polish characters –{' '}
-							<code>magazyn</code> catches "Magazynier"
+							{t(
+								'a pattern matches the start of a word in the title, ignoring case and Polish characters –',
+							)}{' '}
+							<code>magazyn</code> {t('catches "Magazynier"')}
 						</>
 					}>
 					<Textarea

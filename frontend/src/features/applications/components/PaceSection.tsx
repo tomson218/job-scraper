@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Field } from '@/shared/components/FormParts';
+import { OptionSelect } from '@/shared/components/OptionSelect';
+import type { TextKey } from '@/shared/i18n/dictionary';
 import { PageState } from '@/shared/components/Page';
 import { usePace } from '@/features/applications/api/queries/usePace';
 import { PaceTable } from '@/features/applications/components/PaceTable';
 import { TodayGoal } from '@/features/applications/components/TodayGoal';
 import type { PacePeriod } from '@/features/applications/types/pace';
+import { t } from '@/shared/i18n/translate';
 
-const PERIODS: [PacePeriod, string][] = [
+const PERIODS: [PacePeriod, TextKey][] = [
 	['day', 'per day'],
 	['week', 'per week'],
 	['month', 'per month'],
@@ -19,23 +22,19 @@ export function PaceSection() {
 	return (
 		<section className='stack' aria-labelledby='pace-heading'>
 			<h2 id='pace-heading' className='text-lg font-semibold'>
-				Pace
+				{t('Pace')}
 			</h2>
 			{pace.data ? (
 				<>
 					<TodayGoal key={pace.data.today.goal} pace={pace.data} />
 					<fieldset className='field-row'>
-						<Field label='Show'>
-							<select
-								className='h-9 rounded-md border bg-background px-2 text-sm'
+						<Field label={t('Show')}>
+							<OptionSelect
+								label={t('Show')}
 								value={period}
-								onChange={e => setPeriod(e.target.value as PacePeriod)}>
-								{PERIODS.map(([value, label]) => (
-									<option key={value} value={value}>
-										{label}
-									</option>
-								))}
-							</select>
+								options={PERIODS.map(([value, label]) => ({ value, label: t(label) }))}
+								onChange={value => setPeriod(value as PacePeriod)}
+							/>
 						</Field>
 					</fieldset>
 					<PaceTable buckets={pace.data.buckets} period={pace.data.period} />

@@ -6,9 +6,14 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 
 from datetime import datetime, timezone
 
-from scraper import cv_files, db, fit, requirements, rules, rules_match, salary_insights, settings_store
+from scraper.cv import cv_files, fit
+from scraper.storage import db
+from scraper.offers import requirements
+from scraper.rules import rules, rules_match
+from scraper.insights import salary_insights
+from scraper.settings import settings_store
 from scraper.common.predicates import is_none, is_present
-from scraper.textutil import unpack
+from scraper.parsing.textutil import unpack
 
 STATUSES = ("new", "interesting", "applied", "interview", "rejected", "hidden")
 MAX_PAGE_SIZE = 1000

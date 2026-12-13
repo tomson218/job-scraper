@@ -1,4 +1,5 @@
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 /** 80.2 km, 62 min -> "80 km · 1 h 2 min" */
 export function formatTravel(o: Offer): string {
@@ -8,9 +9,5 @@ export function formatTravel(o: Offer): string {
 	return `${Math.round(o.travel_km ?? 0)} km · ${time}`;
 }
 
-const isSingleYear = (years: Offer['req_years']) => years === 1;
-
-export function yearsText(o: Offer): string {
-	const unit = isSingleYear(o.req_years) ? 'year' : 'years';
-	return `requires ${o.req_years} ${unit} of experience`;
-}
+export const yearsText = (o: Offer): string =>
+	t('requires {count} year of experience|requires {count} years of experience', { count: o.req_years ?? 0 });

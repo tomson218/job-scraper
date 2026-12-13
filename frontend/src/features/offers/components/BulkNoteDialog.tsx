@@ -12,17 +12,19 @@ import {
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import type { Offer } from '@/features/offers/types/offer';
-import { countOf } from '@/shared/common/countOf';
+
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
 
 /** Ready-made notes, one click away. */
-const PRESETS = ['Reviewed'] as const;
+const PRESETS: TextKey[] = ['Reviewed'];
 
 const isBlank = (s: string) => s.trim() === '';
 const isSkippedSome = (updated: number, total: number) => updated < total;
 
 function doneMessage(updated: number, total: number): string {
-	const skipped = isSkippedSome(updated, total) ? ` (${total - updated} already had it)` : '';
-	return `Note added to ${countOf(updated, 'offer')}${skipped}`;
+	const skipped = isSkippedSome(updated, total) ? t(' ({count} already had it)', { count: total - updated }) : '';
+	return t('Note added to {count} offer|Note added to {count} offers', { count: updated }) + skipped;
 }
 
 interface Props {
@@ -45,7 +47,10 @@ export function BulkNoteDialog({ uids, onClose, onDone }: Props) {
 		setText('');
 	}
 
-	const description = `The text is added at the end of the note in ${countOf(uids.length, 'selected offer')} – nothing is overwritten.`;
+	const description = t(
+		'The text is added at the end of the note in {count} selected offer – nothing is overwritten.|The text is added at the end of the note in {count} selected offers – nothing is overwritten.',
+		{ count: uids.length },
+	);
 	const canSave = !isBlank(text) && !bulk.isPending;
 
 	const save = () => {
@@ -57,7 +62,7 @@ export function BulkNoteDialog({ uids, onClose, onDone }: Props) {
 					onDone();
 					onClose();
 				},
-				onError: e => toast.error('Not saved: ' + e.message),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 	};
@@ -76,14 +81,14 @@ export function BulkNoteDialog({ uids, onClose, onDone }: Props) {
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Add a note to the selected offers</DialogTitle>
+						<DialogTitle>{t('Add a note to the selected offers')}</DialogTitle>
 						<DialogDescription>{description}</DialogDescription>
 					</DialogHeader>
-					<menu className='flex flex-wrap gap-1.5' aria-label='Ready-made notes'>
+					<menu className='flex flex-wrap gap-1.5' aria-label={t('Ready-made notes')}>
 						{PRESETS.map(p => (
 							<li key={p}>
-								<Button type='button' variant='outline' size='sm' onClick={() => setText(p)}>
-									{p}
+								<Button type='button' variant='outline' size='sm' onClick={() => setText(t(p))}>
+									{t(p)}
 								</Button>
 							</li>
 						))}
@@ -94,15 +99,15 @@ export function BulkNoteDialog({ uids, onClose, onDone }: Props) {
 						autoFocus
 						value={text}
 						onChange={e => setText(e.target.value)}
-						aria-label='Note text'
-						placeholder='e.g. Reviewed, CV sent 05.12, check the salary…'
+						aria-label={t('Note text')}
+						placeholder={t('e.g. Reviewed, CV sent 05.12, check the salary…')}
 					/>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Cancel
+							{t('Cancel')}
 						</Button>
 						<Button type='submit' disabled={!canSave}>
-							Add
+							{t('Add')}
 						</Button>
 					</DialogFooter>
 				</form>

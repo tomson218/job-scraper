@@ -12,11 +12,11 @@ Background jobs: scraping, online check, commute computing, progress; job board 
 Backend (`backend/`):
 
 - api/jobs.py
-- scraper/runner.py
-- scraper/alive.py
-- scraper/travel.py
-- scraper/geo.py
-- scraper/cache.py (optional Redis: search results per board and phrase, expired offer URLs)
+- scraper/jobs/runner.py
+- scraper/jobs/alive.py
+- scraper/jobs/travel.py
+- scraper/parsing/geo.py
+- scraper/storage/cache.py (optional Redis: search results per board and phrase, expired offer URLs)
 - scraper/sources/
 
 Frontend: `frontend/src/features/jobs/`

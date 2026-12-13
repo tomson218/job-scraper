@@ -9,6 +9,7 @@ import {
 	DialogTitle,
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	onSave: (name: string) => void;
@@ -29,25 +30,25 @@ export function SaveViewDialog({ onSave, onClose }: Props) {
 						if (value) onSave(value);
 					}}>
 					<DialogHeader>
-						<DialogTitle>Save this view</DialogTitle>
+						<DialogTitle>{t('Save this view')}</DialogTitle>
 						<DialogDescription>
-							The section and filters you see now. A view with the same name is replaced.
+							{t('The section and filters you see now. A view with the same name is replaced.')}
 						</DialogDescription>
 					</DialogHeader>
 					<Input
 						autoFocus
 						maxLength={60}
 						value={name}
-						aria-label='View name'
-						placeholder='e.g. Remote junior data, 9k+'
+						aria-label={t('View name')}
+						placeholder={t('e.g. Remote junior data, 9k+')}
 						onChange={e => setName(e.target.value)}
 					/>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Cancel
+							{t('Cancel')}
 						</Button>
 						<Button type='submit' disabled={!value}>
-							Save view
+							{t('Save view')}
 						</Button>
 					</DialogFooter>
 				</form>

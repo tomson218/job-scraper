@@ -8,7 +8,8 @@ from xml.etree import ElementTree
 
 import pytest
 
-from scraper import cv_details, cv_docx, cv_tailor, models
+from scraper.cv import cv_details, cv_docx, cv_tailor
+from scraper.parsing import models
 
 PROFILE = {"id": "data", "name": "Data", "skills": ["SQL", "Excel", "Tableau"], "roles": ["Data Analyst"],
            "years": 3.0, "level": "mid"}
@@ -192,3 +193,4 @@ def test_personal_details_are_saved_trimmed_with_defaults(client):
 
     expected = {**cv_details.empty(), "full_name": "Jan"}
     assert result == expected
+

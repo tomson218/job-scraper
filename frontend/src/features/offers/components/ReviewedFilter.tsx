@@ -2,9 +2,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Filters, ReviewedFilter as Reviewed } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
 const ANY = 'any'; // Radix Select does not allow an empty value
 
-const OPTIONS = [
+const OPTIONS: { value: string; label: TextKey }[] = [
 	{ value: ANY, label: 'Note: any' },
 	{ value: '1', label: 'Note: reviewed' },
 	{ value: '0', label: 'Note: not reviewed' },
@@ -21,15 +24,15 @@ export function ReviewedFilter({ filters, update }: { filters: Filters; update: 
 		<Select value={toValue(filters.reviewed)} onValueChange={handleReviewedChange}>
 			<SelectTrigger
 				size='sm'
-				aria-label='Note "Reviewed"'
+				aria-label={t('Note "Reviewed"')}
 				className='bg-card'
-				title='Offers whose note says "Reviewed" (or "Przejrzane")'>
+				title={t('Offers whose note says "Reviewed" (or "Przejrzane")')}>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent>
 				{OPTIONS.map(({ value, label }) => (
 					<SelectItem key={value} value={value}>
-						{label}
+						{t(label)}
 					</SelectItem>
 				))}
 			</SelectContent>

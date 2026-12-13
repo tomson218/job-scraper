@@ -17,7 +17,6 @@ import { CompanyLinkDialog } from '@/features/offers/components/CompanyLinkDialo
 import { useOfferShortcuts } from '@/features/offers/hooks/useOfferShortcuts';
 import { OfferItem } from '@/features/offers/components/OfferItem';
 import { OffersPagination } from '@/features/offers/components/OffersPagination';
-import { countOf } from '@/shared/common/countOf';
 
 import type { OffersPage } from '@/features/offers/types/requests';
 import { useOfferSelection } from '@/features/offers/hooks/useOfferSelection';
@@ -25,6 +24,7 @@ import { useOfferActions } from '@/features/offers/hooks/useOfferActions';
 import { useBulkActions } from '@/features/offers/hooks/useBulkActions';
 import { EmptyState } from '@/features/offers/components/EmptyState';
 import { Label } from '@/shared/components/ui/label';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	filters: Filters;
@@ -101,7 +101,8 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	const pageChecked = checkboxState(allLoadedSelected, loadedSelected);
 	const hasMultiplePages = pages > 1;
 	const countText = total
-		? countOf(total, 'offer') + (hasMultiplePages ? ` · page ${Math.min(paging.page, pages)} of ${pages}` : '')
+		? t('{count} offer|{count} offers', { count: total }) +
+			(hasMultiplePages ? t(' · page {page} of {pages}', { page: Math.min(paging.page, pages), pages }) : '')
 		: '';
 	const canSelectAllMatching = total > 0 && !allMatching;
 	const isEmptyResult = offersQuery.isSuccess && !total;
@@ -112,11 +113,11 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 			<section aria-labelledby='offers-heading' aria-busy={offersQuery.isFetching}>
 				<header className='flex flex-wrap items-center justify-between gap-2 px-0.5 py-2.5 text-sm'>
 					<h2 id='offers-heading' className='sr-only'>
-						Offers
+						{t('Offers')}
 					</h2>
 					<Label className='font-normal leading-normal flex items-center gap-2'>
 						<Checkbox
-							aria-label='Select all on this page'
+							aria-label={t('Select all on this page')}
 							checked={pageChecked}
 							onCheckedChange={v => {
 								setAllMatching(false);
@@ -125,7 +126,10 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 						/>
 						<output className='text-muted-foreground'>{countText}</output>
 						{offersQuery.isFetching && (
-							<Loader2 className='size-3.5 animate-spin text-muted-foreground' aria-label='refreshing' />
+							<Loader2
+								className='size-3.5 animate-spin text-muted-foreground'
+								aria-label={t('refreshing')}
+							/>
 						)}
 					</Label>
 					{canSelectAllMatching && (
@@ -135,14 +139,16 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 							className='h-auto px-1'
 							disabled={loadingAll}
 							onClick={selectAllMatching}>
-							{loadingAll ? <Loader2 className='animate-spin' /> : <ListChecks />} Select all matching the
-							filters ({total})
+							{loadingAll ? <Loader2 className='animate-spin' /> : <ListChecks />}{' '}
+							{t('Select all matching the filters ({total})', { total })}
 						</Button>
 					)}
 				</header>
 
 				{offersQuery.isError && (
-					<EmptyState title='Error'>Could not load offers: {offersQuery.error.message}</EmptyState>
+					<EmptyState title={t('Error')}>
+						{t('Could not load offers: {message}', { message: offersQuery.error.message })}
+					</EmptyState>
 				)}
 
 				<ol className='stack-sm'>
@@ -167,12 +173,13 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				</ol>
 
 				{isEmptyResult && (
-					<EmptyState title='Empty'>
+					<EmptyState title={t('Empty')}>
 						{meta?.stats.total ? (
-							'Nothing matches the filters. Try clearing them or switch to another tab.'
+							t('Nothing matches the filters. Try clearing them or switch to another tab.')
 						) : (
 							<>
-								Click <b>Fetch new offers</b> to collect offers from all job boards.
+								{t('Click')} <b>{t('Fetch new offers')}</b>{' '}
+								{t('to collect offers from all job boards.')}
 							</>
 						)}
 					</EmptyState>

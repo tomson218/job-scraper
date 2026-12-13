@@ -3,6 +3,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Config, SourceConfig } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	draft: Draft;
@@ -12,10 +13,10 @@ interface Props {
 /** Which job boards are fetched and, for the list-based ones, their addresses. */
 export function SourcesSection({ draft: d, setSource }: Props) {
 	return (
-		<Section title='Job boards'>
+		<Section title={t('Job boards')}>
 			<fieldset
 				className='grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-2.5'
-				aria-label='Enabled job boards'>
+				aria-label={t('Enabled job boards')}>
 				{Object.entries(d.sources).map(([key, s]) => (
 					<SwitchRow
 						key={key}
@@ -30,7 +31,7 @@ export function SourcesSection({ draft: d, setSource }: Props) {
 				.map(([key, s]) => (
 					<fieldset key={key} className='stack-xs'>
 						<legend className='mb-1.5 text-sm font-semibold'>{s.name}</legend>
-						<Field label='Offer list addresses' hint='one address per line, {kw} = phrase'>
+						<Field label={t('Offer list addresses')} hint={t('one address per line, {kw} = phrase')}>
 							<Textarea
 								rows={2}
 								spellCheck={false}
@@ -39,7 +40,7 @@ export function SourcesSection({ draft: d, setSource }: Props) {
 								onChange={e => setSource(key, { list_urls: e.target.value.split('\n') })}
 							/>
 						</Field>
-						<Field label='Offer link pattern'>
+						<Field label={t('Offer link pattern')}>
 							<Input
 								className='font-mono text-xs'
 								value={s.link_pattern ?? ''}

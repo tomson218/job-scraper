@@ -2,9 +2,12 @@
 from flask import Blueprint, jsonify
 
 from api.common import current_user_id, followup_days, user_cfg
-from scraper import cv_files, db, employment, fit, geo, rules
-from scraper.config import keyword_label
-from scraper.detect import CONTRACT_LABELS
+from scraper.cv import cv_files, fit
+from scraper.storage import db
+from scraper.parsing import employment, geo
+from scraper.rules import rules
+from scraper.settings.config import keyword_label
+from scraper.parsing.detect import CONTRACT_LABELS
 from scraper.sources import ALL
 
 bp = Blueprint("meta", __name__)
