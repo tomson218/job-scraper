@@ -1,7 +1,7 @@
 # Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
-#   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 only inside the Docker network)
-#   redis: cache of search results per job board and phrase, and of expired offers (backend/scraper/storage/cache.py)
+#   frontend (nginx)  --/api-->  backend (Flask + scraper)  -->  redis (cache, backend/scraper/storage/cache.py)
+#   ports on this computer (127.0.0.1 only):  panel 8080, API 5055, Redis 6379 – change with PANEL_PORT, API_PORT, REDIS_PORT
 #   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
 
 name: job-offers
@@ -28,10 +28,10 @@ services:
       - ./data:/data
     # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"
-    # The API is not exposed outside – traffic goes through the frontend's nginx.
-    # Uncomment to call the API directly:
-    # ports:
-    #   - "127.0.0.1:5055:5055"
+    # The panel calls the API through the frontend's nginx; this port is for calling it directly
+    # (Swagger UI at /api/docs, curl, scripts). Local only, like the panel.
+    ports:
+      - "127.0.0.1:${API_PORT:-5055}:5055"
 
   frontend:
     build:
@@ -45,7 +45,7 @@ services:
       backend:
         condition: service_healthy
     ports:
-      # local only – the panel has no login, do not expose it to your network
+      # local only – the panel has a login but no HTTPS, do not expose it to your network
       - "127.0.0.1:${PANEL_PORT:-8080}:80"
 
   # Optional: fetch offers automatically every X hours (the equivalent of refresh.bat + Task Scheduler).
@@ -87,6 +87,9 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
     volumes:
       - redis-data:/data
+    # for redis-cli / a GUI on this computer; local only – this Redis has no password
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

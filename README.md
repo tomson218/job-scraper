@@ -363,14 +363,23 @@ Instead of `start.bat` you can run everything in containers (requires Docker Des
 docker compose up -d --build        # first build takes a few minutes (headless Chromium for Playwright)
 ```
 
-Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL_PORT=9000 docker compose up -d`).
+Ports on your computer – all bound to `127.0.0.1` only:
+
+| Port | What | Change with |
+|---|---|---|
+| **8080** | the panel – **http://127.0.0.1:8080** | `PANEL_PORT` |
+| 5055 | the API directly – e.g. Swagger UI at http://127.0.0.1:5055/api/docs | `API_PORT` |
+| 6379 | Redis – e.g. `redis-cli -p 6379` | `REDIS_PORT` |
+
+E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (5055 is also the port of `start.bat`, and
+6379 of a Redis you may already run). The `scheduler` has no port – it only runs the fetch.
 
 | Container | What it does |
 |---|---|
 | `frontend` | nginx: the built React panel + proxying `/api` to the backend (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
-| `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); port 5055 only inside the Docker network |
+| `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); API on port 5055 |
 | `scheduler` | optional: fetches offers every `SCRAPE_INTERVAL_HOURS` hours (default 8): `docker compose --profile scheduler up -d` |
-| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume |
+| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume; port 6379 |
 
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
