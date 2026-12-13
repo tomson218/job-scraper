@@ -12,7 +12,7 @@ import threading
 import webbrowser
 
 from api import create_app
-from scraper import config
+from scraper.settings import config
 
 app = create_app()
 

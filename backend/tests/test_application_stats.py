@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import application_stats, config, db, settings_store
-from scraper.models import Offer
+from scraper.insights import application_stats
+from scraper.settings import config, settings_store
+from scraper.storage import db
+from scraper.parsing.models import Offer
 
 
 def offer(n: int, source: str = "olx") -> Offer:

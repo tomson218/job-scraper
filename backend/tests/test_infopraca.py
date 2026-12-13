@@ -59,7 +59,7 @@ def test_the_same_offer_twice_on_a_page_is_one_result():
 
 
 def test_the_board_is_registered_and_enabled_by_default():
-    from scraper import config
+    from scraper.settings import config
 
     result = (BY_KEY["infopraca"].name, config.default_config()["sources"]["infopraca"])
     expected = ("infopraca.pl", {"enabled": True, "name": "infopraca.pl", "strict_title_match": True})  # loose search

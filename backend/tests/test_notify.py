@@ -7,8 +7,11 @@ import smtplib
 
 import pytest
 
-from scraper import config, db, models, notify, settings_store
-from scraper.runner import Runner
+from scraper.settings import config, settings_store
+from scraper.storage import db
+from scraper.parsing import models
+from scraper.jobs import notify
+from scraper.jobs.runner import Runner
 
 SMTP = {"enabled": True, "smtp_host": "smtp.example.com", "smtp_port": 587, "security": "starttls",
         "username": "me@example.com", "password": "secret", "to": "me@example.com", "on_rules": True, "min_fit": 0}
@@ -207,7 +210,7 @@ def test_run_reports_send_errors_without_raising(seed):
 def test_runner_notifies_after_the_fetch(monkeypatch):
     calls: list[str] = []
     monkeypatch.setattr(notify, "run", lambda cfg, user_id, since, log: calls.append(user_id) or {"sent": 0})
-    monkeypatch.setattr("scraper.runner.ALL", [])
+    monkeypatch.setattr("scraper.jobs.runner.ALL", [])
 
     Runner().run(check_alive=False)
 

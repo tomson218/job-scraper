@@ -444,20 +444,20 @@ backend/                  Python (Flask) – API + scraper
   app.py                  entry point: create_app() + `python backend/app.py` (gunicorn: app:app)
   api/                    HTTP API – one Flask Blueprint per entity (see "API" above) + common.py (filters, CV match)
     openapi.yaml          API documentation (OpenAPI 3), Swagger UI at /api/docs
-  scraper/
+  scraper/              logic, one package per area:
+    storage/              SQLite (db.py + schema, migrations, filters, history), backups, the optional Redis cache
+    settings/             data/config.json (config.py) and each account's own settings (settings_store.py)
+    accounts/             panel accounts, the JWT signing key, refresh tokens
+    parsing/              the Offer model, level / contract / English / employment heuristics, salaries, regions, skills
+    web/                  HTTP session (net.py), Playwright (browser.py, only when needed), generic fallbacks
+    jobs/                 background jobs: runner.py, alive.py (still online?), travel.py, notify.py; entry points
+                          run.py, check_offers.py, diagnose.py (`python -m scraper.jobs.run`)
+    cv/                   CV files, details, the CV tailored to an offer (cv_tailor.py + cv_docx.py), match score (fit.py)
+    rules/                automatic rules and blacklists
+    insights/             market (skill gaps), pace, typical pay, application outcomes
+    offers/               reposts, interview .ics files, job requirements, saved views
     sources/              job board adapters (one file = one board, common Source class)
-    models.py             Offer model, level, salary, contract type, phrase matching
-    geo.py                city / county / region -> voivodeship
-    skills.py             technology dictionary, required years of experience from text
-    fit.py                offer ↔ CV profile match score, ranking of CV profiles per offer
-    cv_tailor.py          a CV tailored to an offer (template, no AI); cv_docx.py writes it as a Word file
-    cv_files.py           uploaded CV files (PDF / DOCX / TXT): storage in data/cv/ and text extraction
-    alive.py              checking whether an offer is still online
-    config.py             data/config.json (+ moving the old root config.json)
-    db.py                 SQLite: offers, statuses, notes, CV sent, fetch history (+ renaming the old oferty.db)
-    runner.py             background jobs + progress log
-    browser.py            Playwright (only when needed)
-    generic.py            fallbacks: links from the page, JSON heuristics
+    common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
   requirements.txt        runtime dependencies; requirements-dev.txt adds pytest + pyyaml
   config.default.json     default settings

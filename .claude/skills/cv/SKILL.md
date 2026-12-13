@@ -12,10 +12,10 @@ CV profiles, uploaded CV files, skill extraction and match score.
 Backend (`backend/`):
 
 - api/cv.py
-- scraper/cv_files.py
-- scraper/fit.py
-- scraper/skills.py
-- scraper/cv_details.py, scraper/cv_tailor.py, scraper/cv_docx.py (a CV tailored to an offer, Word file)
+- scraper/cv/cv_files.py
+- scraper/cv/fit.py
+- scraper/parsing/skills.py
+- scraper/cv/cv_details.py, scraper/cv/cv_tailor.py, scraper/cv/cv_docx.py (a CV tailored to an offer, Word file)
 
 Frontend: `frontend/src/features/cv/`
 

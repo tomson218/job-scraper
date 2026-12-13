@@ -2,7 +2,7 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import current_user_id
-from scraper.runner import RUNNER
+from scraper.jobs.runner import RUNNER
 
 bp = Blueprint("jobs", __name__)
 

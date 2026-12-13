@@ -1,10 +1,10 @@
-"""The same offer on several job boards is shown as one card (scraper/db_filters.OTHER_BOARD_COPY)."""
+"""The same offer on several job boards is shown as one card (scraper/storage/db_filters.OTHER_BOARD_COPY)."""
 from __future__ import annotations
 
 from conftest import USER
 
-from scraper import db
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.parsing.models import Offer
 
 
 def seed_copies(seed) -> tuple[str, str]:

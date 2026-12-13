@@ -5,6 +5,6 @@ cd /d "%~dp0.."
 title Job offers - diagnostics
 call scripts\setup-env.bat || (pause & exit /b 1)
 pushd backend
-"..\%PY%" -m scraper.diagnose %*
+"..\%PY%" -m scraper.jobs.diagnose %*
 popd
 pause

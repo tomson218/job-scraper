@@ -10,7 +10,7 @@ that matches the job boards (expired-offer phrases, cookie buttons, regexes, pla
 ```
 backend/
   api/          HTTP API, one Blueprint per entity + openapi.yaml
-  scraper/      logic, database, job board adapters (sources/)
+  scraper/      logic in packages per area (storage, jobs, cv, rules, …) + job board adapters (sources/)
   tests/        pytest
 frontend/src/
   app/          layout, routing, providers

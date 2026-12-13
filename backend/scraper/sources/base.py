@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from .. import cache
-from ..config import keyword_variants, keyword_label
-from ..models import Offer
-from ..net import Http
+from scraper.storage import cache
+from scraper.settings.config import keyword_variants, keyword_label
+from scraper.parsing.models import Offer
+from scraper.web.net import Http
 
 
 class Context:
@@ -23,8 +23,8 @@ class Context:
     @property
     def browser(self):
         if self._browser is None:
-            from ..browser import Browser
-            from ..config import FORCE_HEADLESS
+            from scraper.web.browser import Browser
+            from scraper.settings.config import FORCE_HEADLESS
             self._browser = Browser(headless=FORCE_HEADLESS or self.cfg.get("headless", True))
         return self._browser
 

@@ -7,7 +7,8 @@ backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwrigh
   app.py                  entry point
   api/                    HTTP API – one module (Blueprint) per entity: offers.py, meta.py, rules.py, settings.py…
     openapi.yaml          documentation of EVERY endpoint (a test checks code and docs match)
-  scraper/                logic: db.py (database + migrations), models.py, geo.py, rules.py, alive.py, runner.py…
+  scraper/                logic, one package per area – a new module goes into the package of its area:
+    storage/ settings/ accounts/ parsing/ web/ jobs/ cv/ rules/ insights/ offers/ common/
     sources/              one job-board adapter = one file (justjoin.py, pracuj.py…)
   tests/                  pytest; test_<area>.py; fixtures in conftest.py (never touch data/)
   config.default.json     default settings (the user's: data/config.json)
@@ -30,7 +31,7 @@ backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwrigh
 ## SOLID
 
 - **S** – single responsibility: an API module only parses the request and returns the response, logic lives in
-  `scraper/`, SQL in `db.py` / `db_*.py` (or in the entity's module). A function does one thing.
+  `scraper/`, SQL in `scraper/storage/db.py` / `db_*.py` (or in the entity's module). A function does one thing.
 - **O** – extend without modifying: a new job board = a new file in `sources/` subclassing `Source`;
   a new rule condition = a new predicate appended to `rules_match.CONDITIONS`, without rewriting the existing ones.
 - **L** – `Source` subclasses keep the `search()` / `parse()` contract (same input and output types).
@@ -54,6 +55,8 @@ backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwrigh
 ## Other (backend)
 
 - Type hints everywhere, `from __future__ import annotations`.
+- Imports between scraper packages are absolute: `from scraper.storage import db`,
+  `from scraper.parsing.models import Offer`; relative imports only inside `sources/` (`from .base import Source`).
 - Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`),
   a migration test. User data (statuses, notes, stars) must never be lost.
 - Messages for the user in English; logs understandable without knowing the code.

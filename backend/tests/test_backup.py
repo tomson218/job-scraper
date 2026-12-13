@@ -6,9 +6,10 @@ from conftest import USER
 import sqlite3
 from contextlib import closing
 
-from scraper import backup, config, db, settings_store
-from scraper.models import Offer
-from scraper.runner import Runner
+from scraper.storage import backup, db
+from scraper.settings import config, settings_store
+from scraper.parsing.models import Offer
+from scraper.jobs.runner import Runner
 
 
 def offer() -> Offer:
@@ -80,7 +81,7 @@ def test_failed_copy_leaves_no_backup_and_keeps_the_older_ones(monkeypatch, isol
 
 
 def test_runner_makes_a_backup_before_the_fetch(monkeypatch, isolated_storage):
-    monkeypatch.setattr("scraper.runner.ALL", [])
+    monkeypatch.setattr("scraper.jobs.runner.ALL", [])
 
     Runner().run(check_alive=False)
 
@@ -93,7 +94,7 @@ def test_fetch_goes_on_when_the_backup_fails(monkeypatch):
     def fail():
         raise OSError("disk full")
 
-    monkeypatch.setattr("scraper.runner.ALL", [])
+    monkeypatch.setattr("scraper.jobs.runner.ALL", [])
     monkeypatch.setattr(backup, "create", fail)
     runner = Runner()
 

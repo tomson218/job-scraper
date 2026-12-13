@@ -11,7 +11,8 @@ import pytest
 import yaml
 
 from api import common
-from scraper import config, db, settings_store
+from scraper.settings import config, settings_store
+from scraper.storage import db
 
 SPEC = yaml.safe_load(Path(common.__file__).with_name("openapi.yaml").read_text(encoding="utf-8"))
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}

@@ -14,8 +14,8 @@ Backend (`backend/`):
 - api/offers.py
 - api/export.py
 - api/common.py (filters from the URL)
-- scraper/db.py (query_offers, update_many, append_note), scraper/db_filters.py (filters -> SQL)
-- scraper/english.py
+- scraper/storage/db.py (query_offers, update_many, append_note), scraper/storage/db_filters.py (filters -> SQL)
+- scraper/parsing/english.py
 
 Frontend: `frontend/src/features/offers/`
 

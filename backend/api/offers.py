@@ -5,7 +5,8 @@ from datetime import datetime
 from flask import Blueprint, Response, jsonify, request
 
 from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, current_user_id, query_offers, to_int
-from scraper import db, db_history, ics
+from scraper.storage import db, db_history
+from scraper.offers import ics
 from scraper.common.predicates import is_none, is_present, is_string
 
 bp = Blueprint("offers", __name__)

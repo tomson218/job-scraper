@@ -8,7 +8,7 @@ import json
 import pytest
 from openpyxl import load_workbook
 
-from scraper import config
+from scraper.settings import config
 
 
 # ------------------------------------------------------------------ basics
@@ -348,7 +348,7 @@ def test_export_csv_makes_formula_like_text_inert_and_keeps_polish_letters(clien
 
 def test_scrape_endpoints_do_not_scrape_in_tests(client, monkeypatch):
     """Endpoints only delegate to RUNNER – it is replaced so nothing goes online."""
-    from scraper.runner import RUNNER
+    from scraper.jobs.runner import RUNNER
     calls = []
     monkeypatch.setattr(RUNNER, "start", lambda only=None: calls.append(("scrape", only)) or True)
     monkeypatch.setattr(RUNNER, "start_alive", lambda uids=None: calls.append(("alive", uids)) or True)

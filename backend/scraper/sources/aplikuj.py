@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from bs4 import BeautifulSoup
 
-from .. import employment
-from ..detect import CONTRACT_ORDER, detect_contracts, work_mode_from
-from ..models import Offer
-from ..salary import parse_salary_text
+from scraper.parsing import employment
+from scraper.parsing.detect import CONTRACT_ORDER, detect_contracts, work_mode_from
+from scraper.parsing.models import Offer
+from scraper.parsing.salary import parse_salary_text
 from .base import Source
 from .pracapl import slug
 

@@ -72,7 +72,7 @@ def test_results_are_read_with_salary_mode_contract_level_and_working_time():
 
 
 def test_the_board_is_registered_and_enabled_by_default():
-    from scraper import config
+    from scraper.settings import config
 
     result = (BY_KEY["pracapl"].name, config.default_config()["sources"]["pracapl"])
     expected = ("praca.pl", {"enabled": True, "name": "praca.pl", "strict_title_match": True})  # its search is loose

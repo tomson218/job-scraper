@@ -2,7 +2,14 @@
 from flask import Blueprint, jsonify, request
 
 from api.common import current_user_id, to_int, user_cfg
-from scraper import config, cv_details, cv_files, db, fit, geo, notify, pace, requirements, rules, settings_store, views
+from scraper.settings import config, settings_store
+from scraper.cv import cv_details, cv_files, fit
+from scraper.storage import db
+from scraper.parsing import geo
+from scraper.jobs import notify
+from scraper.insights import pace
+from scraper.offers import requirements, views
+from scraper.rules import rules
 from scraper.common.predicates import is_dict, is_list, is_present
 
 bp = Blueprint("settings", __name__)

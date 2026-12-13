@@ -11,10 +11,10 @@ import re
 
 from bs4 import BeautifulSoup
 
-from .. import employment
-from ..detect import CONTRACT_ORDER, detect_contracts, detect_remote, detect_work_mode
-from ..models import Offer
-from ..salary import parse_salary_text
+from scraper.parsing import employment
+from scraper.parsing.detect import CONTRACT_ORDER, detect_contracts, detect_remote, detect_work_mode
+from scraper.parsing.models import Offer
+from scraper.parsing.salary import parse_salary_text
 from .base import Source
 
 BASE = "https://www.infopraca.pl"

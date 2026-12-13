@@ -4,7 +4,7 @@ Two tokens, both in HttpOnly, SameSite=Strict cookies that JavaScript cannot rea
 
 * access token  – 15 minutes, path /api/, sent with every API request;
 * refresh token – 30 days, path /api/auth/ (only refresh and logout see it); rotated on every use
-  (scraper/refresh_tokens.py) and revoked on logout.
+  (scraper/accounts/refresh_tokens.py) and revoked on logout.
 
 CSRF: double submit – requests that change something (POST/PUT/PATCH/DELETE) must repeat the value of the readable
 csrf_access_token cookie (csrf_refresh_token for /auth/refresh) in the X-CSRF-TOKEN header.
@@ -21,7 +21,8 @@ from flask_jwt_extended import (JWTManager, create_access_token, create_refresh_
                                 verify_jwt_in_request)
 from jwt import PyJWTError
 
-from scraper import config, refresh_tokens, secret_key, users
+from scraper.settings import config
+from scraper.accounts import refresh_tokens, secret_key, users
 from scraper.common.predicates import is_none, is_present
 
 bp = Blueprint("auth", __name__)

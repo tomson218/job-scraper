@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import db, reposts
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.offers import reposts
+from scraper.parsing.models import Offer
 
 
 def row(first_seen: str = "2026-11-01", **changes) -> dict:

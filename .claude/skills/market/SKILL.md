@@ -12,8 +12,8 @@ Skill gap report: what offers ask for vs the CVs.
 Backend (`backend/`):
 
 - api/market.py
-- scraper/market.py
-- scraper/skills.py
+- scraper/insights/market.py
+- scraper/parsing/skills.py
 
 Frontend: `frontend/src/features/market/`
 

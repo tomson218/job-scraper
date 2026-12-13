@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import config, salary_insights, settings_store
-from scraper.models import Offer
+from scraper.settings import config, settings_store
+from scraper.insights import salary_insights
+from scraper.parsing.models import Offer
 
 GROUPS = [{"name": "Data", "patterns": ["data"]}]
 

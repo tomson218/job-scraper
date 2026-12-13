@@ -8,7 +8,8 @@ import zipfile
 
 import pytest
 
-from scraper import cv_files, models
+from scraper.cv import cv_files
+from scraper.parsing import models
 
 
 # ------------------------------------------------------------------ test file generators

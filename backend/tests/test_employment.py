@@ -1,12 +1,14 @@
-"""Employment type (working time) detected from the offer text (scraper/employment.py), stored, filtered."""
+"""Employment type (working time) detected from the offer text (scraper/parsing/employment.py), stored, filtered."""
 from __future__ import annotations
 
 from conftest import USER
 
 import pytest
 
-from scraper import alive, db, employment
-from scraper.models import Offer
+from scraper.jobs import alive
+from scraper.storage import db
+from scraper.parsing import employment
+from scraper.parsing.models import Offer
 
 
 @pytest.mark.parametrize("text, expected", [

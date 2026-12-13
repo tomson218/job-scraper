@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper import db, views
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.offers import views
+from scraper.parsing.models import Offer
 
 
 def offer(n: int, company: str) -> Offer:

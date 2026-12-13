@@ -1,7 +1,7 @@
 # Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
 #   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 only inside the Docker network)
-#   redis: cache of search results per job board and phrase, and of expired offers (backend/scraper/cache.py)
+#   redis: cache of search results per job board and phrase, and of expired offers (backend/scraper/storage/cache.py)
 #   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
 
 name: job-offers
@@ -73,7 +73,7 @@ services:
       - |
         while true; do
           echo "$$(date '+%F %T') fetching offers..."
-          python -m scraper.run || echo "fetching finished with errors"
+          python -m scraper.jobs.run || echo "fetching finished with errors"
           echo "next run in $${INTERVAL_HOURS} h"
           sleep $$(( INTERVAL_HOURS * 3600 ))
         done

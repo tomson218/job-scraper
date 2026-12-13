@@ -5,8 +5,12 @@ from conftest import USER
 
 import pytest
 
-from scraper import config, db, models, rules, travel, settings_store
-from scraper.travel import Place
+from scraper.settings import config, settings_store
+from scraper.storage import db
+from scraper.parsing import models
+from scraper.rules import rules
+from scraper.jobs import travel
+from scraper.jobs.travel import Place
 
 HOME = (50.64, 20.30)
 POINTS = {"jędrzejów": HOME, "kielce": (50.87, 20.63), "grzegórzki, kraków": (50.06, 19.95),

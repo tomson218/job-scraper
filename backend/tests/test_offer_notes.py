@@ -5,8 +5,8 @@ from conftest import USER
 
 import pytest
 
-from scraper import db
-from scraper.models import Offer
+from scraper.storage import db
+from scraper.parsing.models import Offer
 
 
 def offer(n: int, **kw) -> Offer:

@@ -59,7 +59,7 @@ def test_cards_are_read_with_place_contract_work_mode_and_salary():
 
 
 def test_the_board_is_registered_and_enabled_by_default():
-    from scraper import config
+    from scraper.settings import config
 
     result = (BY_KEY["aplikuj"].name, config.default_config()["sources"]["aplikuj"])
     expected = ("aplikuj.pl", {"enabled": True, "name": "aplikuj.pl", "strict_title_match": True})  # loose page
