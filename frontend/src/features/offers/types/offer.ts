@@ -1,5 +1,8 @@
 // A job offer returned by GET /api/offers.
+import type { EnglishLevel } from '@/features/offers/types/english';
 import type { CvMatch, Fit } from '@/features/offers/types/fit';
+import type { Repost } from '@/features/offers/types/repost';
+import type { SalaryCompare } from '@/features/offers/types/salaryCompare';
 import type { OfferStatus } from '@/features/offers/types/status';
 
 export type Level = 'junior' | 'mid' | 'senior';
@@ -45,7 +48,11 @@ export interface Offer {
 	alive_checked?: string | null;
 	also_on?: OfferElsewhere[];
 	variants?: number;
+	repost?: Repost | null;
+	salary_compare?: SalaryCompare | null;
 	contracts: string[];
+	/** working time named in the offer: full / part / temp (empty = not stated) */
+	employment: string[];
 	voivodeships: string[];
 	fit: Fit | null;
 	/** all CV profiles from the best matching (empty list when there are no profiles) */
@@ -57,7 +64,9 @@ export interface Offer {
 	abroad?: number | null;
 	/** required years of experience from the offer page (null = not given / not checked) */
 	req_years?: number | null;
-	/** the offer / applying on the employer's site */
+	/** required English from the offer page (null = page not read yet) */
+	english?: EnglishLevel | null;
+	/** the offer / applying on the employer’s site */
 	company_url?: string | null;
 	/** excluding phrases found in the offer text */
 	content_flags?: string[];
@@ -65,7 +74,9 @@ export interface Offer {
 	rule_applied?: string | null;
 	rule_name?: string | null;
 	status_changed?: string | null;
-	/** driving from home (Ustawienia → Dojazd) to the nearest workplace of the offer */
+	/** interview date and time, local "YYYY-MM-DDTHH:MM" */
+	interview_at?: string | null;
+	/** driving from home (Settings → Commute) to the nearest workplace of the offer */
 	travel_km?: number | null;
 	travel_min?: number | null;
 	/** where the drive was computed to, e.g. "Grzegórzki, Kraków" */

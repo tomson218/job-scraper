@@ -6,7 +6,7 @@ import { db } from '@/test/server';
 
 async function openRequirements() {
 	const r = renderRoute('/requirements');
-	const form = (await screen.findByLabelText(/Minimum na UoP/)).closest('form')!;
+	const form = (await screen.findByLabelText(/Minimum on employment contract/)).closest('form')!;
 	return { ...r, form };
 }
 
@@ -15,13 +15,13 @@ describe('/requirements view – my job requirements', () => {
 		const { user, form } = await openRequirements();
 		db.config = { ...db.config, keywords: ['Zmienione w ustawieniach'] }; // meanwhile a save in /settings
 
-		await user.type(within(form).getByLabelText(/Minimum na UoP/), '8 500');
+		await user.type(within(form).getByLabelText(/Minimum on employment contract/), '8 500');
 		await user.click(within(form).getByLabelText('UoP'));
-		await user.click(within(form).getByLabelText('Zdalnie'));
-		await user.type(within(form).getByLabelText(/Technologie, których unikam/), 'PHP, WordPress');
-		await user.type(within(form).getByLabelText('Notatki dla agenta AI'), 'Bez nocnych zmian');
-		await user.click(within(form).getByRole('button', { name: 'Zapisz' }));
-		await screen.findByText('Zapisano wymagania');
+		await user.click(within(form).getByLabelText('Remote'));
+		await user.type(within(form).getByLabelText(/Technologies I avoid/), 'PHP, WordPress');
+		await user.type(within(form).getByLabelText('Notes for the AI agent'), 'Bez nocnych zmian');
+		await user.click(within(form).getByRole('button', { name: 'Save' }));
+		await screen.findByText('Requirements saved');
 
 		const result = { requirements: db.config.requirements, keywords: db.config.keywords };
 		const expected = {
@@ -38,18 +38,18 @@ describe('/requirements view – my job requirements', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('shows the saved requirements and "Cofnij zmiany" restores them', async () => {
+	it('shows the saved requirements and "Undo changes" restores them', async () => {
 		db.config = { ...db.config, requirements: makeRequirements({ max_km: 60, languages: 'angielski B2' }) };
 		const { user, form } = await openRequirements();
-		const km = within(form).getByLabelText(/Dojazd maks/) as HTMLInputElement;
+		const km = within(form).getByLabelText(/^Max commute(?! time)/) as HTMLInputElement;
 
 		await user.clear(km);
 		await user.type(km, '200');
-		await user.click(within(form).getByRole('button', { name: /Cofnij zmiany/ }));
+		await user.click(within(form).getByRole('button', { name: /Undo changes/ }));
 
 		const result = {
 			km: km.value,
-			languages: (within(form).getByLabelText('Języki') as HTMLInputElement).value,
+			languages: (within(form).getByLabelText('Languages') as HTMLInputElement).value,
 		};
 		const expected = { km: '60', languages: 'angielski B2' };
 

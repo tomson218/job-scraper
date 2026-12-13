@@ -1,13 +1,14 @@
 """API tests (Flask test client) – no internet and no real scraping."""
 from __future__ import annotations
 
+import csv
 import io
 import json
 
 import pytest
 from openpyxl import load_workbook
 
-from scraper import config
+from scraper.settings import config
 
 
 # ------------------------------------------------------------------ basics
@@ -16,7 +17,7 @@ def test_health(client):
     r = client.get("/api/health")
 
     result = (r.status_code, r.get_json())
-    expected = (200, {"ok": True})
+    expected = (200, {"ok": True, "cache": "off"})
     assert result == expected
 
 
@@ -288,16 +289,66 @@ def test_export_xlsx(client, sample_offers):
     expected = {
         "status_code": 200,
         "is_xlsx": True,
-        "header": "Stanowisko",
+        "header": "Job title",
         "companies": ["Alfa", "Beta", "Gamma"],
         "link": "https://p/1",
     }
     assert result == expected
 
 
+@pytest.mark.parametrize("sent, expected", [("pl", "pl"), ("de", "en"), (None, "en")])
+def test_the_panel_language_is_saved_per_account_and_only_en_or_pl(client, sent, expected):
+    client.put("/api/config", json={"ui_language": "en"})
+
+    client.put("/api/config", json={"ui_language": sent})
+    result = client.get("/api/config").get_json()["ui_language"]
+
+    assert result == expected
+
+
+def _csv_rows(data: bytes) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
+
+
+def test_export_csv_has_the_excel_columns_and_follows_the_filters(client, sample_offers):
+    r = client.get("/api/export.csv", query_string={"status": "all", "sort": "company"})
+
+    rows = _csv_rows(r.data)
+    result = {
+        "status_code": r.status_code,
+        "mimetype": r.mimetype,
+        "file": r.headers["Content-Disposition"],
+        "starts_with_bom": r.data.startswith(b"\xef\xbb\xbf"),
+        "header": rows[0][:3],
+        "companies": [row[1] for row in rows[1:]],
+        "link": rows[1][-1],
+    }
+    expected = {
+        "status_code": 200,
+        "mimetype": "text/csv",
+        "file": "attachment; filename=job_offers.csv",
+        "starts_with_bom": True,
+        "header": ["Job title", "Company", "Location"],
+        "companies": ["Alfa", "Beta", "Gamma"],
+        "link": "https://p/1",
+    }
+    assert result == expected
+
+
+def test_export_csv_makes_formula_like_text_inert_and_keeps_polish_letters(client, sample_offers):
+    client.patch(f"/api/offers/{sample_offers[0]}", json={"note": '=HYPERLINK("http://evil","Zażółć")'})
+
+    rows = _csv_rows(client.get("/api/export.csv", query_string={"status": "all", "sort": "company"}).data)
+    note = rows[1][rows[0].index("Note")]
+
+    result = note
+    expected = '\'=HYPERLINK("http://evil","Zażółć")'
+    assert result == expected
+
+
 def test_scrape_endpoints_do_not_scrape_in_tests(client, monkeypatch):
     """Endpoints only delegate to RUNNER – it is replaced so nothing goes online."""
-    from scraper.runner import RUNNER
+    from scraper.jobs.runner import RUNNER
     calls = []
     monkeypatch.setattr(RUNNER, "start", lambda only=None: calls.append(("scrape", only)) or True)
     monkeypatch.setattr(RUNNER, "start_alive", lambda uids=None: calls.append(("alive", uids)) or True)

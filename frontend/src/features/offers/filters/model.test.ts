@@ -20,6 +20,9 @@ describe('toParams', () => {
 			sources: ['justjoin', 'pracuj'],
 			keyword: 'SQL',
 			contracts: ['uop'],
+			employment: ['full', 'none'],
+			maxMinutes: 45,
+			english: ['b', 'c'],
 			nob2b: true,
 			voi: ['lodzkie', 'slaskie'],
 			voiRemote: true,
@@ -31,6 +34,7 @@ describe('toParams', () => {
 			remote: true,
 			salary: true,
 			days: 7,
+			reviewed: '1',
 			sort: 'fit',
 		});
 
@@ -41,6 +45,9 @@ describe('toParams', () => {
 			sources: 'justjoin,pracuj',
 			keyword: 'SQL',
 			contracts: 'uop',
+			employment: 'full,none',
+			max_min: '45',
+			english: 'b,c',
 			nob2b: '1',
 			voi: 'lodzkie,slaskie',
 			voi_remote: '1',
@@ -51,6 +58,7 @@ describe('toParams', () => {
 			remote: '1',
 			salary: '1',
 			days: '7',
+			reviewed: '1',
 			sort: 'fit',
 		};
 
@@ -94,8 +102,33 @@ describe('fitsTab', () => {
 		['starred', { starred: 0 }, false],
 		['applied', { status: 'applied' as const }, true],
 		['applied', { status: 'new' as const }, false],
+		['remote', { status: 'interesting' as const, remote: 1 }, true],
+		['remote', { status: 'applied' as const, remote: 1 }, false],
+		['remote', { status: 'interview' as const, remote: 1 }, false],
 	] as const)('tab %s, offer %o -> %s', (status, over, expected) => {
 		const result = fitsTab(makeOffer(over), f({ status, hideDead: false }));
+
+		expect(result).toBe(expected);
+	});
+
+	it('applied offers leave the remote tab only with hideApplied', () => {
+		const applied = makeOffer({ status: 'applied', remote: 1 });
+
+		const result = {
+			hidden: fitsTab(applied, f({ status: 'remote', hideDead: false, hideApplied: true })),
+			shown: fitsTab(applied, f({ status: 'remote', hideDead: false, hideApplied: false })),
+		};
+		const expected = { hidden: false, shown: true };
+
+		expect(result).toEqual(expected);
+	});
+
+	it.each([
+		['remote', true, '1'],
+		['remote', false, null],
+		['active', true, null],
+	] as const)('tab %s, hideApplied %s -> hide_applied=%s', (status, hideApplied, expected) => {
+		const result = toParams(f({ status, hideApplied })).get('hide_applied');
 
 		expect(result).toBe(expected);
 	});

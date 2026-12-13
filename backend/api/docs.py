@@ -3,6 +3,8 @@ from pathlib import Path
 
 from flask import Blueprint, Response, send_from_directory
 
+from scraper.common.predicates import is_none
+
 bp = Blueprint("docs", __name__)
 
 SPEC = Path(__file__).with_name("openapi.yaml")
@@ -41,7 +43,7 @@ def spec():
 
 @bp.get("/docs")
 def docs():
-    if _swagger_dir() is None:
+    if is_none(_swagger_dir()):
         return ("Swagger UI is not installed (pip install swagger-ui-bundle). "
                 "The specification is available at /api/openapi.yaml.", 503)
     return Response(PAGE, mimetype="text/html")
@@ -50,6 +52,6 @@ def docs():
 @bp.get("/docs/static/<path:filename>")
 def docs_static(filename: str):
     d = _swagger_dir()
-    if d is None:
+    if is_none(d):
         return ("not installed", 404)
     return send_from_directory(d, filename)

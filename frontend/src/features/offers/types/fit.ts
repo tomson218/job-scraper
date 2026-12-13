@@ -16,7 +16,7 @@ export interface Fit {
 }
 
 /** How well a CV profile fits the offer (list from the best – for choosing the CV when applying). */
-export interface CvMatch extends Pick<Fit, 'profile' | 'profile_name' | 'score'> {
+export interface CvMatch extends Pick<Fit, 'profile' | 'profile_name' | 'score' | 'matched' | 'missing'> {
 	/** whether the profile has an uploaded CV file (it can be downloaded and sent) */
 	has_file: boolean;
 }

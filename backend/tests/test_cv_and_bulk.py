@@ -1,12 +1,15 @@
 """CV files (upload, download, matching offers, applying) and selecting all matching offers."""
 from __future__ import annotations
 
+from conftest import USER
+
 import io
 import zipfile
 
 import pytest
 
-from scraper import cv_files, models
+from scraper.cv import cv_files
+from scraper.parsing import models
 
 
 # ------------------------------------------------------------------ test file generators
@@ -101,16 +104,16 @@ def test_new_upload_replaces_old_file(client, profiles):
 
     upload(client, "data", b"SQL", "nowe.txt")
 
-    result = [p.name for p in (cv_files.cv_dir() / "data").iterdir()]
+    result = [p.name for p in (cv_files.cv_dir(USER) / "data").iterdir()]
     expected = ["nowe.txt"]
     assert result == expected
 
 
 @pytest.mark.parametrize("pid, name, data, msg", [
-    ("data", "cv.exe", b"MZ", "nieobsługiwany typ"),
-    ("data", "cv.txt", b"", "pusty"),
-    ("data", "cv.pdf", b"to nie jest pdf", "nie udało się odczytać"),
-    ("zly id!", "cv.txt", b"Python", "identyfikator"),
+    ("data", "cv.exe", b"MZ", "unsupported file type"),
+    ("data", "cv.txt", b"", "the file is empty"),
+    ("data", "cv.pdf", b"to nie jest pdf", "could not read the file"),
+    ("zly id!", "cv.txt", b"Python", "invalid profile id"),
 ])
 def test_upload_validation(client, profiles, pid, name, data, msg):
     r = upload(client, pid, data, name)
@@ -118,7 +121,7 @@ def test_upload_validation(client, profiles, pid, name, data, msg):
     result = {
         "status_code": r.status_code,
         "has_message": msg in r.get_json()["error"],
-        "saved_file": cv_files.get("data"),  # nothing was saved
+        "saved_file": cv_files.get(USER, "data"),  # nothing was saved
     }
     expected = {"status_code": 400, "has_message": True, "saved_file": None}
     assert result == expected
@@ -143,7 +146,7 @@ def test_upload_requires_file_field(client, profiles):
 def test_filename_cannot_escape_cv_folder(client, profiles):
     upload(client, "data", b"Python", "../../evil.txt")
 
-    result = [p.name for p in (cv_files.cv_dir() / "data").iterdir()]
+    result = [p.name for p in (cv_files.cv_dir(USER) / "data").iterdir()]
     expected = ["evil.txt"]
     assert result == expected
 
@@ -164,7 +167,7 @@ def test_removing_profile_deletes_its_file(client, profiles):
 
     client.put("/api/config", json={"cv_profiles": [{"id": "data", "name": "Data"}]})
 
-    result = (cv_files.get("web"), (cv_files.cv_dir() / "web").exists())
+    result = (cv_files.get(USER, "web"), (cv_files.cv_dir(USER) / "web").exists())
     expected = (None, False)
     assert result == expected
 
@@ -202,6 +205,16 @@ def test_offers_have_cv_ranking(client, profiles, seed):
     assert result == expected
 
 
+def test_every_cv_in_the_ranking_lists_the_skills_it_has_and_misses(client, profiles, seed):
+    seed(models.Offer("justjoin", "Junior Data Analyst", "https://j/1", company="A", tags=["SQL", "Python"]))
+
+    ranking = client.get("/api/offers?status=all").get_json()["offers"][0]["cv_ranking"]
+
+    result = [(x["profile"], x["matched"], x["missing"]) for x in ranking]
+    expected = [("data", ["SQL"], ["Python"]), ("web", [], ["SQL", "Python"])]
+    assert result == expected
+
+
 def test_no_profiles_means_empty_ranking(client, seed):
     client.put("/api/config", json={"cv_profiles": []})  # the default config has sample profiles
     seed(models.Offer("justjoin", "Analyst", "https://j/1"))
@@ -233,7 +246,7 @@ def test_export_has_cv_columns(client, profiles, seed):
     ws = load_workbook(io.BytesIO(r.data)).active
     header = [c.value for c in ws[1]]
     row = dict(zip(header, [c.value for c in ws[2]]))
-    result = (row["Najlepsze CV"].startswith("Data ("), row["Wysłane CV"])
+    result = (row["Best CV"].startswith("Data ("), row["CV sent"])
     expected = (True, "Data")
     assert result == expected
 

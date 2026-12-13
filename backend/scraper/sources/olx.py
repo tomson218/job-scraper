@@ -2,7 +2,7 @@
 
 What was fixed compared to the first version (why refreshing "fell apart"):
 * the same ad came once as /d/oferta/..., once as /oferta/... (+ ";promoted") – every
-  refresh added it as a NEW offer; the URL is now normalised (models.canonical_url),
+  refresh added it as a NEW offer; the URL is now normalised (textutil.canonical_url),
 * the publication date is taken from created_time – last_refresh_time changes on every "bump"
   of the ad and old offers jumped to the top as the newest,
 * HTTP 400 on a later page (end of results / offset limit) ends pagination instead of
@@ -17,9 +17,11 @@ from urllib.parse import quote
 
 import requests
 
-from ..generic import offers_from_links, walk
-from ..models import Offer, iso, to_float, clean
-from ..net import Blocked
+from scraper.web.generic import offers_from_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.salary import to_float
+from scraper.parsing.textutil import iso, clean
+from scraper.web.net import Blocked
 from .base import Source
 
 API = "https://www.olx.pl/api/v1/offers/"
@@ -41,7 +43,7 @@ class Olx(Source):
             try:
                 return self._api(term)
             except Blocked as e:
-                self.log(f"API zablokowane ({e}) – dalsze frazy przez przeglądarkę")
+                self.log(f"API blocked ({e}) – further phrases through the browser")
                 self._use_browser = True
         return self._browser(term)
 
@@ -59,7 +61,7 @@ class Olx(Source):
             except requests.HTTPError as e:
                 code = e.response.status_code if e.response is not None else 0
                 if code == 400 and page == 0 and not self._simple_params:
-                    self.log("API odrzuciło parametry sortowania – ponawiam w prostszej formie")
+                    self.log("the API rejected the sort parameters – retrying in a simpler form")
                     self._simple_params = True
                     return self._api(term)
                 if code in (400, 404) and page > 0:
@@ -80,7 +82,7 @@ class Olx(Source):
         slug = re.sub(r"\s+", "-", term.strip().lower())
         res = self.ctx.browser.render(f"https://www.olx.pl/praca/q-{quote(slug)}/", scrolls=3)
         if res["blocked"]:
-            raise Blocked("OLX pokazał ekran weryfikacji – włącz „Pokazuj okno przeglądarki” w ustawieniach")
+            raise Blocked("OLX showed a verification screen – turn on \"Show the browser window\" in Settings")
         rows = []
         state = prerendered_state(res["html"])
         if state:

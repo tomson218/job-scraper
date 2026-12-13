@@ -1,12 +1,19 @@
 import { TriangleAlert } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
+import { t } from '@/shared/i18n/translate';
 
 const isSingle = (issues: string[]) => issues.length === 1;
 
-/** "Wymagania" the offer clearly breaks (e.g. salary below my minimum) – a warning only, the offer is not rejected. */
+/** The one issue itself, or "breaks N requirements". */
+const describeIssues = (issues: string[]) =>
+	isSingle(issues)
+		? issues[0]
+		: t('breaks {count} requirement|breaks {count} requirements', { count: issues.length });
+
+/** "Requirements" the offer clearly breaks (e.g. salary below my minimum) – a warning only, the offer is not rejected. */
 export function RequirementsBadge({ issues }: { issues: string[] }) {
-	const label = isSingle(issues) ? issues[0] : `nie spełnia ${issues.length} wymagań`;
-	const details = `Nie spełnia Twoich wymagań:\n• ${issues.join('\n• ')}`;
+	const label = describeIssues(issues);
+	const details = `${t('Breaks your requirements:')}\n• ${issues.join('\n• ')}`;
 	return (
 		<Badge
 			variant='outline'

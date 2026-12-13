@@ -17,10 +17,12 @@ export interface PageWindow {
 }
 
 /** Fields that can be changed on a single offer (PATCH /api/offers/<uid>). */
-export type OfferPatch = Partial<Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url'>>;
+export type OfferPatch = Partial<
+	Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url' | 'interview_at'>
+>;
 
 /** POST /api/offers/<uid>/followup */
-export type FollowupAction = 'reminded' | 'declined' | 'interview';
+export type FollowupAction = 'reminded' | 'replied' | 'declined' | 'interview';
 
 /** Response of PATCH /api/offers/<uid> – `ok` = false when there is no offer with that uid. */
 export interface PatchOfferResult {
@@ -33,8 +35,13 @@ export interface MatchingUids {
 	total: OffersPage['total'];
 }
 
-/** Changing many offers at once (POST /api/offers/bulk): status or star. */
-export type BulkUpdate = { uids: MatchingUids['uids'] } & Partial<Pick<Offer, 'status' | 'starred'>>;
+/**
+ * Changing many offers at once (POST /api/offers/bulk): status or star, or `note_append` – a line added at the end
+ * of every note (nothing is overwritten; offers that already have that text are skipped).
+ */
+export type BulkUpdate = { uids: MatchingUids['uids'] } & Partial<Pick<Offer, 'status' | 'starred'>> & {
+		note_append?: NonNullable<Offer['note']>;
+	};
 
 /** Response of POST /api/offers/bulk – how many offers were changed. */
 export interface BulkUpdateResult {

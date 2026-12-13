@@ -1,10 +1,10 @@
-# nginx dla panelu w Dockerze. ${API_UPSTREAM} podstawia obraz nginx przy starcie (envsubst).
+# nginx for the panel in Docker. ${API_UPSTREAM} is substituted by the nginx image at start (envsubst).
 server {
     listen 80;
     server_name _;
     root /usr/share/nginx/html;
 
-    # Excel z dużą listą i filtr po dopasowaniu CV liczą się chwilę
+    # An Excel export of a long list and the CV match filter take a moment
     proxy_read_timeout 300s;
     proxy_send_timeout 300s;
     client_max_body_size 5m;
@@ -12,7 +12,7 @@ server {
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
 
-    # API -> kontener backendu (ścieżka /api/... przekazywana bez zmian; Flask ma trasy /api/...)
+    # API -> the backend container (the /api/... path is passed unchanged; Flask has /api/... routes)
     location /api/ {
         proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
@@ -22,13 +22,13 @@ server {
         proxy_buffering off;
     }
 
-    # pliki z hashem w nazwie (assets/index-XXXX.js) można cache'ować na stałe
+    # files with a hash in the name (assets/index-XXXX.js) can be cached forever
     location /assets/ {
         try_files $uri =404;
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 
-    # SPA: każda inna ścieżka -> index.html (bez cache, żeby po przebudowie od razu była nowa wersja)
+    # SPA: every other path -> index.html (not cached, so a rebuild shows the new version at once)
     location / {
         try_files $uri $uri/ /index.html;
         add_header Cache-Control "no-cache";

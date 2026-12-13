@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify
 
-from scraper import config, notify
+from api.common import user_cfg
+from scraper.jobs import notify
 
 bp = Blueprint("notify", __name__)
 
@@ -11,7 +12,7 @@ bp = Blueprint("notify", __name__)
 @bp.post("/notify/test")
 def send_test():
     """Sends a test email with the SAVED settings (save first) – {"sent": true} or {"error"} with 400."""
-    settings = notify.normalize(config.load().get("notify"))
+    settings = notify.normalize(user_cfg().get("notify"))
     try:
         notify.send(notify.test_message(settings), settings)
     except notify.NotifyError as e:

@@ -3,13 +3,14 @@ from __future__ import annotations
 
 from flask import Blueprint, Response
 
-from scraper import config, requirements
+from api.common import user_cfg
+from scraper.offers import requirements
 
 bp = Blueprint("requirements", __name__)
 
 
 @bp.get("/requirements.md")
 def requirements_markdown():
-    """Always generated from the current config.json (the same text as data/requirements.md)."""
-    req = requirements.normalize(config.load().get("requirements"))
+    """Always generated from the current account's settings (the same text as data/requirements.md for user 1)."""
+    req = requirements.normalize(user_cfg().get("requirements"))
     return Response(requirements.to_markdown(req), mimetype="text/markdown")

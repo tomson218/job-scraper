@@ -4,10 +4,18 @@ import { invalidateOfferData } from '@/features/offers/api/keys';
 import type { RulesApplyResult, RulesPreview, RulesPreviewBody, RulesUndoResult } from '@/features/rules/types/rules';
 import { http } from '@/shared/lib/http/client';
 
-export const previewRules = (body: RulesPreviewBody = {}) =>
-	http.post<RulesPreview>('/rules/preview', body).then(r => r.data);
-export const applyRules = () => http.post<RulesApplyResult>('/rules/apply', {}).then(r => r.data);
-export const undoRules = () => http.post<RulesUndoResult>('/rules/undo', {}).then(r => r.data);
+export const previewRules = async (body: RulesPreviewBody = {}) => {
+	const response = await http.post<RulesPreview>('/rules/preview', body);
+	return response.data;
+};
+export const applyRules = async () => {
+	const response = await http.post<RulesApplyResult>('/rules/apply', {});
+	return response.data;
+};
+export const undoRules = async () => {
+	const response = await http.post<RulesUndoResult>('/rules/undo', {});
+	return response.data;
+};
 
 /** On-demand preview (a mutation – saves nothing, but the result depends on the unsaved form). */
 export function usePreviewRules() {

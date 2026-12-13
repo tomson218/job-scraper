@@ -2,6 +2,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
+@import './styles/layout.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -51,7 +52,7 @@
 }
 
 :root {
-	/* paleta panelu: ciepłe tło, zielony akcent */
+	/* panel palette: warm background, green accent */
 	--background: #f6f5f1;
 	--foreground: #1d2320;
 	--card: #ffffff;

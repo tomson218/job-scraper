@@ -3,8 +3,10 @@ No login and no account of yours. LinkedIn quickly limits the number of requests
 so on a block we stop and try again on the next refresh."""
 from bs4 import BeautifulSoup
 
-from ..models import Offer, iso, parse_salary_text
-from ..net import Blocked
+from scraper.parsing.models import Offer
+from scraper.parsing.salary import parse_salary_text
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked
 from .base import Source, FatalSourceError
 
 API = "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
@@ -25,7 +27,7 @@ class LinkedIn(Source):
             try:
                 html = self.ctx.http.get(API, params=params).text
             except Blocked as e:
-                raise FatalSourceError(f"LinkedIn ogranicza zapytania ({e}) – spróbuj później") from e
+                raise FatalSourceError(f"LinkedIn is rate-limiting ({e}) – try later") from e
             got = self.parse(html)
             if not got:
                 break

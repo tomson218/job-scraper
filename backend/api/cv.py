@@ -1,7 +1,15 @@
-"""CV: skills from pasted text and CV profile files (upload / download / delete)."""
+"""CV: skills from pasted text, CV profile files (upload / download / delete) and a CV tailored to an offer."""
+import io
+
 from flask import Blueprint, jsonify, request, send_file
 
-from scraper import cv_files, fit
+from api.common import current_user_id, cv_profiles, user_cfg
+from scraper.cv import cv_details, cv_docx, cv_files, cv_tailor, fit
+from scraper.storage import db
+from scraper.settings import settings_store
+from scraper.common.predicates import is_list, is_none, is_present
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 bp = Blueprint("cv", __name__)
 
@@ -19,10 +27,10 @@ def upload_file(profile_id):
     The profile does not have to be saved in the settings yet (e.g. "Dodaj CV z pliku").
     """
     f = request.files.get("file")
-    if f is None:
-        return jsonify({"error": "brak pliku (pole 'file')"}), 400
+    if is_none(f):
+        return jsonify({"error": "no file (field 'file')"}), 400
     try:
-        info, text = cv_files.save(profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
+        info, text = cv_files.save(current_user_id(), profile_id, f.filename or "cv", f.read(cv_files.MAX_BYTES + 1))
     except cv_files.CvFileError as e:
         return jsonify({"error": str(e)}), 400
     found = fit.extract_from_cv_text(text)
@@ -31,15 +39,73 @@ def upload_file(profile_id):
 
 @bp.get("/cv/<profile_id>/file")
 def download_file(profile_id):
-    path = cv_files.get(profile_id)
-    if not path:
-        return jsonify({"error": "ten profil nie ma wgranego pliku CV"}), 404
+    path = cv_files.get(current_user_id(), profile_id)
+    if not is_present(path):
+        return jsonify({"error": "this profile has no uploaded CV file"}), 404
     return send_file(path, as_attachment=True, download_name=path.name)
 
 
 @bp.delete("/cv/<profile_id>/file")
 def delete_file(profile_id):
     try:
-        return jsonify({"deleted": cv_files.delete(profile_id)})
+        return jsonify({"deleted": cv_files.delete(current_user_id(), profile_id)})
     except cv_files.CvFileError as e:
         return jsonify({"error": str(e)}), 400
+
+
+# ------------------------------------------------------------------ a CV tailored to one offer
+
+def is_switched_on(value: object) -> bool:
+    return value is True
+
+
+def _profile_for(offer: dict, profiles: list[dict], profile_id: str) -> dict | None:
+    """The asked profile, or the best match for the offer when none is given."""
+    wanted = profile_id or (fit.best(offer, profiles) or {}).get("profile", "")
+    return next((p for p in profiles if p["id"] == wanted), None)
+
+
+def _offer_and_profile(uid: str, profile_id: str):
+    """(offer, profile, None) or (None, None, error response)."""
+    offer = db.get_offer(current_user_id(), uid)
+    if is_none(offer):
+        return None, None, (jsonify({"error": "no such offer"}), 404)
+    profile = _profile_for(offer, cv_profiles(), profile_id)
+    if is_none(profile):
+        return None, None, (jsonify({"error": "no such CV profile – add one in My CVs"}), 404)
+    return offer, profile, None
+
+
+@bp.get("/cv/tailor/<uid>")
+def tailor_preview(uid):
+    """What a CV for this offer would contain: skills you have, skills the offer wants that your profile lacks."""
+    offer, profile, error = _offer_and_profile(uid, request.args.get("profile", ""))
+    if is_present(error):
+        return error
+    details = cv_details.normalize(user_cfg().get("cv_details"))
+    parts = cv_tailor.plan(offer, profile)
+    return jsonify({"profile": profile["id"], "profile_name": profile["name"],
+                    "headline": cv_tailor.headline(offer.get("title") or ""), **parts,
+                    "language": details["language"], "missing_details": cv_details.missing_fields(details)})
+
+
+@bp.post("/cv/tailor/<uid>")
+def tailor_docx(uid):
+    """The tailored CV as a Word file. Body: {profile, skills: [ticked missing skills], save_skills: bool}."""
+    body = request.get_json(silent=True) or {}
+    offer, profile, error = _offer_and_profile(uid, str(body.get("profile") or ""))
+    if is_present(error):
+        return error
+    cfg = user_cfg()
+    details = cv_details.normalize(cfg.get("cv_details"))
+    missing = cv_details.missing_fields(details)
+    if is_present(missing):
+        return jsonify({"error": "fill in your details in My CVs first: " + ", ".join(missing)}), 400
+    ticked = [str(s) for s in body.get("skills") or []] if is_list(body.get("skills")) else []
+    if is_switched_on(body.get("save_skills")):
+        added = cv_tailor.confirmed(cv_tailor.plan(offer, profile)["missing"], ticked)
+        cfg["cv_profiles"] = cv_tailor.with_skills(cv_profiles(), profile["id"], added)
+        settings_store.save(current_user_id(), cfg)
+    document = cv_docx.render(cv_tailor.build(offer, profile, details, ticked))
+    return send_file(io.BytesIO(document), mimetype=DOCX_MIME, as_attachment=True,
+                     download_name=cv_tailor.file_name(details["full_name"], offer))

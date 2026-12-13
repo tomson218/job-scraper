@@ -7,6 +7,8 @@ import type { Meta } from '@/features/meta/types/meta';
 import { useStopJob } from '@/features/jobs/api/mutations/useStopJob';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
 
 function summary(s: JobStatus, meta?: Meta): string {
 	const names = Object.fromEntries((meta?.sources ?? []).map(x => [x.key, x.name]));
@@ -15,16 +17,19 @@ function summary(s: JobStatus, meta?: Meta): string {
 	const errs = stats.filter(([, x]) => x.error).map(([k]) => names[k] ?? k);
 	const al = s.alive ?? {};
 	const parts: string[] = [];
-	if (stats.length) parts.push(`${nw} nowych ofert`);
-	if (al.checked) parts.push(`sprawdzono ${al.checked}, nieaktualnych ${al.dead}`);
-	if (s.travel?.checked) parts.push(`dojazd policzony dla ${s.travel.checked} ofert`);
-	if (errs.length) parts.push(`problemy: ${errs.join(', ')}`);
-	return 'Gotowe' + (parts.length ? ' – ' + parts.join(' · ') : '');
+	if (stats.length) parts.push(t('{count} new offer|{count} new offers', { count: nw }));
+	if (al.checked) parts.push(t('checked {checked}, expired {dead}', { checked: al.checked, dead: al.dead ?? 0 }));
+	if (s.travel?.checked)
+		parts.push(
+			t('commute computed for {count} offer|commute computed for {count} offers', { count: s.travel.checked }),
+		);
+	if (errs.length) parts.push(t('problems: {names}', { names: errs.join(', ') }));
+	return t('Done') + (parts.length ? ' – ' + parts.join(' · ') : '');
 }
 
-const PHASE_TITLES: Partial<Record<NonNullable<JobStatus['phase']>, string>> = {
-	alive: 'Sprawdzam, czy oferty są aktualne…',
-	travel: 'Liczę odległość i czas dojazdu…',
+const PHASE_TITLES: Partial<Record<NonNullable<JobStatus['phase']>, TextKey>> = {
+	alive: 'Checking whether offers are still online…',
+	travel: 'Computing distance and driving time…',
 };
 const isScrapePhase = (s: JobStatus) => !s.phase || s.phase === 'scrape';
 
@@ -32,8 +37,8 @@ const isScrapePhase = (s: JobStatus) => !s.phase || s.phase === 'scrape';
 function jobTitle(s: JobStatus, meta?: Meta): string {
 	if (!s.running) return summary(s, meta);
 	const phaseTitle = PHASE_TITLES[s.phase || 'scrape'];
-	if (phaseTitle) return phaseTitle;
-	return s.current ? `Pobieram: ${s.current}` : 'Uruchamiam…';
+	if (phaseTitle) return t(phaseTitle);
+	return s.current ? t('Fetching: {name}', { name: s.current }) : t('Starting…');
 }
 
 /** Progress bar of scraping / liveness check + log. */
@@ -53,17 +58,18 @@ export function JobProgress() {
 
 	if (!s) return null;
 	const title = jobTitle(s, meta);
-	const unit = isScrapePhase(s) ? 'portali' : 'ofert';
-	const count = s.running && s.total ? `${s.done ?? 0}/${s.total} ${unit}` : '';
+	const progress = { done: s.done ?? 0, total: s.total ?? 0 };
+	const counted = isScrapePhase(s) ? t('{done}/{total} job boards', progress) : t('{done}/{total} offers', progress);
+	const count = s.running && s.total ? counted : '';
 	const pct = s.total ? Math.round(((s.done ?? 0) / s.total) * 100) : 4;
 
 	return (
-		<section className='mx-auto max-w-6xl px-4 pb-3 sm:px-7' aria-live='polite' aria-label='Postęp zadania'>
+		<section className='page-width pb-3' aria-live='polite' aria-label={t('Task progress')}>
 			<header className='flex flex-wrap items-baseline gap-3'>
 				<h2 className='text-sm font-semibold'>{title}</h2>
-				<output className='text-sm text-muted-foreground'>{count}</output>
+				<output className='text-subtle'>{count}</output>
 				<Button variant='link' size='sm' className='h-auto p-0' onClick={() => setShowLog(v => !v)}>
-					{showLog ? 'ukryj log' : 'pokaż log'}
+					{showLog ? t('hide log') : t('show log')}
 				</Button>
 				{s.running && (
 					<Button
@@ -72,9 +78,9 @@ export function JobProgress() {
 						className='h-auto p-0 text-destructive'
 						disabled={stop.isPending}
 						onClick={() =>
-							stop.mutate(undefined, { onSuccess: () => toast('Zatrzymuję po bieżącym zapytaniu…') })
+							stop.mutate(undefined, { onSuccess: () => toast(t('Stopping after the current request…')) })
 						}>
-						zatrzymaj
+						{t('stop')}
 					</Button>
 				)}
 			</header>

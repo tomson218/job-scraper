@@ -1,10 +1,15 @@
+import type { ApplicationStats } from '@/features/applications/types/applicationStats';
+import type { Pace } from '@/features/applications/types/pace';
 // Test data – shapes match the backend responses.
+import type { User } from '@/features/auth/types/user';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { Meta } from '@/features/meta/types/meta';
 import type { Offer } from '@/features/offers/types/offer';
 import type { SkillGaps } from '@/features/market/types/skillGaps';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { Config } from '@/features/settings/types/config';
+import type { CvDetails } from '@/features/cv/types/cvDetails';
+import type { TailoredCvPreview } from '@/features/cv/types/tailoredCv';
 
 let seq = 0;
 
@@ -33,6 +38,7 @@ export function makeOffer(over: Partial<Offer> = {}): Offer {
 		also_on: [],
 		variants: 0,
 		contracts: [],
+		employment: [],
 		voivodeships: ['malopolskie'],
 		fit: null,
 		cv_ranking: [],
@@ -56,6 +62,11 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 		contracts: [
 			['uop', 'UoP'],
 			['b2b', 'B2B'],
+		],
+		employment_types: [
+			['full', 'Full-time'],
+			['part', 'Part-time'],
+			['temp', 'Temporary'],
 		],
 		cv_profiles: [
 			{
@@ -105,6 +116,39 @@ export function makeRequirements(over: Partial<Requirements> = {}): Requirements
 	};
 }
 
+/** Personal details for generated CVs – empty, like a new account. */
+export function makeCvDetails(over: Partial<CvDetails> = {}): CvDetails {
+	return {
+		full_name: '',
+		email: '',
+		phone: '',
+		location: '',
+		links: '',
+		summary: '',
+		experience: '',
+		education: '',
+		languages: '',
+		clause: 'Wyrażam zgodę na przetwarzanie moich danych osobowych…',
+		language: 'en',
+		...over,
+	};
+}
+
+/** GET /api/cv/tailor/<uid> – a profile with SQL for an offer that also asks for Python and Power BI. */
+export function makeTailoredCvPreview(over: Partial<TailoredCvPreview> = {}): TailoredCvPreview {
+	return {
+		profile: 'cv1',
+		profile_name: 'Data',
+		headline: 'Data Analyst',
+		matched: ['SQL'],
+		missing: ['Python', 'Power BI'],
+		other: ['Excel'],
+		language: 'en',
+		missing_details: [],
+		...over,
+	};
+}
+
 export function makeConfig(over: Partial<Config> = {}): Config {
 	return {
 		keywords: ['SQL', 'C#|.NET'],
@@ -124,6 +168,7 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		cv_profiles: [
 			{ id: 'cv1', name: 'Data', roles: ['Data Engineer'], skills: ['SQL'], years: 1, level: 'junior' },
 		],
+		cv_details: makeCvDetails(),
 		my_voivodeships: ['swietokrzyskie'],
 		alive_check: { after_scrape: true, hours: 24 },
 		rules: [
@@ -141,6 +186,7 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 		home: { name: 'Jędrzejów' },
 		travel: { after_scrape: true },
 		followup_days: 14,
+		saved_views: [],
 		requirements: makeRequirements(),
 		notify: {
 			enabled: false,
@@ -168,8 +214,38 @@ export function makeSkillGaps(over: Partial<SkillGaps> = {}): SkillGaps {
 			{ skill: 'Docker', count: 4, share: 40, in_cv: false },
 			{ skill: 'Python', count: 3, share: 30, in_cv: true },
 		],
+		missing: [{ skill: 'Docker', count: 4, share: 40, in_cv: false }],
 		...over,
 	};
 }
 
 export const idleJob: JobStatus = { running: false, done: 0, total: 0, stats: {}, log: [], phase: '', current: '' };
+
+export function makeApplicationStats(): ApplicationStats {
+	const counters = { applications: 2, replies: 1, interviews: 1, rejections: 0, waiting: 1 };
+	return {
+		total: counters,
+		by_source: [{ key: 'olx', name: 'OLX praca', ...counters }],
+		by_cv: [{ key: 'data', name: 'Data', ...counters }],
+	};
+}
+
+/** The panel account the mock backend is logged in as by default. */
+export const TEST_PASSWORD = 'correct horse battery';
+
+export function makeUser(over: Partial<User> = {}): User {
+	return { id: 1, email: 'tester@example.com', created_at: '2026-12-01T10:00:00', ...over };
+}
+
+export function makePace(over: Partial<Pace> = {}): Pace {
+	return {
+		period: 'day',
+		buckets: [
+			{ start: '2026-12-11', new: 40, remote: 9, interesting: 6, starred: 2, applied: 5 },
+			{ start: '2026-12-12', new: 6, remote: 1, interesting: 2, starred: 0, applied: 3 },
+		],
+		today: { goal: 10, new: 6, target: 6, applied: 3, left: 3 },
+		backlog: { interesting: 31, starred: 12 },
+		...over,
+	};
+}

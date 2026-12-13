@@ -1,7 +1,10 @@
 // App settings (GET/PUT /api/config) – stored in data/config.json.
+import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { Language } from '@/shared/i18n/language';
+import type { SavedView } from '@/features/offers/types/savedView';
 
 export interface SourceConfig {
 	enabled: boolean;
@@ -72,6 +75,8 @@ export interface Config {
 	headless: boolean;
 	sources: Record<string, SourceConfig>;
 	cv_profiles: CvProfile[];
+	/** personal details for CVs tailored to an offer */
+	cv_details: CvDetails;
 	my_voivodeships: string[];
 	alive_check?: AliveCheckConfig;
 	rules: Rule[];
@@ -80,6 +85,10 @@ export interface Config {
 	/** apply the rules automatically after every scrape */
 	rules_auto: boolean;
 	followup_days: number;
+	/** applications a day to aim for (Statistics → Pace), 1–200, default 10 */
+	daily_goal?: number;
+	/** saved filter views of the offer list */
+	saved_views: SavedView[];
 	/** travel origin: a name (geocoded) or coordinates */
 	home: Home;
 	travel?: { after_scrape?: boolean };
@@ -87,6 +96,8 @@ export interface Config {
 	requirements: Requirements;
 	/** email notifications after a fetch (the password is never returned) */
 	notify: NotifyConfig;
+	/** the panel language chosen for this account (unset: the one kept in the browser) */
+	ui_language?: Language;
 }
 
 /** PUT /api/config body – everything optional, job boards partial. */

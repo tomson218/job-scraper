@@ -7,7 +7,7 @@ import { makeOffer } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
 import { db } from '@/test/server';
 
-describe('useFreshCount – the "Nowe" tab counter (TanStack Query)', () => {
+describe('useFreshCount – the "New" tab counter (TanStack Query)', () => {
 	it('`select` returns just the number while the cache keeps the full response (one offer)', async () => {
 		db.offers = [makeOffer({ status: 'new' }), makeOffer({ status: 'new' }), makeOffer({ status: 'applied' })];
 		const { result: hook, client } = renderQueryHook(() => useFreshCount());

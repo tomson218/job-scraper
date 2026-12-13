@@ -1,13 +1,17 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PageHeader, PageState } from '@/shared/components/Page';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import { useSkillGaps } from '@/features/market/api/queries/useSkillGaps';
+import { SalarySection } from '@/features/market/components/SalarySection';
+import { MissingSkills } from '@/features/market/components/MissingSkills';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
+import { t } from '@/shared/i18n/translate';
 
-const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', cv: '' };
+const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', group: '', cv: '' };
 
 const isMissing = (s: SkillDemand) => !s.in_cv;
 const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
@@ -15,23 +19,35 @@ const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
 /** The /market view – which skills your offers ask for most often and which of them your CV lacks. */
 export function MarketPage() {
 	const { data: meta } = useMeta();
-	const [filters, setFilters] = useState<SkillGapFilters>(DEFAULT_FILTERS);
+	const [search] = useSearchParams();
+	// "?cv=<profile>" – the link from an offer's missing skills
+	const [filters, setFilters] = useState<SkillGapFilters>(() => ({ ...DEFAULT_FILTERS, cv: search.get('cv') ?? '' }));
 	const [onlyMissing, setOnlyMissing] = useState(false);
 	const report = useSkillGaps(filters);
 
 	const profiles: LabeledKey[] = (meta?.cv_profiles ?? []).map(p => [p.id, p.name]);
 	const keywords = meta?.keywords ?? [];
+	const groups = (meta?.title_groups ?? []).map(g => g.name);
 	const allSkills = report.data?.skills ?? [];
 	const missingSkills = allSkills.filter(isMissing);
 	const skills = onlyMissing ? missingSkills : allSkills;
-	const summary = `Policzono ${report.data?.offers ?? 0} aktywnych ofert · brak w CV: ${missingSkills.length} z ${allSkills.length} najczęstszych umiejętności`;
+	const counted = t('Counted {count} active offer|Counted {count} active offers', {
+		count: report.data?.offers ?? 0,
+	});
+	const missingText = t('missing from CV: {missing} of {all} most frequent skills', {
+		missing: missingSkills.length,
+		all: allSkills.length,
+	});
+	const summary = `${counted} · ${missingText}`;
 	const showTable = hasSkills(skills);
 
 	return (
-		<main className='mx-auto grid max-w-6xl gap-4 px-4 pb-24 sm:px-7'>
+		<main className='page stack'>
 			<PageHeader
-				title='Rynek'
-				description='Umiejętności, o które najczęściej proszą Twoje oferty (bez odrzuconych i ukrytych) – i których brakuje w Twoim CV. Lista uzupełnia się z treści ofert przy sprawdzaniu aktualności.'
+				title={t('Market')}
+				description={t(
+					'Skills your offers ask for most often (without rejected and hidden ones) – and which your CV lacks. The list fills in from the offer pages during the "still online" check.',
+				)}
 			/>
 			<SkillGapFiltersBar
 				filters={filters}
@@ -40,21 +56,24 @@ export function MarketPage() {
 				onOnlyMissingChange={setOnlyMissing}
 				profiles={profiles}
 				keywords={keywords}
+				groups={groups}
 			/>
 			{report.data ? (
 				<>
-					<p className='text-sm text-muted-foreground' aria-live='polite'>
+					<p className='text-subtle' aria-live='polite'>
 						{summary}
 					</p>
+					<MissingSkills skills={report.data.missing} role={filters.group} />
 					{showTable ? (
 						<SkillGapTable skills={skills} />
 					) : (
-						<p className='py-6 text-muted-foreground'>Brak umiejętności do pokazania dla tych filtrów.</p>
+						<p className='py-6 text-muted-foreground'>{t('No skills to show for these filters.')}</p>
 					)}
 				</>
 			) : (
 				<PageState error={report.error} />
 			)}
+			<SalarySection />
 		</main>
 	);
 }

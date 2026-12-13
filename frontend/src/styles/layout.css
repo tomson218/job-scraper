@@ -1,0 +1,97 @@
+/*
+ * Layout building blocks used all over the panel – change a look here once, it changes everywhere.
+ * The colours, radius and fonts are the design tokens in index.css (:root / .dark).
+ * Components use these class names instead of repeating long lists of Tailwind utilities.
+ */
+@layer components {
+	/* ---------- page: the centred column every view lives in ---------- */
+	.page-width {
+		@apply mx-auto max-w-6xl px-4 sm:px-7;
+	}
+	.page {
+		@apply mx-auto max-w-6xl px-4 pb-24 sm:px-7;
+	}
+
+	/* ---------- stack: children one under another with a gap (grid) ---------- */
+	.stack {
+		@apply grid gap-4;
+	}
+	.stack-lg {
+		@apply grid gap-5;
+	}
+	.stack-md {
+		@apply grid gap-3;
+	}
+	.stack-sm {
+		@apply grid gap-2;
+	}
+	.stack-xs {
+		@apply grid gap-1.5;
+	}
+
+	/* ---------- cluster: children side by side, wrapping onto the next line ---------- */
+	.cluster {
+		@apply flex flex-wrap items-center gap-2;
+	}
+
+	/* ---------- field row: several labelled fields in one line (a <fieldset> without its frame) ---------- */
+	.field-row {
+		@apply m-0 flex min-w-0 flex-wrap items-end gap-4 border-0 p-0;
+	}
+
+	/* ---------- text ---------- */
+	.text-hint {
+		@apply text-xs text-muted-foreground;
+	}
+	.text-subtle {
+		@apply text-sm text-muted-foreground;
+	}
+	/* multi-line text field for lists and patterns */
+	.code-field {
+		@apply field-sizing-fixed font-mono text-xs;
+	}
+
+	/* ---------- bar stuck to the bottom of a view (the save buttons) ---------- */
+	.sticky-bar {
+		@apply sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7;
+	}
+
+	/* ---------- data table: <table class="data-table">, numbers in cells with class "num" ---------- */
+	.data-table {
+		@apply w-full text-sm;
+	}
+	.data-table caption {
+		@apply py-2 text-left font-semibold;
+	}
+	.data-table thead tr {
+		@apply border-b text-xs text-muted-foreground;
+	}
+	.data-table tbody tr {
+		@apply border-b;
+	}
+	.data-table th,
+	.data-table td {
+		@apply py-1.5 pr-3 text-left;
+	}
+	.data-table th:last-child,
+	.data-table td:last-child {
+		@apply pr-0;
+	}
+	.data-table thead th {
+		@apply font-normal;
+	}
+	.data-table tbody th {
+		@apply font-medium;
+	}
+	.data-table .num {
+		@apply text-right tabular-nums;
+	}
+
+	/* ---------- login / register: a narrow card in the middle of the screen ---------- */
+	.auth-page {
+		@apply mx-auto grid min-h-svh w-full max-w-sm content-center gap-6 px-4 py-12;
+	}
+	.auth-card {
+		@apply grid gap-5 rounded-xl border bg-card p-6 text-card-foreground shadow-sm;
+	}
+}

@@ -1,19 +1,27 @@
 // Offer-specific labels and formatting.
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferStatus } from '@/features/offers/types/status';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { locale } from '@/shared/i18n/language';
+import { t } from '@/shared/i18n/translate';
 
-export const STATUS_PL: Record<OfferStatus, string> = {
-	interesting: 'Ciekawa',
-	applied: 'Aplikowałem',
-	interview: 'Rozmowa',
-	rejected: 'Odrzucona',
-	hidden: 'Ukryta',
-	new: 'Nowa',
+export const STATUS_LABEL: Record<OfferStatus, TextKey> = {
+	interesting: 'Interesting',
+	applied: 'Applied',
+	interview: 'Interview',
+	rejected: 'Rejected',
+	hidden: 'Hidden',
+	new: 'New',
 };
-export const LEVEL_TXT = { 1: 'Junior / staż', 2: 'Mid', 3: 'wszystkie' } as const;
-export const LEVEL_BADGE = { junior: 'Junior', mid: 'Mid', senior: 'Senior' } as const;
+export const LEVEL_TXT = { 1: 'Junior / internship', 2: 'Mid', 3: 'all' } as const satisfies Record<number, TextKey>;
+export const LEVEL_BADGE = { junior: 'Junior', mid: 'Mid', senior: 'Senior' } as const satisfies Record<
+	string,
+	TextKey
+>;
+/** working time badge text (GET /api/meta employment_types) */
+export const EMPLOYMENT_BADGE: Record<string, TextKey> = { full: 'Full-time', part: 'Part-time', temp: 'Temporary' };
 
-const fmt = (n: NonNullable<Offer['salary_month_min']>) => Math.round(n).toLocaleString('pl-PL');
+const fmt = (n: NonNullable<Offer['salary_month_min']>) => Math.round(n).toLocaleString(locale());
 
 /** Salary range to display: `main` – converted to a month, `orig` – the original from the job board (in the tooltip). */
 export function salaryLabel(o: Offer): { main: string; orig: NonNullable<Offer['salary_text']> } {
@@ -23,12 +31,15 @@ export function salaryLabel(o: Offer): { main: string; orig: NonNullable<Offer['
 		const rng = hi && hi !== lo ? `${fmt(lo)}–${fmt(hi)}` : fmt(lo);
 		const cur = o.salary_currency || 'PLN';
 		const conv = o.salary_period && o.salary_period !== 'month' ? ' ≈' : '';
-		return { main: `${conv}${rng} ${cur}/mies.`, orig: conv ? (o.salary_text ?? '') : '' };
+		return {
+			main: `${conv}${t('{amount} {currency}/month', { amount: rng, currency: cur })}`,
+			orig: conv ? (o.salary_text ?? '') : '',
+		};
 	}
 	return { main: o.salary_text || '', orig: '' };
 }
 
 const CONTRACT_TAG =
 	/^(uop|b2b|permanent|mandate_contract|specific-task_contract|internship|umowa .*|kontrakt b2b|zlecenie|o dzieło|staż)$/i;
-/** `t` – a single technology / tag from the Offer["tags"] field (separated by ", "). */
-export const isContractTag = (t: string) => CONTRACT_TAG.test(t.trim());
+/** `tag` – a single technology / tag from the Offer["tags"] field (separated by ", "). */
+export const isContractTag = (tag: string) => CONTRACT_TAG.test(tag.trim());

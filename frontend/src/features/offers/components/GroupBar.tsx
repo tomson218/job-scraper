@@ -9,10 +9,11 @@ import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import { useFetchMatchingUids } from '@/features/offers/api/queries/useMatchingUids';
 import type { Filters } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
+import { t } from '@/shared/i18n/translate';
 
 /**
- * Job group tabs (Ustawienia → Grupy stanowisk), e.g. "Magazyn", "Data / BI".
- * The selected group filters the list; "Odrzuć wszystkie z grupy" moves the matching offers to rejected.
+ * Job group tabs (Settings → Job title groups), e.g. "Magazyn", "Data / BI".
+ * The selected group filters the list; "Reject the whole group" moves the matching offers to rejected.
  */
 export function GroupBar({ filters: f, update }: { filters: Filters; update: FiltersUpdate }) {
 	const { data: meta } = useMeta();
@@ -21,56 +22,61 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 	const fetchUids = useFetchMatchingUids();
 	const groups = meta?.title_groups ?? [];
 	if (!groups.length) return null;
+	const canRejectGroup = !!f.group && !['rejected', 'hidden'].includes(f.status);
 
 	const rejectGroup = async () => {
 		try {
 			const { uids, total } = await fetchUids(f);
-			if (!total) return void toast('Nic do odrzucenia');
+			if (!total) return void toast(t('Nothing to reject'));
 			if (
 				!(await confirm(
-					`Odrzucić ${total} ofert z grupy „${f.group}”?`,
-					'Dotyczy wszystkich ofert pasujących do bieżących filtrów i zakładki, także z innych stron.',
+					t(
+						'Reject {count} offer from the group "{group}"?|Reject {count} offers from the group "{group}"?',
+						{ count: total, group: f.group },
+					),
+					t('Applies to all offers matching the current filters and tab, also on other pages.'),
 				))
 			)
 				return;
 			bulk.mutate(
 				{ uids, status: 'rejected' },
 				{
-					onSuccess: r => toast.success(`Odrzucono ${r.updated} ofert`),
+					onSuccess: r =>
+						toast.success(t('Rejected {count} offer|Rejected {count} offers', { count: r.updated })),
 					onError: e => toast.error(e.message),
 				},
 			);
 		} catch (e) {
-			toast.error('Nie udało się pobrać listy ofert: ' + (e as Error).message);
+			toast.error(t('Could not load the offer list: {message}', { message: (e as Error).message }));
 		}
 	};
 
 	return (
-		<nav aria-label='Grupy stanowisk' className='flex flex-wrap items-center gap-1.5 pt-3'>
+		<nav aria-label={t('Job title groups')} className='flex flex-wrap items-center gap-1.5 pt-3'>
 			<Briefcase className='size-4 text-muted-foreground' aria-hidden='true' />
-			<span className='mr-1 text-sm font-semibold'>Stanowiska</span>
+			<span className='mr-1 text-sm font-semibold'>{t('Job titles')}</span>
 			<GroupChip on={!f.group} onClick={() => update({ group: '' })}>
-				wszystkie
+				{t('all')}
 			</GroupChip>
 			{groups.map(g => (
 				<GroupChip
 					key={g.name}
 					on={f.group.toLowerCase() === g.name.toLowerCase()}
-					title={`Tytuł zawiera: ${g.patterns.join(', ')}`}
+					title={t('Title contains: {patterns}', { patterns: g.patterns.join(', ') })}
 					onClick={() => update({ group: f.group.toLowerCase() === g.name.toLowerCase() ? '' : g.name })}>
 					{g.name}
 					<span className='font-normal text-muted-foreground'>{g.count}</span>
 				</GroupChip>
 			))}
-			{f.group && !['rejected', 'hidden'].includes(f.status) && (
+			{canRejectGroup && (
 				<Button
 					variant='ghost'
 					size='sm'
 					className='h-7 text-destructive hover:text-destructive'
 					disabled={bulk.isPending}
 					onClick={rejectGroup}
-					title='Przenosi wszystkie oferty z tej grupy (po bieżących filtrach) do odrzuconych'>
-					{bulk.isPending ? <Loader2 className='animate-spin' /> : <X />} Odrzuć wszystkie z grupy
+					title={t('Moves all offers of this group (after the current filters) to rejected')}>
+					{bulk.isPending ? <Loader2 className='animate-spin' /> : <X />} {t('Reject the whole group')}
 				</Button>
 			)}
 		</nav>

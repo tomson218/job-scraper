@@ -31,7 +31,7 @@ describe('useOfferText – the saved offer page text (TanStack Query)', () => {
 		await waitFor(() => expect(hook.current.isError).toBe(true));
 
 		const result = hook.current.error?.message;
-		const expected = 'treść tej oferty nie została jeszcze zapisana';
+		const expected = 'the text of this offer has not been saved yet';
 
 		expect(result).toBe(expected);
 	});

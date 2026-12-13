@@ -1,7 +1,8 @@
-# Oferty pracy w Dockerze:  docker compose up -d --build   ->  http://127.0.0.1:8080
+# Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
-#   frontend (nginx, port 8080)  --/api-->  backend (Flask + scraper, port 5055 tylko w sieci Dockera)
-#   dane: folder ./data z Twojego komputera (offers.db, config.json, cv/) – te same dane co przy start.bat
+#   frontend (nginx)  --/api-->  backend (Flask + scraper)  -->  redis (cache, backend/scraper/storage/cache.py)
+#   ports on this computer (127.0.0.1 only):  panel 8080, API 5055, Redis 6379 – change with PANEL_PORT, API_PORT, REDIS_PORT
+#   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
 
 name: job-offers
 
@@ -12,18 +13,25 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/Warsaw
-      # baza leży w folderze podmontowanym z hosta – tryb WAL (pamięć współdzielona) bywa tam zawodny
+      # the database lives in a folder mounted from the host – WAL mode (shared memory) is unreliable there
       JOBS_SQLITE_JOURNAL: delete
+      REDIS_URL: redis://redis:6379/0
+      # how long a phrase's results are reused (minutes) and an expired offer is remembered (days)
+      JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
+      JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
+    depends_on:
+      redis:
+        condition: service_healthy
     volumes:
-      # Twoje dane: SQLite (offers.db), config.json i pliki CV – zostają na dysku, przetrwają przebudowę / usunięcie kontenera.
-      # Nie uruchamiaj jednocześnie start.bat i Dockera na tym samym folderze.
+      # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
+      # removal of the container. Do not run start.bat and Docker on the same folder at the same time.
       - ./data:/data
-    # Chromium potrzebuje więcej pamięci współdzielonej niż domyślne 64 MB
+    # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"
-    # API nie jest wystawione na zewnątrz – ruch idzie przez nginx frontendu.
-    # Odkomentuj, jeśli chcesz wołać API bezpośrednio:
-    # ports:
-    #   - "127.0.0.1:5055:5055"
+    # The panel calls the API through the frontend's nginx; this port is for calling it directly
+    # (Swagger UI at /api/docs, curl, scripts). Local only, like the panel.
+    ports:
+      - "127.0.0.1:${API_PORT:-5055}:5055"
 
   frontend:
     build:
@@ -37,11 +45,11 @@ services:
       backend:
         condition: service_healthy
     ports:
-      # tylko lokalnie – panel nie ma logowania, nie wystawiaj go do sieci
+      # local only – the panel has a login but no HTTPS, do not expose it to your network
       - "127.0.0.1:${PANEL_PORT:-8080}:80"
 
-  # Opcjonalnie: automatyczne pobieranie co X godzin (odpowiednik refresh.bat + Harmonogramu zadań).
-  # Włączenie:  docker compose --profile scheduler up -d
+  # Optional: fetch offers automatically every X hours (the equivalent of refresh.bat + Task Scheduler).
+  # Enable with:  docker compose --profile scheduler up -d
   scheduler:
     profiles: ["scheduler"]
     build:
@@ -51,6 +59,9 @@ services:
       TZ: Europe/Warsaw
       INTERVAL_HOURS: ${SCRAPE_INTERVAL_HOURS:-8}
       JOBS_SQLITE_JOURNAL: delete
+      REDIS_URL: redis://redis:6379/0
+      JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
+      JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
     volumes:
       - ./data:/data
     shm_size: "1gb"
@@ -62,9 +73,28 @@ services:
       - |
         while true; do
           echo "$$(date '+%F %T') fetching offers..."
-          python -m scraper.run || echo "fetching finished with errors"
+          python -m scraper.jobs.run || echo "fetching finished with errors"
           echo "next run in $${INTERVAL_HOURS} h"
           sleep $$(( INTERVAL_HOURS * 3600 ))
         done
     healthcheck:
       disable: true
+
+  # Cache only (every key expires): losing it costs one slower fetch, never data. Kept in a volume across restarts.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    volumes:
+      - redis-data:/data
+    # for redis-cli / a GUI on this computer; local only – this Redis has no password
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:

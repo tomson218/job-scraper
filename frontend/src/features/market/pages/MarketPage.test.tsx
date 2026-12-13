@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderRoute } from '@/test/render';
+import { chooseOption, renderRoute } from '@/test/render';
 import { db } from '@/test/server';
 
 const rowNames = () =>
@@ -15,23 +15,23 @@ describe('/market view – skill gap report', () => {
 
 		const result = {
 			rows: rowNames(),
-			dockerMissing: within(screen.getByRole('row', { name: /Docker/ })).queryByText(/brak w CV/) !== null,
-			summary: screen.getByText(/Policzono/).textContent,
+			dockerMissing: within(screen.getByRole('row', { name: /Docker/ })).queryByText(/not in CV/) !== null,
+			summary: screen.getByText(/Counted/).textContent,
 		};
 		const expected = {
 			rows: ['SQL', 'Docker', 'Python'],
 			dockerMissing: true,
-			summary: 'Policzono 10 aktywnych ofert · brak w CV: 1 z 3 najczęstszych umiejętności',
+			summary: 'Counted 10 active offers · missing from CV: 1 of 3 most frequent skills',
 		};
 
 		expect(result).toEqual(expected);
 	});
 
-	it('"Tylko brakujące w CV" leaves only the gaps', async () => {
+	it('"Only missing from CV" leaves only the gaps', async () => {
 		const { user } = renderRoute('/market');
 		await screen.findByRole('table');
 
-		await user.click(screen.getByLabelText('Tylko brakujące w CV'));
+		await user.click(screen.getByLabelText('Only missing from CV'));
 
 		const result = rowNames();
 		const expected = ['Docker'];
@@ -43,12 +43,37 @@ describe('/market view – skill gap report', () => {
 		const { user } = renderRoute('/market');
 		await screen.findByRole('table');
 
-		await user.selectOptions(screen.getByLabelText('Porównaj z CV'), 'cv1');
-		await user.selectOptions(screen.getByLabelText('Oferty z okresu'), '0');
+		await chooseOption(user, 'Compare with CV', 'Data');
+		await chooseOption(user, 'Offers from', 'all');
 		await waitFor(() => expect(db.lastMarketParams).toBe('cv=cv1'));
 
 		const result = db.lastMarketParams;
 		const expected = 'cv=cv1';
+
+		expect(result).toBe(expected);
+	});
+
+	it('"Learn first" lists the most demanded skills missing from the CV', async () => {
+		renderRoute('/market');
+		const section = await screen.findByRole('region', { name: 'Learn first' });
+
+		const result = within(section)
+			.getAllByRole('listitem')
+			.map(li => li.textContent);
+		const expected = ['Docker · 40% of offers'];
+
+		expect(result).toEqual(expected);
+	});
+
+	it('choosing a role narrows the report to that job title group', async () => {
+		const { user } = renderRoute('/market');
+		await screen.findByRole('table');
+
+		await chooseOption(user, 'Role', 'Magazyn');
+		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&group=Magazyn'));
+
+		const result = screen.getByRole('heading', { name: /Learn first/ }).textContent;
+		const expected = 'Learn first – most demanded in Magazyn offers, missing from your CV';
 
 		expect(result).toBe(expected);
 	});

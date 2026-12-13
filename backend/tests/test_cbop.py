@@ -1,9 +1,11 @@
 """CBOP (oferty.praca.gov.pl) adapter: parsing the API response and paging – fake HTTP, no internet."""
 from __future__ import annotations
 
+from conftest import USER
+
 import pytest
 
-from scraper import config
+from scraper.settings import config, settings_store
 from scraper.sources import BY_KEY
 from scraper.sources.base import Context
 from scraper.sources.cbop import API, Cbop, parse
@@ -46,7 +48,7 @@ class FakeHttp:
 
 
 def adapter(pages: list[dict], max_pages: int = 3) -> tuple[Cbop, FakeHttp]:
-    cfg = {**config.load(), "max_pages": max_pages}
+    cfg = {**settings_store.load(USER), "max_pages": max_pages}
     ctx = Context(cfg, lambda _m: None, lambda: False)
     ctx.http = FakeHttp(pages)
     return Cbop(ctx), ctx.http
@@ -106,6 +108,6 @@ def test_search_respects_pages_per_phrase():
 
 
 def test_cbop_is_registered_and_enabled_by_default():
-    result = ("cbop" in BY_KEY, config.load()["sources"]["cbop"]["enabled"])
+    result = ("cbop" in BY_KEY, settings_store.load(USER)["sources"]["cbop"]["enabled"])
     expected = (True, True)
     assert result == expected

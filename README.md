@@ -1,31 +1,100 @@
 # Job offers – scraper + panel
 
-Collects job offers from 10 Polish job boards into one local database and shows them in a browser panel.
+Collects job offers from 13 Polish job boards into one local database and shows them in a browser panel.
 Everything runs on your own computer (database: `data/offers.db`); nothing is sent anywhere.
 
-> The panel's user interface is in Polish; the code, scripts and this README are in English.
+> The panel, the code, the scripts and this README are in English (the scraped offers stay in their original language).
 
 ## Quick start (Windows)
 
-1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
+1. Install **Python 3.13** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
 2. Install **Node.js 20+ (LTS)** from [nodejs.org](https://nodejs.org/) – needed only once, to build the panel (React).
-3. Unpack the folder anywhere and double-click **`start.bat`**.
+3. Unpack the folder anywhere, open the **`scripts`** folder and double-click **`start.bat`**.
    The first run installs the Python packages, the Chromium browser and builds the panel (2–4 minutes).
-4. The panel opens at **http://127.0.0.1:5055**. Click **Pobierz nowe oferty** (*fetch new offers*).
+4. The panel opens at **http://127.0.0.1:5055**. The first time, click **Create one** on the login page and register
+   with your e-mail and a password (at least 8 characters). Then click **Fetch new offers**.
 
 Keep the console window open while you use the panel.
 
-| File | Purpose |
+All Windows scripts are in the `scripts` folder (each one works from the project folder, wherever it is started from):
+
+| File | What it does |
 |---|---|
-| `start.bat` | starts the panel |
-| `refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
-| `diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
-| `scripts/setup-env.bat` | shared first-run setup used by the three files above (Python venv, packages, Chromium) |
+| `scripts/start.bat` | starts the panel |
+| `scripts/refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
+| `scripts/check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone |
+| `scripts/check-interesting.bat` | the same for offers with the **Interesting** status |
+| `scripts/diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
+| `scripts/setup-env.bat` | shared first-run setup used by the files above (Python venv, packages, Chromium) |
 
 > **Upgrading from an older version?** All your data now lives in **one folder, `data/`**: the database was renamed
 > from `data/oferty.db` to `data/offers.db`, and `config.json` moved from the project root to `data/config.json`.
 > Both happen automatically on the first start (statuses, notes, favourites and settings are kept). If the old database
 > is locked by another program, the app keeps using the old name and tells you so in the console.
+
+## Screenshots
+
+All screenshots show made-up demo offers and companies.
+
+**Create an account / log in** – the only pages open without logging in:
+
+![Creating an account](screenshots/01-register.png)
+![Logging in](screenshots/02-login.png)
+
+**The list** – status badges, CV match with the skills it lacks, required English, salary compared with the typical
+pay, and a *You rejected this before* badge on a reposted ad:
+
+![The offer list](screenshots/03-offers.png)
+
+**Filters** – working time (full-time / part-time / temporary), English level (A1–A2 / B1–B2 / C1–C2), drive time:
+
+![Working time, English and drive time filters](screenshots/04-filters.png)
+
+**One card per offer** – the same offer on pracuj.pl and justjoin.it is one card with a *+ justjoin.it* badge:
+
+![One card for an offer listed on two boards](screenshots/05-one-card-per-offer.png)
+
+**Check this tab** – checks whether the offers of the current tab are still online (here: only the remote ones):
+
+![Checking the Remote tab](screenshots/06-check-tab.png)
+
+**Starred**, **Interesting** and **Remote** tabs – your favourites, the offers you marked interesting, and remote
+offers from Poland:
+
+![The Starred tab](screenshots/07-starred.png)
+![The Interesting tab](screenshots/08-interesting.png)
+![The Remote tab](screenshots/09-remote.png)
+
+**Selecting many offers** – open them in tabs, move them, star them or add a note to all:
+
+![Bulk actions](screenshots/10-bulk-actions.png)
+
+**Applied offers** – the CV you sent, days without a reply and the follow-up buttons:
+
+![Applied offers](screenshots/11-applied.png)
+
+**History** of an application (the **History** button on an offer):
+
+![History of an application](screenshots/12-history.png)
+
+**Interview calendar** – set the date, and the offer shows a reminder that downloads an `.ics` file:
+
+![Setting the interview date](screenshots/13-interview.png)
+![Interview reminders](screenshots/14-interview-reminder.png)
+
+**Statistics** – your pace against new offers (today's goal capped by the new offers, the backlog, per day / week /
+month), then replies, interviews and rejections by job board and CV profile:
+
+![Application statistics](screenshots/15-statistics.png)
+
+**Market** – for one role (job title group): the skills to learn first, the skills offers ask for, the ones your CV
+lacks, and the typical pay:
+
+![The Market view](screenshots/16-market.png)
+
+**Settings → Automatic rules** – each rule moves matching new offers to a section; the first matching rule wins:
+
+![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
 ## Job boards and how they are fetched
 
@@ -41,65 +110,162 @@ Keep the console window open while you use the panel.
 | solid.jobs | browser + links from the list | phrases are filtered locally |
 | inhire.io | browser + links from the list | phrases are filtered locally |
 | CBOP (oferty.praca.gov.pl) | the portal's public JSON API | the labour offices' database – strong for local and non-IT jobs; the phrase is matched against the job title |
+| praca.pl | search result page (HTML) | a large general board, strong outside IT; working time and contract from the tags; only offers with the phrase in the title are kept |
+| infopraca.pl | search result page (HTML) | a general board with many labour-office and agency offers; only offers with the phrase in the title are kept |
+| aplikuj.pl | the keyword page listed in the site's sitemap | its search is closed to robots, so each phrase reads the newest ~50 offers of its keyword page (`/praca/<phrase>`); only offers with the phrase in the title are kept |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
-For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Ustawienia** (Settings) without touching the code.
+For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.
 
 ## The panel
 
-The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moje CV** (`/cv`), **Wymagania**
-(`/requirements`), **Rynek** (`/market`) and **Ustawienia** (`/settings`).
+**Login.** The panel and its API need an account: `/login` and `/register` are the only pages open to guests, and a
+guest opening any other address is sent to `/login` and brought back there afterwards. Accounts live in the
+`users` table of `data/offers.db` (passwords only as salted hashes). **Log out** is in the header; **Settings → Account**
+shows who is logged in and has **Log in with another account** (logs out, opens `/login`, then returns to Settings).
+
+**Language.** The panel speaks English (default) or Polish. Switch with **EN / PL** in the header or with **Panel
+language** in **Settings → Account**; the choice is saved to your account and also remembered by the browser, so the
+login page opens in it too. Texts that come with the data – job titles, company names, the reasons in the ⚠
+requirements badge – stay as they are.
+
+**Every account has its own data.** The scraped offers and the scraping settings (job boards, search phrases, pages,
+delays, extra cities, the online check) are shared – one fetch serves everybody. Everything else is per account:
+
+- what you did with an offer – status, star, note, CV sent, interview date, follow-up, which rule changed it, the
+  commute (it depends on your home) – table `offer_state`; an account that never touched an offer sees it as "new";
+- the application history, the rule log ("Undo rules"), "mark as reviewed";
+- your settings – CV profiles (roles, skills), rules, blacklists, job groups, requirements, notifications, home,
+  regions, saved views – table `user_settings` (a new account starts from `config.default.json`);
+- CV files – `data/users/<account id>/cv/<profile id>/`.
+
+After a fetch the commute, the automatic rules and the e-mail run once for every account, each with its own settings;
+the online check looks for the excluding phrases of all accounts.
+
+Logging in sets two JWTs as **HttpOnly, SameSite=Strict cookies** (JavaScript cannot read them):
+
+- **access token** – 15 minutes, sent with every `/api/` request;
+- **refresh token** – 30 days, sent only to `/api/auth/`. When the access token runs out the panel quietly gets a new
+  one from `/api/auth/refresh`. Every refresh token works once (a new one comes with each refresh); sending a used one
+  again ends every session of the account. Logging out revokes it.
+
+Requests that change something also carry the readable `csrf_access_token` cookie in the `X-CSRF-TOKEN` header
+(double-submit CSRF protection). The tokens are signed with the `JOBS_SECRET_KEY` environment variable or, without it,
+a key generated once into `data/secret_key` (deleting that file logs everybody out). Serving the panel over HTTPS? Set
+`JOBS_COOKIE_SECURE=1` so the cookies are sent only over HTTPS.
+
+The panel has six views (React Router): **Offers** (`/offers/<section>`), **My CVs** (`/cv`), **Requirements**
+(`/requirements`), **Market** (`/market`), **Statistics** (`/statistics`)
+and **Settings** (`/settings`).
 
 - **Everything is in the address** – the section, filters and page are part of the URL
   (e.g. `/offers/applied?q=python&sources=pracuj&page=2`), so refreshing the page, the browser's *Back* button and
-  bookmarks keep exactly what you were looking at. The **Oferty** menu item returns to the last list you viewed.
+  bookmarks keep exactly what you were looking at. The **Offers** menu item returns to the last list you viewed.
 - **Pages** – offers are split into numbered pages (1, 2, 3 …) with **50 / 100 / 150 / 300** offers per page
   (default 150); the page and its size are in the URL too.
-- **Sections (tabs)** – *Nowe* (new since you last clicked "mark as reviewed"), *Do przejrzenia* (everything except
-  rejected and hidden), *Zdalne* (remote work possible from Poland – offers located only abroad are left out),
-  *Ulubione* (starred), *Ciekawe* (interesting), *Aplikowałem* (applied), *Rozmowa* (interview), *Odrzucone* (rejected),
-  *Ukryte* (hidden), *Wszystkie* (all).
-- **Job title groups** (*Stanowiska* chips above the list, e.g. *Magazyn*, *Data / BI*) – click to see only that group,
-  **Odrzuć wszystkie z grupy** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
+- **Sections (tabs)** – *New* (new since you last clicked *Mark all as seen*), *To review* (everything except
+  rejected and hidden), *Remote* (remote work possible from Poland – offers located only abroad are left out; the **Hide applied** checkbox,
+  on by default, also leaves out offers you already applied to / have an interview for),
+  *Starred*, *Interesting*, *Applied*, *Interview*, *Rejected*, *Hidden* and *All*.
+- **Job title groups** (*Job titles* chips above the list, e.g. *Magazyn*, *Data / BI*) – click to see only that group,
+  **Reject the whole group** moves all its offers (after the current filters) to rejected. Groups are edited in Settings.
+- **Status badges** have their own colours: *Interesting* blue, *Applied* green, *Interview* violet, *Rejected* red,
+  *Hidden* grey, and starred offers get a gold **★ Starred** badge.
+- **Saved views** – **Save view** above the list names the current section and filters; click the name to open it
+  again. A view with the same name is replaced. Views are stored in `data/config.json`.
+- **Block company** – on an offer: after a confirmation the company goes to the blacklist and its untouched offers move
+  to Hidden (**Undo rules** restores them; remove the name in Settings to unblock). The match is by words in the name.
+- **What's missing** – with a CV match selected, each offer lists the skills that CV lacks, with a link to **Market**.
 - **Per offer**: ☆ favourite, 👍 interesting, **✓ applied**, ✕ reject, hide, ✎ note (e.g. when you sent your CV, a contact).
 - **Apply on the employer's site** – when the offer page links to the employer's own application form (found while
-  checking whether the offer is online), the offer gets an **Aplikuj u pracodawcy** button. Otherwise there is a
-  *szukaj u pracodawcy* search link and *dodaj link* to paste the employer's URL yourself (a pasted link is never overwritten).
-- **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N dni bez odpowiedzi** badge
-  and a counter on the *Aplikowałem* tab; buttons *Wysłałem przypomnienie* (restarts the counter, dates the note),
-  *Rozmowa* (moves to *Rozmowa*) and *Odrzucili* (moves to rejected with "odmowa" in the note).
-- **Driving distance from home** (default *Jędrzejów*, Settings → *Dojazd*) – every offer gets a 🚗 badge with
+  checking whether the offer is online), the offer gets an **Apply at employer** button. Otherwise there is a
+  *search at employer* search link and *add link* to paste the employer's URL yourself (a pasted link is never overwritten).
+- **Follow-up** – applied offers with no reply for 14 days (Settings → Follow-up) get a **⏰ N days without a reply** badge
+  and a counter on the *Applied* tab; buttons *Sent a reminder* (restarts the counter, dates the note),
+  *They replied*,
+  *Interview* (moves to *Interview*) and *They declined* (moves to rejected with "declined" in the note).
+- **History** – the **History** button on an offer lists what happened and when: statuses, which CV you applied with,
+  reminders and replies (**They replied** on an applied offer records an answer without a decision). It includes
+  changes made by bulk actions and automatic rules. Offers changed before this was added only show their last status.
+- **Pace** (top of **Statistics**) – per day, week or month: new offers (not rejected / hidden), remote ones among
+  them, offers you marked interesting, starred and applied to. **Today** shows applied / target: the target is your
+  **daily goal** (default 10, saved per account) capped by today's new offers – on a day with only 6 new offers the
+  target is 6. It also counts the backlog: interesting offers and starred ones you have not applied to yet. Stars
+  given before this was added have no date (only the ones set by rules got theirs from the rules log).
+- **Statistics** – how many applications got a reply, an interview or a rejection, and how many are still waiting,
+  in total, by job board and by CV profile. A *reply* is any answer: **They replied**, an interview or a rejection.
+  Restoring an applied offer takes the application out of the numbers.
+- **Interview calendar** – on an applied offer, the calendar button saves the interview date and moves the offer to
+  *Interview*. A badge shows how soon it is (today and tomorrow stand out); click it to download an `.ics` file for
+  your calendar (one hour, reminders a day and an hour before). If you change the date, download the file again.
+- **Reposted ads** – a badge marks an offer whose title, company and place match an earlier one under another link:
+  *You applied to this before*, *You rejected this before*, *You hid this before*, or *Reposted ad* when the earlier
+  one was gone (expired, or not listed for 14 days). Click it to open the earlier ad. Offers without a company name
+  are not compared.
+- **Salary insights** – under the salary, an offer says how it compares with the typical pay of its job title group in
+  its region (*above* or *below* when it differs by more than 10%, otherwise *typical pay*; hover for the numbers).
+  The **Market** view lists the typical pay. It is the median of the middle of the monthly PLN ranges, needs at least
+  5 offers (a region with fewer is compared with all Poland), and mixes all levels and contract types.
+- **Driving distance from home** (default *Jędrzejów*, Settings → *Commute*) – every offer gets a 🚗 badge with
   the road distance and driving time to its nearest workplace (district or street when the offer gives one, e.g.
-  *Grzegórzki, Kraków*), a **Dojazd: do N km** filter, **Najbliżej** sorting and a *dojazd do N km* rule condition.
+  *Grzegórzki, Kraków*), a **Commute: up to N km** filter, **Nearest** sorting and a *commute up to N km* rule condition.
   Places are geocoded with Nominatim and routes computed with OSRM (both OpenStreetMap, public services – offer
   locations and the home coordinates are sent there); results are cached in the database, so each place is asked once.
-  Computed automatically after every fetch or with **Policz dojazd teraz** in Settings.
+  Computed automatically after every fetch or with **Compute commute now** in Settings.
 - **Keyboard shortcuts** in the list: `j` / `k` next / previous, `s` favourite, `i` interesting, `r` reject, `h` hide,
   `a` applied, `o` open, `x` select.
 - **Saved offer text** – when you mark an offer *applied* (or move it to *interview*), the panel reads the offer page
   right away and keeps its text, so you can read it before the interview even after the offer disappears from the job
-  board (**Treść oferty** button on the offer). Offers applied earlier get their text on the next "still online" check.
+  board (**Offer text** button on the offer). Offers applied earlier get their text on the next "still online" check.
   The phrase filter also searches the saved texts. (CBOP pages are built in the browser, so their text is not saved.)
-- **Apply with the best-matching CV** – every offer has an **Aplikuj** button showing which of your CVs fits it best
-  (and its score). It lists all your CVs from the best to the worst match; you can download the CV file and click
+- **Apply with the best-matching CV** – every offer has an **Apply** button showing which of your CVs fits it best
+  (and its score). It lists all your CVs from the best to the worst match, each with the offer's skills it **has**
+  and the ones it is **missing** (shown whatever the CV filter is set to); you can download the CV file and click
   *apply with this CV* – the offer opens in a new tab, gets the *applied* status and remembers which CV you sent
-  (badge "wysłane CV: …", also in the Excel export).
+  (badge "CV sent: …", also in the Excel export).
+- **A CV tailored to the offer** – in the **Apply** list, the pen button next to a CV opens **Tailor CV**: the offer's
+  skills you have (they go first), and the skills it asks for that your profile lacks, each with a checkbox – tick
+  only what you really know; nothing unticked ever gets into the CV. Optionally the ticked skills are also added to the
+  profile, so the match scores count them from then on. **Download CV (.docx)** gives a Word file you can still edit:
+  the offer's position as the headline (without "(k/m)"), a summary naming the skills this offer wants, your
+  experience, the rest of your skills, education, languages and the consent clause. It is a template, no AI: the text
+  comes only from your profile and your details (see My CVs).
 - **Selecting many offers** – checkbox per offer (Shift+click selects a range, Esc clears the selection), or
-  **"Zaznacz wszystkie pasujące do filtrów"** (*select all matching the filters*), which selects every matching offer
+  **Select all matching the filters**, which selects every matching offer
   on all pages. The selection stays when you switch pages and is cleared when filters change. The action bar then lets you **move them to another section**
-  (new / interesting / applied / rejected / hidden), star or unstar them, or check whether they are still online.
-  Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
-- The same offer on several job boards gets a "+ board" badge; copies of one ad on a single board (e.g. one entry per
+  (new / interesting / applied / rejected / hidden), star or unstar them, check whether they are still online,
+  **Open** them all in new browser tabs (the selected offers of the current page). Browsers open only one tab per click until you allow pop-ups for the
+  panel (icon at the right of the address bar – a one-time setting); until then the rest can be opened with the
+  **Open next** button in the message that appears or **Add note** – add a line to their notes (one click for
+  *Reviewed*). Existing notes are never overwritten: the text goes at the end, and offers that already contain it
+  are skipped. Moving more than 20 offers to *rejected* or *hidden* asks for confirmation.
+- **Check this tab** – above the list: checks whether the offers of the current tab and filters (all pages, up to
+  2000) are still online, e.g. only the remote offers on the *Remote* tab.
+- **Working time** – full-time / part-time / temporary, read from the title, tags and salary text when an offer is
+  fetched and from the offer page during the "still online" check (an offer can state several). Shown as a badge,
+  filtered with the **Working time** chips (*no info* = not stated). Most boards do not put it in the listing, so it
+  fills in as offers are checked.
+- **Required English** – every offer gets a badge *EN A1/A2*, *EN B1/B2*, *EN C1/C2* or *EN no info*, read
+  from the offer page during the "still online" check (the lowest level the offer accepts, e.g. "B2/C1" → B1/B2).
+  Before the first check the badge says *no info* (its tooltip tells the two cases apart).
+- **One card per offer** – the same offer (same title and company) on several job boards is one card with a
+  "+ board" badge linking the other boards. The card is the first board that listed it; a copy you already acted on
+  (status or star) stays as its own card, and when the first copy expires the next one takes over. A copy found more
+  than 14 days after the first one is a repost and keeps its own card with the *reposted* badge. Copies of one ad on a single board (e.g. one entry per
   city on justjoin) are collapsed into one offer with a "+N variants" badge.
 - **Filters**: job board, phrase, level (junior/mid/senior – from the title or board data), remote, with salary,
   period, contract type (UoP / B2B / mandate / specific-task / internship) with **hide B2B-only**, voivodeship
-  (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut and
-  **+ zdalne z Polski** (off by default – a voivodeship shows only its own offers), maximum level, required experience
-  (*do N lat* / *brak informacji*), remote, hybrid, **bez zagranicznych** (hide offers located only abroad).
-  Offers in favourites whose required experience is unknown get a **? doświadczenie** badge.
+  (computed from the city / county / region, also English names from LinkedIn) with a **my regions** shortcut,
+  **English** level chips (A1–A2 / B1–B2 / C1–C2 / not stated; pick two for a range such as B1–C2), **Drive time:
+  up to N min** next to the distance filter, and
+  **+ remote from Poland** (off by default – a voivodeship shows only its own offers), maximum level, required experience
+  (*up to N years* / *not stated*), remote, hybrid, **No abroad-only** (hide offers located only abroad),
+  **Note: reviewed / not reviewed** (offers whose note does / does not contain *Reviewed* – or the older Polish
+  *Przejrzane* – in any case).
+  Offers in favourites whose required experience is unknown get a **? experience** badge.
   Hourly / daily / yearly salaries are converted to monthly (168 h / 21 days) – hover to see the original.
   Missing city? Add it to `data/config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
-- **Still online?** – the **Sprawdź aktualność** button (and automatically after every fetch) requests each offer's URL;
+- **Still online?** – the **Check if still online** button (and automatically after every fetch) requests each offer's URL;
   404/410, a redirect to a list page or an "offer expired" text → **⚠ probably expired** badge (hidden by default).
   It never changes the offer's status. Technologies and required years of experience are saved from the offer page
   along the way, to improve CV matching.
@@ -107,10 +273,13 @@ The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moj
   a "match ≥ X%" filter and "best CV match" sorting.
 - **Excel** – downloads the currently filtered list as `.xlsx` with clickable links (contract, voivodeship, match,
   best CV, CV sent).
+- **CSV** – the same list and columns as `.csv` (UTF-8, comma-separated) for Google Sheets, scripts or other tools.
+  Text that a spreadsheet would read as a formula (starting with `=`, `+`, `-`, `@`) gets a leading `'`, so nothing
+  copied from a job board can run as a formula.
 
 ## Settings and CVs
 
-**Ustawienia** (`/settings`, saved to `data/config.json`):
+**Settings** (`/settings` – your own settings per account; the search phrases, job boards and online check are shared and saved to `data/config.json`):
 
 - **Phrases** – one per line. Variants separated with `|`: the first goes to the job boards' search, all are used for
   matching. E.g. `C#|.NET`, `Node.js|NodeJS|Node`.
@@ -121,32 +290,37 @@ The panel has five views (React Router): **Oferty** (`/offers/<section>`), **Moj
   at most 2 years of experience → favourites*, *my regions → interesting*. The first matching rule wins. Conditions:
   location (remote from Poland / voivodeships / my regions – any of them), max years of experience (when an offer does
   not state it, it matches unless it is senior), contract type, level, words in the title / company, job title group,
-  minimum salary. **Podgląd** shows what the rules would do before saving (and can first check the pages of offers with
+  minimum salary. **Preview** shows what the rules would do before saving (and can first check the pages of offers with
   unknown experience). Rules run automatically after every fetch (after the "still online" check) and with the
-  **Zastosuj reguły** button above the list; **Cofnij reguły** undoes the last run. Rules only touch offers you have not
+  **Apply rules** button above the list; **Undo rules** undoes the last run. Rules only touch offers you have not
   touched yourself (status *new*, not starred, not changed by a rule before).
 - **Blacklists** – job titles (e.g. `magazynier`), companies and phrases in the offer text (e.g. `prawo jazdy kat. C`,
   checked when the offer page is read) → hidden. They run before the rules.
 - **Job title groups** – one per line, `Name: pattern | pattern`; a pattern matches the beginning of a word in the
   title, ignoring case and Polish characters (`magazyn` matches "Magazynier").
-- **Email notifications** (*Powiadomienia e-mail*) – after every fetch (also from `refresh.bat` and the Docker
+- **E-mail notifications** – after every fetch (also from `refresh.bat` and the Docker
   scheduler) one email lists the NEW offers that a rule starred / marked interesting and, optionally, those with a CV
   match of at least N%. Works with any SMTP server (for Gmail: `smtp.gmail.com`, STARTTLS, port 587 and an
-  [app password](https://support.google.com/accounts/answer/185833)). **Wyślij testowy e-mail** checks the saved
+  [app password](https://support.google.com/accounts/answer/185833)). **Send a test e-mail** checks the saved
   settings. The SMTP password is stored in `data/config.json` (like the rest of your data) and is never shown in the panel.
 - Also: my regions, follow-up days, "still online" checks, job boards, recent fetches.
 
-**Moje CV** (`/cv`) – a separate view that saves only the CV profiles (it never overwrites the other settings):
+**My CVs** (`/cv`) – a separate view that saves only the CV profiles and CV details (it never overwrites the other settings):
 
 - up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
-  to each profile – the skills found in it are added to the profile automatically – or use **Dodaj CV z pliku**
-  (*add CV from file*) to create a new profile from a file in one step. You can also paste CV text to extract skills.
-- Files are stored locally in `data/cv/<profile id>/`; removing a profile deletes its file when you save.
+  to each profile – the skills found in it are added to the profile automatically – or use **Add a CV from a file**
+  to create a new profile from a file in one step. You can also paste CV text to extract skills.
+- Files are stored locally in `data/users/<account id>/cv/<profile id>/`; removing a profile deletes its file when you save.
+- **Details for generated CVs** – name, e-mail, phone, city, links, your own summary, experience, education,
+  languages, the consent clause and the language of the headings (English or Polish), used by **Tailor CV**.
+  Experience and education are plain text: one job per block, blocks separated by an empty line, the first line is
+  the heading (position – company – dates), lines starting with `-` become bullet points. Name, e-mail and experience
+  are required before a CV can be made.
 
-A full refresh (12 phrases × 10 boards) takes a few to several minutes – the scraper pauses between requests so it does
+A full refresh (12 phrases × 13 boards) takes a few to several minutes – the scraper pauses between requests so it does
 not overload the job boards or get blocked.
 
-**Wymagania** (`/requirements`) – what you expect from a job, saved only from this view:
+**Requirements** (`/requirements`) – what you expect from a job, saved only from this view:
 
 - **Hard requirements** – minimum salary for UoP (gross) and B2B (net), accepted contracts, accepted work modes
   (remote / hybrid / office), maximum commute (km and minutes by car) and technologies you avoid. Offers that clearly
@@ -154,21 +328,32 @@ not overload the job boards or get blocked.
   data (no salary, unknown contract) is never counted as a mismatch.
 - **Preferences** – desired salary, technologies you want, important benefits, availability, languages and free-text
   notes for an AI agent.
-- **For AI agents** – every save also writes **`data/requirements.md`** (also served at `/api/requirements.md`).
+- **For AI agents** – every account gets its requirements as Markdown at `/api/requirements.md`; saving them also
+  writes **`data/requirements.md`** for the owner of the computer.
   An AI agent such as Claude Code can read it when helping you judge offers, write cover letters or prepare for
   interviews.
 
-**Rynek** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
+**Market** (`/market`) – the skill gap report: the skills your active offers (not rejected / hidden) ask for most
 often, how many offers ask for each, and which ones are missing from your CV (compared with one CV profile or all of
-them). Filter by period and phrase, or tick **Tylko brakujące w CV** to see only the gaps. Offer skills come from the
+them). Filter by **role** (a job title group from Settings), period and phrase, or tick **Only missing from CV** to
+see only the gaps. **Learn first** lists the 10 most demanded skills of those offers that your CV lacks. Offer skills come from the
 board's tags, the title and the offer page (read during the "still online" check), so the report improves over time.
 
 ## Automatic fetching (Windows Task Scheduler)
 
 1. Start → type **Task Scheduler** → *Create Basic Task…*
 2. Name: `Job offers`, trigger: **Daily**, e.g. 8:00 (you can add a second one at 16:00 later).
-3. Action: **Start a program** → choose `refresh.bat`, and set **Start in** to the application folder.
-4. Done. New offers appear in the **Nowe** tab next time you run `start.bat`.
+3. Action: **Start a program** → choose `scripts\refresh.bat` (it finds the application folder by itself).
+4. Done. New offers appear in the **New** tab next time you run `start.bat`.
+
+## Automatic backups
+
+Before each fetch (the panel, `refresh.bat`, the Docker scheduler) the app copies `offers.db` and `config.json` to a
+dated folder in `data/backups/`. The **5 newest** copies are kept; older ones are deleted. CV files are not included.
+These copies are on the same disk as the originals, so they do not protect against losing the disk.
+
+To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` if they exist, then copy `offers.db`
+(and `config.json`) from the chosen folder into `data/`. Do it before the next fetches replace the older copies.
 
 ## Docker
 
@@ -178,18 +363,28 @@ Instead of `start.bat` you can run everything in containers (requires Docker Des
 docker compose up -d --build        # first build takes a few minutes (headless Chromium for Playwright)
 ```
 
-Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL_PORT=9000 docker compose up -d`).
+Ports on your computer – all bound to `127.0.0.1` only:
+
+| Port | What | Change with |
+|---|---|---|
+| **8080** | the panel – **http://127.0.0.1:8080** | `PANEL_PORT` |
+| 5055 | the API directly – e.g. Swagger UI at http://127.0.0.1:5055/api/docs | `API_PORT` |
+| 6379 | Redis – e.g. `redis-cli -p 6379` | `REDIS_PORT` |
+
+E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (5055 is also the port of `start.bat`, and
+6379 of a Redis you may already run). The `scheduler` has no port – it only runs the fetch.
 
 | Container | What it does |
 |---|---|
 | `frontend` | nginx: the built React panel + proxying `/api` to the backend (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
-| `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); port 5055 only inside the Docker network |
+| `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); API on port 5055 |
 | `scheduler` | optional: fetches offers every `SCRAPE_INTERVAL_HOURS` hours (default 8): `docker compose --profile scheduler up -d` |
+| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume; port 6379 |
 
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
   `config.json`, `cv/`): Docker uses the same data as `start.bat`, and nothing is lost when containers are rebuilt or
-  removed. Back up = copy the `data/` folder.
+  removed. Back up = copy the `data/` folder (see also [Automatic backups](#automatic-backups)).
 - Do not run `start.bat` and Docker **at the same time** on the same `data/` folder.
 - In Docker the database uses SQLite's `DELETE` journal mode (`JOBS_SQLITE_JOURNAL=delete`), which is safer on a folder
   mounted from Windows than the default `WAL`.
@@ -197,8 +392,24 @@ Panel: **http://127.0.0.1:8080** (change the port with `PANEL_PORT`, e.g. `PANEL
 - Small images: the frontend image contains only the built files on `nginx:alpine-slim` (no Node.js), and the backend
   installs only Chromium's **headless shell** (`playwright install --only-shell`) instead of full Chromium.
 - In the container the browser always runs headless (`JOBS_FORCE_HEADLESS=1`) – the "show the browser window" option has no effect there.
-- The panel is only exposed on `127.0.0.1` – it has no login, so do not expose it to your network.
+- The panel is only exposed on `127.0.0.1`. It has a login, but no HTTPS or rate limiting, so still do not expose it to your
+  network. Set `JOBS_SECRET_KEY` for the backend to keep sessions valid when `data/secret_key` is not kept.
 - Logs: `docker compose logs -f backend`; stop: `docker compose down` (your `data/` folder is untouched).
+
+### Redis cache
+
+The backend uses Redis when `REDIS_URL` is set. Docker Compose sets it; `start.bat` does not, so on Windows without
+Redis everything works as before, only without the cache. `GET /api/health` says which: `"cache": "redis"` or `"off"`.
+
+- **Search results per job board and phrase** are kept for `CACHE_SEARCH_MINUTES` (default 120). A fetch repeated
+  within that time takes those phrases from the cache – the log says `(from the cache)` – instead of asking the job
+  board again, which is faster and keeps the scraper from being blocked.
+- **Expired offers.** Every offer the online check finds expired is remembered for `CACHE_EXPIRED_DAYS` (default 30),
+  and an empty Redis is filled once from the database. Offers that a job board still lists after they expired are
+  skipped when fetching (the log says how many). An offer found online again is forgotten.
+- It is only a cache: every key expires, and losing it costs one slower fetch, never data. Your offers stay in SQLite.
+- Without Docker: run any Redis and start the panel with e.g. `REDIS_URL=redis://127.0.0.1:6379/0`
+  (`JOBS_CACHE_SEARCH_MINUTES` and `JOBS_CACHE_EXPIRED_DAYS` set the times).
 
 ## API
 
@@ -210,15 +421,17 @@ endpoint is added or removed without updating the specification.
 | Module (`backend/api/`) | Endpoints |
 |---|---|
 | `health.py` | `GET /api/health` |
+| `auth.py` | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` – accounts, JWTs in HttpOnly cookies (Flask-JWT-Extended); every other endpoint except `/api/health` and the docs answers `401` without a valid access token |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
-| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
 | `settings.py` | `GET` / `PUT /api/config` |
 | `requirements.py` | `GET /api/requirements.md` – my job requirements as Markdown (for AI agents) |
 | `notify.py` | `POST /api/notify/test` – test email with the saved notification settings |
-| `market.py` | `GET /api/market/skills` – skill gap report |
-| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` |
-| `export.py` | `GET /api/export.xlsx` |
+| `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
+| `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
+| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
+| `export.py` | `GET /api/export.xlsx`, `GET /api/export.csv` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
 | `frontend.py` | everything else → the built React app (`frontend/dist`) |
 
@@ -226,7 +439,7 @@ Errors are JSON: `{"error": "<message>"}` with status 400 / 404 / 405.
 
 ## Troubleshooting
 
-- Run **`diagnostics.bat`** – it shows which job boards work, which do not, and why.
+- Run **`scripts\diagnostics.bat`** – it shows which job boards work, which do not, and why.
 - "no connection" → internet / firewall / VPN.
 - "HTTP 403/429" or "verification screen" → the job board blocks bots; turn on *show the browser window* and try later.
 - "EMPTY" with a working connection → the job board changed its site; share `data/diagnostics.txt` with whoever maintains the adapters.
@@ -240,19 +453,20 @@ backend/                  Python (Flask) – API + scraper
   app.py                  entry point: create_app() + `python backend/app.py` (gunicorn: app:app)
   api/                    HTTP API – one Flask Blueprint per entity (see "API" above) + common.py (filters, CV match)
     openapi.yaml          API documentation (OpenAPI 3), Swagger UI at /api/docs
-  scraper/
+  scraper/              logic, one package per area:
+    storage/              SQLite (db.py + schema, migrations, filters, history), backups, the optional Redis cache
+    settings/             data/config.json (config.py) and each account's own settings (settings_store.py)
+    accounts/             panel accounts, the JWT signing key, refresh tokens
+    parsing/              the Offer model, level / contract / English / employment heuristics, salaries, regions, skills
+    web/                  HTTP session (net.py), Playwright (browser.py, only when needed), generic fallbacks
+    jobs/                 background jobs: runner.py, alive.py (still online?), travel.py, notify.py; entry points
+                          run.py, check_offers.py, diagnose.py (`python -m scraper.jobs.run`)
+    cv/                   CV files, details, the CV tailored to an offer (cv_tailor.py + cv_docx.py), match score (fit.py)
+    rules/                automatic rules and blacklists
+    insights/             market (skill gaps), pace, typical pay, application outcomes
+    offers/               reposts, interview .ics files, job requirements, saved views
     sources/              job board adapters (one file = one board, common Source class)
-    models.py             Offer model, level, salary, contract type, phrase matching
-    geo.py                city / county / region -> voivodeship
-    skills.py             technology dictionary, required years of experience from text
-    fit.py                offer ↔ CV profile match score, ranking of CV profiles per offer
-    cv_files.py           uploaded CV files (PDF / DOCX / TXT): storage in data/cv/ and text extraction
-    alive.py              checking whether an offer is still online
-    config.py             data/config.json (+ moving the old root config.json)
-    db.py                 SQLite: offers, statuses, notes, CV sent, fetch history (+ renaming the old oferty.db)
-    runner.py             background jobs + progress log
-    browser.py            Playwright (only when needed)
-    generic.py            fallbacks: links from the page, JSON heuristics
+    common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
   requirements.txt        runtime dependencies; requirements-dev.txt adds pytest + pyyaml
   config.default.json     default settings
@@ -285,7 +499,7 @@ frontend/                 React + TypeScript + Vite + React Router + TanStack Qu
     lib/                  format.ts (dates, lists), utils.ts (cn)
   src/test/               MSW mock backend (server.ts), fixtures, render helpers (renderRoute, renderQueryHook)
   .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`)
-scripts/setup-env.bat     shared Windows setup for the .bat files
+scripts/                  Windows .bat files (start, refresh, check-starred, check-interesting, diagnostics, setup-env)
 .github/workflows/        ci.yml (tests + Docker build + smoke test), release.yml (publish images on a v* tag)
 data/                     YOUR data: offers.db, config.json, cv/ – also mounted into Docker
 ```
@@ -326,9 +540,10 @@ and resource leaks (unclosed files / database connections) fail the test run.
 
 ### CI/CD (GitHub Actions)
 
-- **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.10 and 3.13, frontend tests +
-  type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
-  the API and /api/docs must respond, and the database must be created in the mounted `data/` folder).
+- **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.13, frontend Prettier check +
+  ESLint + tests + type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
+  the API (logged in) and /api/docs must respond, the backend must reach Redis, and the database must be created in the
+  mounted `data/` folder).
 - **`release.yml`** – on a version tag (`git tag v1.0.0 && git push origin v1.0.0`): runs the full CI and then publishes
   the images to GitHub Container Registry as `ghcr.io/<owner>/<repo>-backend` and `-frontend`.
 

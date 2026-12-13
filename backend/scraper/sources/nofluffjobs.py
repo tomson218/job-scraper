@@ -2,9 +2,12 @@
 The home page is sometimes behind Cloudflare, the API usually is not."""
 from urllib.parse import quote
 
-from ..generic import offers_from_links, walk
-from ..models import Offer, to_float, iso, normalize_level, match_keywords
-from ..net import Blocked
+from scraper.web.generic import offers_from_links, walk
+from scraper.parsing.models import Offer
+from scraper.parsing.detect import normalize_level, match_keywords
+from scraper.parsing.salary import to_float
+from scraper.parsing.textutil import iso
+from scraper.web.net import Blocked
 from .base import Source
 
 API = "https://nofluffjobs.com/api/search/posting"
@@ -35,7 +38,7 @@ class NoFluffJobs(Source):
         try:
             return self._api(term)
         except Blocked as e:
-            self.log(f"API zablokowane ({e}) – próbuję przeglądarką")
+            self.log(f"API blocked ({e}) – trying the browser")
             return self._browser(term)
 
     def _api(self, term: str) -> list[Offer]:
@@ -54,7 +57,7 @@ class NoFluffJobs(Source):
                     rows += first
                     break
             if self._body_variant is None:
-                self.log("API nie filtruje po frazie – używam przeglądarki")
+                self.log("the API does not filter by phrase – using the browser")
                 return self._browser(term)
             start = 2
         else:

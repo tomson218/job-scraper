@@ -27,6 +27,9 @@ describe('filters in the URL', () => {
 			sources: ['justjoin', 'pracuj'],
 			keyword: 'SQL',
 			contracts: ['uop'],
+			employment: ['part'],
+			maxMinutes: 30,
+			english: ['b'],
 			nob2b: true,
 			voi: ['lodzkie'],
 			voiRemote: false,
@@ -38,6 +41,8 @@ describe('filters in the URL', () => {
 			remote: true,
 			salary: true,
 			days: 7,
+			reviewed: '0',
+			hideApplied: false,
 			sort: 'fit',
 		};
 		const paging = { page: 3, size: 50 };
@@ -51,6 +56,13 @@ describe('filters in the URL', () => {
 		const expected = { filters, paging, path: `/offers/applied?${url}` };
 
 		expect(result).toEqual(expected);
+	});
+
+	it('an unknown reviewed value falls back to any note', () => {
+		const result = filtersFromSearch('active', sp('reviewed=maybe')).reviewed;
+		const expected = '';
+
+		expect(result).toBe(expected);
 	});
 
 	it('readable parameters: comma-separated lists, default values omitted', () => {

@@ -1,7 +1,10 @@
+import type { TextKey } from '@/shared/i18n/dictionary';
 import { CheckField } from '@/shared/components/CheckField';
 import { Field } from '@/shared/components/FormParts';
+import { OptionSelect } from '@/shared/components/OptionSelect';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import type { SkillGapFilters } from '@/features/market/types/skillGaps';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	filters: SkillGapFilters;
@@ -11,18 +14,18 @@ interface Props {
 	/** [id, name] of the CV profiles */
 	profiles: LabeledKey[];
 	keywords: string[];
+	/** job title group names (Settings → Job title groups) */
+	groups: string[];
 }
 
-const PERIODS: [number, string][] = [
-	[7, 'ostatnie 7 dni'],
-	[30, 'ostatnie 30 dni'],
-	[90, 'ostatnie 90 dni'],
-	[0, 'wszystkie'],
+const PERIODS: [number, TextKey][] = [
+	[7, 'last 7 days'],
+	[30, 'last 30 days'],
+	[90, 'last 90 days'],
+	[0, 'all'],
 ];
 
-const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
-
-/** Report filters: CV profile, period, phrase, "only missing from the CV". */
+/** Report filters: role (job title group), CV profile, period, phrase, "only missing from the CV". */
 export function SkillGapFiltersBar({
 	filters: f,
 	onChange,
@@ -30,47 +33,56 @@ export function SkillGapFiltersBar({
 	onOnlyMissingChange,
 	profiles,
 	keywords,
+	groups,
 }: Props) {
+	const roleOptions = [{ value: '', label: t('all offers') }, ...groups.map(g => ({ value: g, label: g }))];
+	const cvOptions = [
+		{ value: '', label: t('all profiles') },
+		...profiles.map(([id, name]) => ({ value: id, label: name })),
+	];
+	const periodOptions = PERIODS.map(([days, label]) => ({ value: String(days), label: t(label) }));
+	const keywordOptions = [{ value: '', label: t('all phrases') }, ...keywords.map(k => ({ value: k, label: k }))];
+
 	return (
-		<p className='flex flex-wrap items-end gap-4'>
-			<Field label='Porównaj z CV'>
-				<select className={selectClass} value={f.cv} onChange={e => onChange({ cv: e.target.value })}>
-					<option value=''>wszystkie profile</option>
-					{profiles.map(([id, name]) => (
-						<option key={id} value={id}>
-							{name}
-						</option>
-					))}
-				</select>
+		<fieldset className='field-row'>
+			<Field label={t('Role')}>
+				<OptionSelect
+					label={t('Role')}
+					value={f.group}
+					options={roleOptions}
+					onChange={group => onChange({ group })}
+				/>
 			</Field>
-			<Field label='Oferty z okresu'>
-				<select
-					className={selectClass}
-					value={f.days}
-					onChange={e => onChange({ days: Number(e.target.value) })}>
-					{PERIODS.map(([days, label]) => (
-						<option key={days} value={days}>
-							{label}
-						</option>
-					))}
-				</select>
+			<Field label={t('Compare with CV')}>
+				<OptionSelect
+					label={t('Compare with CV')}
+					value={f.cv}
+					options={cvOptions}
+					onChange={cv => onChange({ cv })}
+				/>
 			</Field>
-			<Field label='Fraza'>
-				<select className={selectClass} value={f.keyword} onChange={e => onChange({ keyword: e.target.value })}>
-					<option value=''>wszystkie frazy</option>
-					{keywords.map(k => (
-						<option key={k} value={k}>
-							{k}
-						</option>
-					))}
-				</select>
+			<Field label={t('Offers from')}>
+				<OptionSelect
+					label={t('Offers from')}
+					value={String(f.days)}
+					options={periodOptions}
+					onChange={days => onChange({ days: Number(days) })}
+				/>
+			</Field>
+			<Field label={t('Phrase')}>
+				<OptionSelect
+					label={t('Phrase')}
+					value={f.keyword}
+					options={keywordOptions}
+					onChange={keyword => onChange({ keyword })}
+				/>
 			</Field>
 			<CheckField
 				className='h-9'
-				label='Tylko brakujące w CV'
+				label={t('Only missing from CV')}
 				checked={onlyMissing}
 				onChange={onOnlyMissingChange}
 			/>
-		</p>
+		</fieldset>
 	);
 }

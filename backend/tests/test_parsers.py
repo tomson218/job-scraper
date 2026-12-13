@@ -1,3 +1,4 @@
+from conftest import USER
 """Offline tests of parsers and the database (no internet): python -m pytest -q  or  python tests/test_parsers.py"""
 import json
 import os
@@ -5,11 +6,17 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from scraper import db, models, geo, fit, skills, alive
-from scraper.config import merge_keywords
-from scraper.generic import offers_from_links, soup_links, offers_from_json
+from scraper.parsing import detect, salary
+from scraper.storage import db
+from scraper.parsing import models, geo, skills
+from scraper.cv import fit
+from scraper.jobs import alive
+from scraper.settings.config import merge_keywords
+from scraper.web.generic import offers_from_links, soup_links, offers_from_json
 from scraper.sources.justjoin import JustJoin
 from scraper.sources.nofluffjobs import NoFluffJobs
 from scraper.sources.olx import Olx
@@ -24,14 +31,14 @@ KW = ["Data Engineer", "Python Developer|Python", "C#|.NET", "SQL", "Node.js|Nod
 
 def test_keywords():
     result = {
-        "c_sharp": models.match_keywords("Junior C# Developer", KW),
-        "dotnet": models.match_keywords("Senior .NET Engineer", KW),
-        "sql_in_mixed": "SQL" in models.match_keywords("Analityk SQL / Excel", KW),
-        "excel_in_mixed": "Excel" in models.match_keywords("Analityk SQL / Excel", KW),
-        "whole_words_only": models.match_keywords("Pythonista wanted", KW),
-        "frontend": models.match_keywords("Front-end Developer (React)", KW),
-        "databases": models.match_keywords("Administrator baz danych", KW),
-        "node": models.match_keywords("Backend Node.js Dev", KW),
+        "c_sharp": detect.match_keywords("Junior C# Developer", KW),
+        "dotnet": detect.match_keywords("Senior .NET Engineer", KW),
+        "sql_in_mixed": "SQL" in detect.match_keywords("Analityk SQL / Excel", KW),
+        "excel_in_mixed": "Excel" in detect.match_keywords("Analityk SQL / Excel", KW),
+        "whole_words_only": detect.match_keywords("Pythonista wanted", KW),
+        "frontend": detect.match_keywords("Front-end Developer (React)", KW),
+        "databases": detect.match_keywords("Administrator baz danych", KW),
+        "node": detect.match_keywords("Backend Node.js Dev", KW),
     }
     expected = {
         "c_sharp": ["C#"],
@@ -50,11 +57,11 @@ def test_levels_salary():
     o = models.Offer("x", "t", "u", salary_min=100, salary_max=120, salary_period="hour")
 
     result = {
-        "mlodszy": models.detect_level("Młodszy Analityk Danych"),
-        "stazysta": models.detect_level("Stażysta w dziale IT"),
-        "senior": models.detect_level("Senior Data Engineer"),
-        "monthly_salary": models.parse_salary_text("12 000–18 000 zł brutto / mies."),
-        "hourly_period": models.parse_salary_text("150 - 180 PLN / godz.")[3],
+        "mlodszy": detect.detect_level("Młodszy Analityk Danych"),
+        "stazysta": detect.detect_level("Stażysta w dziale IT"),
+        "senior": detect.detect_level("Senior Data Engineer"),
+        "monthly_salary": salary.parse_salary_text("12 000–18 000 zł brutto / mies."),
+        "hourly_period": salary.parse_salary_text("150 - 180 PLN / godz.")[3],
         "monthly_range": o.monthly_range(),
     }
     expected = {
@@ -197,9 +204,9 @@ def test_db_roundtrip():
 
     first_upsert = db.upsert([o1, o2])
     second_upsert = db.upsert([o1])
-    all_rows, all_total = db.query_offers(status="all")
-    db.update_offer(o1.uid, status="applied", starred=1)
-    applied_rows, applied_total = db.query_offers(status="applied")
+    all_rows, all_total = db.query_offers(USER, status="all")
+    db.update_offer(USER, o1.uid, status="applied", starred=1)
+    applied_rows, applied_total = db.query_offers(USER, status="applied")
 
     result = {
         "first_upsert": first_upsert,
@@ -212,7 +219,7 @@ def test_db_roundtrip():
     expected = {
         "first_upsert": 2,
         "second_upsert": 0,
-        "total": 2,
+        "total": 1,  # the same offer on two boards is one card (the other board is under "also on")
         "duplicate_detected": True,
         "applied_total": 1,
         "applied_starred": 1,
@@ -231,9 +238,9 @@ def test_geo_and_contracts():
         "english": geo.voivodeships("Warsaw, Mazowieckie, Poland"),
         "technology": geo.voivodeships(".NET"),
         "python_is_location": bool(geo.looks_like_location("Python")),
-        "uop_b2b": models.detect_contracts("UoP | B2B"),
-        "mandate": models.detect_contracts("MANDATE_CONTRACT"),
-        "full_time": models.detect_contracts("Pełny etat"),
+        "uop_b2b": detect.detect_contracts("UoP | B2B"),
+        "mandate": detect.detect_contracts("MANDATE_CONTRACT"),
+        "full_time": detect.detect_contracts("Pełny etat"),
         "url": row["url"],
         "voivodeship": row["voivodeship"],
         "contract": row["contract"],
@@ -278,7 +285,7 @@ def test_variants_collapsed():
     c = models.Offer("justjoin", "Data Engineer", "https://j/3", company="Sii Polska", location="Łódź, Wrocław").finalize()
 
     new_count = db.upsert([a, b, c])
-    rows, total = db.query_offers(status="all")
+    rows, total = db.query_offers(USER, status="all")
     repeated = db.upsert([b])
 
     result = {
@@ -299,7 +306,7 @@ def test_variants_collapsed():
 
 
 def _companies(**kw) -> set[str]:
-    return {r["company"] for r in db.query_offers(status="all", **kw)[0]}
+    return {r["company"] for r in db.query_offers(USER, status="all", **kw)[0]}
 
 
 def test_filters():
@@ -338,12 +345,12 @@ def test_bulk_star_and_hide_dead():
         models.Offer("pracuj", "Analityk", "https://p/3", company="C", location="Zdalnie", remote=True, tags=["B2B", "UoP"]),
     ]
     db.upsert([o.finalize() for o in offers])
-    uids = [r["uid"] for r in db.query_offers(status="all")[0]]
+    uids = [r["uid"] for r in db.query_offers(USER, status="all")[0]]
 
-    starred = db.update_many(uids, starred=1)
+    starred = db.update_many(USER, uids, starred=1)
     db.save_alive(uids[0], "dead", "HTTP 404")
 
-    result = (starred, db.stats()["starred"], db.query_offers(status="all", hide_dead=True)[1])
+    result = (starred, db.stats(USER)["starred"], db.query_offers(USER, status="all", hide_dead=True)[1])
     expected = (3, 3, 2)
     assert result == expected
 
@@ -367,9 +374,9 @@ def test_migration_from_v1():
     db.DB_PATH = path
 
     db.init()
-    rows, total = db.query_offers(status="all")
+    rows, total = db.query_offers(USER, status="all")
     db.init()                               # a second migration breaks nothing
-    total_after_second_init = db.query_offers(status="all")[1]
+    total_after_second_init = db.query_offers(USER, status="all")[1]
 
     by = {r["source"]: r for r in rows}
     result = {
@@ -447,7 +454,7 @@ def test_fit_and_keywords():
         "airflow_missing": "Airflow" in g["missing"],
         "profiles_capped": (len(fit.normalize_profiles([{}] * 25)), fit.MAX_PROFILES),
         "merged": merged,
-        "merged_match": models.match_keywords("Data Scientist (Python)", merged),
+        "merged_match": detect.match_keywords("Data Scientist (Python)", merged),
     }
     expected = {
         "good_high": True,
@@ -485,3 +492,19 @@ if __name__ == "__main__":
                 import traceback; traceback.print_exc()
                 print("FAIL", name, e)
     sys.exit(1 if fails else 0)
+
+
+@pytest.mark.parametrize("source, start, final, expected", [
+    ("pracapl", "https://www.praca.pl/analityk_11700001.html", "https://www.praca.pl/s-analityk.html", True),
+    ("pracapl", "https://www.praca.pl/analityk_11700001.html", "https://www.praca.pl/analityk_11700001.html?x=1", False),
+    ("infopraca", "https://www.infopraca.pl/praca/analityk/lodz/1834", "https://www.infopraca.pl/praca?q=x", True),
+    ("infopraca", "https://www.infopraca.pl/praca/analityk/lodz/1834", "https://www.infopraca.pl/praca/analityk-2/lodz/1834",
+     False),
+    ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/praca/analityk", True),
+    ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/oferta/3400001/analityk-x",
+     False),
+])
+def test_a_redirect_from_an_offer_to_a_list_means_it_was_taken_down(source, start, final, expected):
+    result = alive._redirected_away(source, start, final)
+
+    assert result == expected

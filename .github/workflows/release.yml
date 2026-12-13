@@ -1,6 +1,6 @@
-# CD: publikacja obrazów Dockera w GitHub Container Registry – TYLKO po wypchnięciu taga wersji:
+# CD: publishing the Docker images to the GitHub Container Registry – ONLY after a version tag is pushed:
 #   git tag v1.0.0 && git push origin v1.0.0
-# Obrazy: ghcr.io/<właściciel>/<repo>-backend:<wersja> i ...-frontend:<wersja> (+ :latest)
+# Images: ghcr.io/<owner>/<repo>-backend:<version> and ...-frontend:<version> (+ :latest)
 name: Release
 
 on:
@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ./.github/workflows/ci.yml # najpierw pełne testy – bez zielonego CI nic nie publikujemy
+    uses: ./.github/workflows/ci.yml # full tests first – nothing is published without a green CI
 
   publish:
     needs: ci

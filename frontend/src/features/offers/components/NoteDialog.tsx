@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -13,6 +13,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 export function NoteDialog({
 	offer,
@@ -26,8 +27,13 @@ export function NoteDialog({
 	onClose: () => void;
 }) {
 	const patch = usePatchOffer(filters, paging);
-	const [text, setText] = useState<NonNullable<Offer['note']>>('');
-	useEffect(() => setText(offer?.note ?? ''), [offer]);
+	const [text, setText] = useState<NonNullable<Offer['note']>>(offer?.note ?? '');
+	// another offer in the dialog -> its note (state adjusted during render, not in an effect)
+	const [shown, setShown] = useState<Offer | null>(offer);
+	if (offer !== shown) {
+		setShown(offer);
+		setText(offer?.note ?? '');
+	}
 
 	const save = () => {
 		if (!offer) return;
@@ -35,25 +41,29 @@ export function NoteDialog({
 			{ uid: offer.uid, patch: { note: text.trim() } },
 			{
 				onSuccess: () => {
-					toast.success('Notatka zapisana');
+					toast.success(t('Note saved'));
 					onClose();
 				},
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 	};
 
+	const handleOpenChange = (open: boolean) => {
+		if (!open) onClose();
+	};
+
 	return (
-		<Dialog open={!!offer} onOpenChange={open => !open && onClose()}>
+		<Dialog open={!!offer} onOpenChange={handleOpenChange}>
 			<DialogContent className='sm:max-w-lg'>
 				<form
-					className='grid gap-4'
+					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Notatka</DialogTitle>
+						<DialogTitle>{t('Note')}</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{offer?.title}</DialogDescription>
 					</DialogHeader>
 					<Textarea
@@ -62,14 +72,14 @@ export function NoteDialog({
 						autoFocus
 						value={text}
 						onChange={e => setText(e.target.value)}
-						placeholder='np. wysłane CV 05.11, rozmowa w piątek, kontakt: …'
+						placeholder={t('e.g. CV sent 05.11, interview on Friday, contact: …')}
 					/>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Anuluj
+							{t('Cancel')}
 						</Button>
 						<Button type='submit' disabled={patch.isPending}>
-							Zapisz
+							{t('Save')}
 						</Button>
 					</DialogFooter>
 				</form>

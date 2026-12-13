@@ -14,6 +14,8 @@ export interface SkillGaps {
 	/** number of offers counted */
 	offers: number;
 	skills: SkillDemand[];
+	/** the most demanded skills missing from the CV (at most 10) – what to learn first */
+	missing: SkillDemand[];
 }
 
 /** Report filters (empty string = no filter). */
@@ -22,6 +24,8 @@ export interface SkillGapFilters {
 	days: number;
 	/** configured phrase label */
 	keyword: string;
+	/** job title group name (the role), '' = all offers */
+	group: string;
 	/** CV profile id, '' = all profiles */
 	cv: string;
 }

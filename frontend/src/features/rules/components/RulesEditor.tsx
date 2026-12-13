@@ -5,6 +5,7 @@ import { RuleCard } from '@/features/rules/components/RuleCard';
 import { RulesPreviewPanel } from '@/features/rules/components/RulesPreviewPanel';
 import type { RulesPreviewBody } from '@/features/rules/types/rules';
 import type { Rule } from '@/features/settings/types/config';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	rules: Rule[];
@@ -16,7 +17,7 @@ interface Props {
 
 const newRule = (): Rule => ({
 	id: `r${Date.now().toString(36)}`,
-	name: 'Nowa reguła',
+	name: t('New rule'),
 	enabled: true,
 	when: {},
 	action: { status: 'interesting' },
@@ -35,8 +36,8 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 	const body: RulesPreviewBody = { ...previewBody, rules };
 
 	return (
-		<div className='grid gap-3'>
-			<ol className='grid gap-3'>
+		<section className='stack-md'>
+			<ol className='stack-md'>
 				{rules.map((r, i) => (
 					<RuleCard
 						key={r.id}
@@ -53,10 +54,10 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 			</ol>
 			<p>
 				<Button type='button' variant='outline' size='sm' onClick={add}>
-					<Plus /> Dodaj regułę
+					<Plus /> {t('Add rule')}
 				</Button>
 			</p>
 			<RulesPreviewPanel body={body} />
-		</div>
+		</section>
 	);
 }

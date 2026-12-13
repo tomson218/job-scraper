@@ -4,8 +4,9 @@ import { Button } from '@/shared/components/ui/button';
 import { dateTime } from '@/shared/lib/format';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { useApplyRules, useUndoRules } from '@/features/rules/api/rules';
+import { t } from '@/shared/i18n/translate';
 
-/** Above the offer list: "Zastosuj reguły" (saved in Settings) and "Cofnij" for the last application. */
+/** Above the offer list: "Apply rules" (saved in Settings) and "Undo" for the last application. */
 export function RulesButton() {
 	const apply = useApplyRules();
 	const undo = useUndoRules();
@@ -15,7 +16,8 @@ export function RulesButton() {
 		undo.mutate(undefined, {
 			onSuccess: r =>
 				toast.success(
-					`Cofnięto ${r.reverted} zmian` + (r.skipped ? ` (${r.skipped} zmieniłeś ręcznie – bez zmian)` : ''),
+					t('Undid {count} change|Undid {count} changes', { count: r.reverted }) +
+						(r.skipped ? t(' ({count} you changed by hand – left as they are)', { count: r.skipped }) : ''),
 				),
 			onError: e => toast.error(e.message),
 		});
@@ -23,10 +25,10 @@ export function RulesButton() {
 		apply.mutate(undefined, {
 			onSuccess: r =>
 				r.total
-					? toast.success(`Reguły zmieniły ${r.total} ofert`, {
-							action: { label: 'Cofnij', onClick: doUndo },
+					? toast.success(t('Rules changed {count} offer|Rules changed {count} offers', { count: r.total }), {
+							action: { label: t('Undo'), onClick: doUndo },
 						})
-					: toast('Reguły: nic do zmiany'),
+					: toast(t('Rules: nothing to change')),
 			onError: e => toast.error(e.message),
 		});
 
@@ -38,8 +40,8 @@ export function RulesButton() {
 					size='sm'
 					disabled={apply.isPending}
 					onClick={doApply}
-					title='Stosuje reguły i czarne listy z Ustawień do nowych ofert, których jeszcze nie ruszałeś'>
-					{apply.isPending ? <Loader2 className='animate-spin' /> : <Wand2 />} Zastosuj reguły
+					title={t('Applies the rules and blacklists from Settings to new offers you have not touched yet')}>
+					{apply.isPending ? <Loader2 className='animate-spin' /> : <Wand2 />} {t('Apply rules')}
 				</Button>
 			</li>
 			{last && (
@@ -49,8 +51,11 @@ export function RulesButton() {
 						size='sm'
 						disabled={undo.isPending}
 						onClick={doUndo}
-						title={`Ostatnio: ${dateTime(last.ts)} – ${last.count} ofert`}>
-						<Undo2 /> Cofnij reguły
+						title={t('Last time: {when} – {count} offer|Last time: {when} – {count} offers', {
+							when: dateTime(last.ts),
+							count: last.count,
+						})}>
+						<Undo2 /> {t('Undo rules')}
 					</Button>
 				</li>
 			)}

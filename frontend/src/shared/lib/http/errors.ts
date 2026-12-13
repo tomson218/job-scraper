@@ -1,5 +1,6 @@
 import type { AxiosError } from 'axios';
 import type { ApiErrorBody, HttpStatus } from '@/shared/lib/http/types';
+import { t } from '@/shared/i18n/translate';
 
 /** API error with a readable message (the `error` field of the backend response or a network problem description). */
 export class ApiError extends Error {
@@ -17,8 +18,8 @@ export function toApiError(err: AxiosError<ApiErrorBody>): ApiError {
 	if (!err.response) {
 		const msg =
 			err.code === 'ECONNABORTED'
-				? 'Serwer nie odpowiedział na czas'
-				: 'Brak połączenia z serwerem – czy start.bat jest uruchomiony?';
+				? t('The server did not answer in time')
+				: t('No connection to the server – is start.bat running?');
 		return new ApiError(msg, undefined, err);
 	}
 	const { status, statusText, data } = err.response;

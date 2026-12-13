@@ -1,6 +1,8 @@
 """API documentation matches the code + data storage (config.json in data/, SQLite journal mode)."""
 from __future__ import annotations
 
+from conftest import USER
+
 import json
 import re
 from pathlib import Path
@@ -9,7 +11,8 @@ import pytest
 import yaml
 
 from api import common
-from scraper import config, db
+from scraper.settings import config, settings_store
+from scraper.storage import db
 
 SPEC = yaml.safe_load(Path(common.__file__).with_name("openapi.yaml").read_text(encoding="utf-8"))
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
@@ -116,7 +119,7 @@ def test_legacy_root_config_is_moved_into_data(tmp_path):
     config.LEGACY_USER_PATH.write_text(json.dumps({"keywords": ["Rust"], "_migrations": sorted(config.MIGRATIONS)}),
                                        encoding="utf-8")
 
-    keywords = config.load()["keywords"]
+    keywords = settings_store.load(USER)["keywords"]
 
     result = (keywords, config.USER_PATH.exists(), config.LEGACY_USER_PATH.exists())
     expected = (["Rust"], True, False)
@@ -129,7 +132,7 @@ def test_legacy_config_ignored_when_new_exists(tmp_path):
     config.LEGACY_USER_PATH.parent.mkdir(parents=True)
     config.LEGACY_USER_PATH.write_text(json.dumps({"keywords": ["Rust"]}), encoding="utf-8")
 
-    keywords = config.load()["keywords"]
+    keywords = settings_store.load(USER)["keywords"]
 
     result = (keywords, config.LEGACY_USER_PATH.exists())
     expected = (["Go"], True)

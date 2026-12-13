@@ -15,9 +15,9 @@ describe('OfferTextDialog – the saved offer text', () => {
 		db.offerTexts.saved = { text: 'Wymagamy: SQL, Python', saved_at: '2026-11-20T10:00:00+00:00' };
 		const { user } = renderRoute('/offers/applied');
 		await waitForOffers('Alfa');
-		const betaHasButton = within(offerItem('Beta')).queryByRole('button', { name: /Treść oferty/ }) !== null;
+		const betaHasButton = within(offerItem('Beta')).queryByRole('button', { name: /Offer text/ }) !== null;
 
-		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Treść oferty/ }));
+		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Offer text/ }));
 		const dialog = await screen.findByRole('dialog');
 
 		const result = {

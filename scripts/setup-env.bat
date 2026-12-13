@@ -7,16 +7,17 @@ set "PY=.venv\Scripts\python.exe"
 
 if not exist "%PY%" (
   echo First run - creating the Python environment, this takes 1-3 minutes...
+  rem The project uses Python 3.13 (the same version as the Docker image).
   where py >nul 2>nul
   if not errorlevel 1 (
-    py -3 -m venv .venv
+    py -3.13 -m venv .venv
   ) else (
     python -m venv .venv
   )
 )
 if not exist "%PY%" (
   echo.
-  echo Python was not found. Install Python 3.10 or newer from https://www.python.org
+  echo Python was not found. Install Python 3.13 from https://www.python.org
   echo and tick "Add python.exe to PATH" during installation. Then run this file again.
   exit /b 1
 )

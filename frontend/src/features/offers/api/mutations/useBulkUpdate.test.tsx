@@ -10,7 +10,7 @@ import { createTestQueryClient, renderQueryHook } from '@/test/render';
 const paging = { page: 1, size: 150 };
 
 describe('useBulkUpdate – moving many offers at once (TanStack Query)', () => {
-	it('after moving to "Ukryte" the mounted lists refresh by themselves', async () => {
+	it('after moving to "Hidden" the mounted lists refresh by themselves', async () => {
 		const client = createTestQueryClient();
 		client.setQueryData(metaKeys.all, makeMeta());
 		const { result: hook } = renderQueryHook(
@@ -75,7 +75,7 @@ describe('useBulkUpdate – moving many offers at once (TanStack Query)', () => 
 		await waitFor(() => expect(hook.current.isError).toBe(true));
 
 		const result = hook.current.error;
-		const expected = { message: 'podaj status albo starred', status: 400 };
+		const expected = { message: 'give status, starred or note_append', status: 400 };
 
 		expect(result).toMatchObject(expected);
 	});

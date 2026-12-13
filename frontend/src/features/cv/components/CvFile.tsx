@@ -2,11 +2,13 @@ import { useRef, type ComponentProps } from 'react';
 import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 import { cvFileUrl } from '@/features/cv/api/links';
 import { useDeleteCvFile } from '@/features/cv/api/mutations/useDeleteCvFile';
 import { useUploadCvFile } from '@/features/cv/api/mutations/useUploadCvFile';
 import type { CvFileInfo, CvProfile, CvUploadResult } from '@/features/cv/types/cvProfile';
 import type { CvFileSize, UploadCvFileVars } from '@/features/cv/types/requests';
+import { t } from '@/shared/i18n/translate';
 
 export const CV_ACCEPT =
 	'.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
@@ -31,11 +33,12 @@ export function FilePickButton({
 	const input = useRef<HTMLInputElement>(null);
 	return (
 		<>
-			<input
+			<Input
 				ref={input}
 				type='file'
 				accept={CV_ACCEPT}
 				hidden
+				className='hidden'
 				aria-label={ariaLabel ?? label}
 				onChange={e => {
 					const f = e.target.files?.[0];
@@ -70,27 +73,29 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 			{
 				onSuccess: r => {
 					onUploaded(r);
-					toast.success(`Wgrano „${r.file.name}”`, {
+					toast.success(t('Uploaded "{name}"', { name: r.file.name }), {
 						description: r.skills.length
-							? `Rozpoznane umiejętności: ${r.skills.join(', ')}`
-							: 'Nie rozpoznano umiejętności w treści.',
+							? t('Recognised skills: {skills}', { skills: r.skills.join(', ') })
+							: t('No skills recognised in the text.'),
 					});
 				},
-				onError: e => toast.error('Nie wgrano pliku: ' + e.message),
+				onError: e => toast.error(t('File not uploaded: {message}', { message: e.message })),
 			},
 		);
 
 	return (
-		<section aria-label={`Plik CV: ${profileName}`} className='grid gap-1.5 rounded-lg border border-dashed p-2'>
+		<section
+			aria-label={t('CV file: {name}', { name: profileName })}
+			className='grid gap-1.5 rounded-lg border border-dashed p-2'>
 			{file ? (
-				<p className='flex items-center gap-2 text-sm'>
+				<fieldset className='field-row flex-nowrap items-center gap-2 text-sm'>
 					<FileText className='size-4 shrink-0 text-primary' aria-hidden='true' />
 					<span className='min-w-0 flex-1 truncate' title={file.name}>
 						{file.name}
 					</span>
-					<small className='text-xs text-muted-foreground'>{kb(file.size)}</small>
+					<small className='text-hint'>{kb(file.size)}</small>
 					<Button type='button' variant='ghost' size='icon-sm' asChild>
-						<a href={cvFileUrl(profileId)} download aria-label={`Pobierz ${file.name}`}>
+						<a href={cvFileUrl(profileId)} download aria-label={t('Download {name}', { name: file.name })}>
 							<Download />
 						</a>
 					</Button>
@@ -99,28 +104,28 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 						variant='ghost'
 						size='icon-sm'
 						className='text-destructive'
-						aria-label={`Usuń plik ${file.name}`}
+						aria-label={t('Delete file {name}', { name: file.name })}
 						disabled={remove.isPending}
 						onClick={() =>
 							remove.mutate(profileId, {
 								onSuccess: () => {
 									onDeleted();
-									toast('Usunięto plik CV');
+									toast(t('CV file deleted'));
 								},
 								onError: e => toast.error(e.message),
 							})
 						}>
 						<Trash2 />
 					</Button>
-				</p>
+				</fieldset>
 			) : (
-				<p className='text-xs text-muted-foreground'>
-					Brak pliku – wgraj CV, które wyślesz z tym profilem (PDF, DOCX, TXT, do 10 MB).
+				<p className='text-hint'>
+					{t('No file – upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).')}
 				</p>
 			)}
 			<FilePickButton
-				label={file ? 'Zmień plik' : 'Wgraj plik CV'}
-				ariaLabel={`Plik CV dla profilu ${profileName}`}
+				label={file ? t('Change file') : t('Upload CV file')}
+				ariaLabel={t('CV file for profile {name}', { name: profileName })}
 				busy={upload.isPending}
 				onPick={pick}
 				variant='ghost'

@@ -34,6 +34,8 @@ export interface Meta {
 	voivodeships: LabeledKey[];
 	my_voivodeships: string[];
 	contracts: LabeledKey[];
+	/** [key, label]: full / part / temp */
+	employment_types: LabeledKey[];
 	cv_profiles: CvProfileSummary[];
 	stats: Stats;
 	last_seen_at: string;
@@ -41,6 +43,6 @@ export interface Meta {
 	title_groups: TitleGroupCount[];
 	followup_days: number;
 	last_rules: RulesBatch | null;
-	/** where the driving distance is computed from (Ustawienia → Dojazd), e.g. "Jędrzejów" */
+	/** where the driving distance is computed from (Settings → Commute), e.g. "Jędrzejów" */
 	home: string;
 }

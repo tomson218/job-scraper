@@ -1,12 +1,17 @@
 """Email notifications after a fetch: settings, choosing offers, the message, sending (fake SMTP), API."""
 from __future__ import annotations
 
+from conftest import USER
+
 import smtplib
 
 import pytest
 
-from scraper import config, db, models, notify
-from scraper.runner import Runner
+from scraper.settings import config, settings_store
+from scraper.storage import db
+from scraper.parsing import models
+from scraper.jobs import notify
+from scraper.jobs.runner import Runner
 
 SMTP = {"enabled": True, "smtp_host": "smtp.example.com", "smtp_port": 587, "security": "starttls",
         "username": "me@example.com", "password": "secret", "to": "me@example.com", "on_rules": True, "min_fit": 0}
@@ -54,9 +59,9 @@ def settings(**kw) -> dict:
 
 
 def save_notify(**kw) -> None:
-    cfg = config.load()
+    cfg = settings_store.load(USER)
     cfg["notify"] = {**SMTP, **kw}
-    config.save(cfg)
+    settings_store.save(USER, cfg)
 
 
 def offer(n: int, **kw) -> models.Offer:
@@ -98,7 +103,7 @@ def test_pick_takes_rule_marked_offers_and_good_cv_matches():
     picked = notify.pick(offers, settings(min_fit=60), profiles)
 
     result = [(o["uid"], o["why"].split(" ")[0]) for o in picked]  # reason kind, best match first
-    expected = [("fit", "dopasowanie"), ("star", "oznaczona")]
+    expected = [("fit", "CV"), ("star", "marked")]
     assert result == expected
 
 
@@ -112,14 +117,14 @@ def test_pick_ignores_rule_marks_when_switched_off():
 
 def test_message_lists_offers_and_links_to_the_panel():
     offers = [{"title": "Analityk", "company": "Alfa", "location": "Kielce", "salary_text": "8000 zł",
-               "why": "oznaczona przez regułę", "url": "https://p/1"}]
+               "why": "marked by a rule", "url": "https://p/1"}]
 
     msg = notify.build_message(offers, settings(panel_url="http://localhost:8080/"))
 
     body = msg.get_content()
     result = {"subject": msg["Subject"], "to": msg["To"], "has_offer": "• Analityk – Alfa (Kielce) | 8000 zł" in body,
               "panel": "Panel: http://localhost:8080/offers/fresh" in body}
-    expected = {"subject": "Oferty pracy: 1 nowych pasujących", "to": "me@example.com", "has_offer": True,
+    expected = {"subject": "Job offers: 1 new matching", "to": "me@example.com", "has_offer": True,
                 "panel": True}
     assert result == expected
 
@@ -149,7 +154,7 @@ def test_rejected_login_gives_a_readable_error():
         notify.send(notify.test_message(settings()), settings(), smtp=RefusingSmtp)
 
     result = str(err.value)
-    expected = "serwer odrzucił login lub hasło (dla Gmaila użyj hasła aplikacji)"
+    expected = "the server rejected the login or password (for Gmail use an app password)"
     assert result == expected
 
 
@@ -166,10 +171,10 @@ def test_missing_server_is_reported_before_connecting():
 def test_run_sends_one_email_with_new_marked_offers_only(seed):
     since = db.now()
     starred, plain = seed(offer(1), offer(2))
-    db.update_offer(starred, starred=1)
+    db.update_offer(USER, starred, starred=1)
     save_notify()
 
-    res = notify.run(config.load(), since, lambda _m: None, smtp=FakeSmtp)
+    res = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
 
     body = FakeSmtp.instances[0].sent[0].get_content()
     result = (res, "Analityk 1" in body, "Analityk 2" in body)
@@ -180,10 +185,10 @@ def test_run_sends_one_email_with_new_marked_offers_only(seed):
 def test_run_does_nothing_when_disabled(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(uid, starred=1)
+    db.update_offer(USER, uid, starred=1)
     save_notify(enabled=False)
 
-    result = notify.run(config.load(), since, lambda _m: None, smtp=FakeSmtp)
+    result = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
     expected = {"sent": 0, "offers": 0}
     assert result == expected
 
@@ -191,21 +196,21 @@ def test_run_does_nothing_when_disabled(seed):
 def test_run_reports_send_errors_without_raising(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(uid, starred=1)
+    db.update_offer(USER, uid, starred=1)
     save_notify()
     log: list[str] = []
 
-    res = notify.run(config.load(), since, log.append, smtp=RefusingSmtp)
+    res = notify.run(settings_store.load(USER), USER, since, log.append, smtp=RefusingSmtp)
 
-    result = (res["sent"], log[-1].startswith("Powiadomienia: serwer odrzucił"))
+    result = (res["sent"], log[-1].startswith("Notifications: the server rejected"))
     expected = (0, True)
     assert result == expected
 
 
 def test_runner_notifies_after_the_fetch(monkeypatch):
     calls: list[str] = []
-    monkeypatch.setattr(notify, "run", lambda cfg, since, log: calls.append(since) or {"sent": 0})
-    monkeypatch.setattr("scraper.runner.ALL", [])
+    monkeypatch.setattr(notify, "run", lambda cfg, user_id, since, log: calls.append(user_id) or {"sent": 0})
+    monkeypatch.setattr("scraper.jobs.runner.ALL", [])
 
     Runner().run(check_alive=False)
 
@@ -221,7 +226,7 @@ def test_config_api_hides_the_password_and_keeps_it_on_save(client):
     shown = client.put("/api/config", json={"notify": {**SMTP, "password": "", "to": "other@example.com"}})
 
     result = {"shown": {k: shown.get_json()["notify"][k] for k in ("password", "password_set", "to")},
-              "stored": config.load()["notify"]["password"]}
+              "stored": settings_store.load(USER)["notify"]["password"]}
     expected = {"shown": {"password": "", "password_set": True, "to": "other@example.com"}, "stored": "secret"}
     assert result == expected
 
@@ -230,7 +235,7 @@ def test_test_email_endpoint_reports_missing_settings(client):
     r = client.post("/api/notify/test")
 
     result = (r.status_code, r.get_json())
-    expected = (400, {"error": "uzupełnij serwer SMTP i adres odbiorcy"})
+    expected = (400, {"error": "fill in the SMTP server and the recipient address"})
     assert result == expected
 
 
@@ -241,5 +246,5 @@ def test_test_email_endpoint_sends_with_saved_settings(client, monkeypatch):
     r = client.post("/api/notify/test")
 
     result = (r.status_code, r.get_json(), FakeSmtp.instances[0].sent[0]["Subject"])
-    expected = (200, {"sent": True, "to": "me@example.com"}, "Oferty pracy: testowe powiadomienie")
+    expected = (200, {"sent": True, "to": "me@example.com"}, "Job offers: test notification")
     assert result == expected

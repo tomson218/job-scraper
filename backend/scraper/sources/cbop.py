@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
-from ..models import Offer, parse_salary_text
+from scraper.parsing.models import Offer
+from scraper.parsing.salary import parse_salary_text
 from .base import Source
 
 API = "https://oferty.praca.gov.pl/portal-api/v3/oferta/wyszukiwanie"

@@ -3,6 +3,8 @@ import { CheckField } from '@/shared/components/CheckField';
 import { Field, Section } from '@/shared/components/FormParts';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { label as tl, t } from '@/shared/i18n/translate';
 import { toggle } from '@/shared/common/toggle';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import type { RequirementsDraft } from '@/features/requirements/types/draft';
@@ -15,10 +17,10 @@ interface Props {
 	onChange: (patch: Partial<RequirementsDraft>) => void;
 }
 
-const WORK_MODES: [AcceptedWorkMode, string][] = [
-	['remote', 'Zdalnie'],
-	['hybrid', 'Hybrydowo'],
-	['office', 'Stacjonarnie'],
+const WORK_MODES: [AcceptedWorkMode, TextKey][] = [
+	['remote', 'Remote'],
+	['hybrid', 'Hybrid'],
+	['office', 'On-site'],
 ];
 
 /** Deal-breakers – offers that clearly break one get a ⚠ badge in the list (never rejected automatically). */
@@ -31,50 +33,50 @@ export function HardRequirements({ draft: d, contractOptions, onChange }: Props)
 	});
 
 	return (
-		<Section title='Twarde wymagania' hint='oferty, które ich wyraźnie nie spełniają, dostaną znaczek ⚠ na liście'>
-			<p className='flex flex-wrap items-end gap-4'>
-				<Field label='Minimum na UoP' hint='zł brutto / miesiąc'>
-					<Input placeholder='np. 8000' {...amount('min_salary_uop')} />
+		<Section title={t('Hard requirements')} hint={t('offers that clearly break them get a ⚠ badge in the list')}>
+			<fieldset className='field-row'>
+				<Field label={t('Minimum on employment contract (UoP)')} hint={t('PLN gross / month')}>
+					<Input placeholder={t('e.g. 8000')} {...amount('min_salary_uop')} />
 				</Field>
-				<Field label='Minimum na B2B' hint='zł netto / miesiąc (faktura)'>
-					<Input placeholder='np. 12000' {...amount('min_salary_b2b')} />
+				<Field label={t('Minimum on B2B')} hint={t('PLN net / month (invoice)')}>
+					<Input placeholder={t('e.g. 12000')} {...amount('min_salary_b2b')} />
 				</Field>
-				<Field label='Dojazd maks.' hint='km samochodem z domu'>
-					<Input placeholder='np. 60' {...amount('max_km')} />
+				<Field label={t('Max commute')} hint={t('km by car from home')}>
+					<Input placeholder={t('e.g. 60')} {...amount('max_km')} />
 				</Field>
-				<Field label='Czas dojazdu maks.' hint='minut'>
-					<Input placeholder='np. 45' {...amount('max_minutes')} />
+				<Field label={t('Max commute time')} hint={t('minutes')}>
+					<Input placeholder={t('e.g. 45')} {...amount('max_minutes')} />
 				</Field>
-			</p>
-			<fieldset className='grid gap-2'>
-				<legend className='text-sm font-semibold'>Akceptowane umowy</legend>
-				<small className='text-xs text-muted-foreground'>nic nie zaznaczone = każda umowa</small>
-				<p className='flex flex-wrap gap-4'>
+			</fieldset>
+			<fieldset className='stack-sm'>
+				<legend className='text-sm font-semibold'>{t('Accepted contracts')}</legend>
+				<small className='text-hint'>{t('nothing selected = any contract')}</small>
+				<fieldset className='field-row items-stretch'>
 					{contractOptions.map(([key, label]) => (
 						<CheckField
 							key={key}
-							label={label}
+							label={tl(label)}
 							checked={d.contracts.includes(key)}
 							onChange={() => onChange({ contracts: toggle(d.contracts, key) })}
 						/>
 					))}
-				</p>
+				</fieldset>
 			</fieldset>
-			<fieldset className='grid gap-2'>
-				<legend className='text-sm font-semibold'>Akceptowany tryb pracy</legend>
-				<small className='text-xs text-muted-foreground'>nic nie zaznaczone = każdy tryb</small>
-				<p className='flex flex-wrap gap-4'>
+			<fieldset className='stack-sm'>
+				<legend className='text-sm font-semibold'>{t('Accepted work mode')}</legend>
+				<small className='text-hint'>{t('nothing selected = any mode')}</small>
+				<fieldset className='field-row items-stretch'>
 					{WORK_MODES.map(([key, label]) => (
 						<CheckField
 							key={key}
-							label={label}
+							label={t(label)}
 							checked={d.work_modes.includes(key)}
 							onChange={() => onChange({ work_modes: toggle(d.work_modes, key) })}
 						/>
 					))}
-				</p>
+				</fieldset>
 			</fieldset>
-			<Field label='Technologie, których unikam' hint='jedna w linii lub po przecinku, np. PHP, WordPress'>
+			<Field label={t('Technologies I avoid')} hint={t('one per line or comma-separated, e.g. PHP, WordPress')}>
 				<Textarea
 					rows={2}
 					className='max-w-xl'

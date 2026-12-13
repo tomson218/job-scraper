@@ -4,8 +4,8 @@ import { useMarkSeen } from '@/features/offers/api/mutations/useMarkSeen';
 import { useFreshCount } from '@/features/offers/api/queries/useFreshCount';
 import { renderQueryHook } from '@/test/render';
 
-describe('useMarkSeen – "Oznacz jako przejrzane" (TanStack Query)', () => {
-	it('the "Nowe" counter refreshes by itself and drops to zero', async () => {
+describe('useMarkSeen – "Mark all as seen" (TanStack Query)', () => {
+	it('the "New" counter refreshes by itself and drops to zero', async () => {
 		const { result: hook } = renderQueryHook(() => ({ fresh: useFreshCount(), seen: useMarkSeen() }));
 		await waitFor(() => expect(hook.current.fresh.data).toBe(2));
 

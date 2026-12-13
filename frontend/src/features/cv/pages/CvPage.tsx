@@ -3,24 +3,29 @@ import { Loader2, RotateCcw, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { PageHeader, PageState } from '@/shared/components/Page';
+import { CvDetailsForm } from '@/features/cv/components/CvDetailsForm';
 import { CvEditor } from '@/features/cv/components/CvEditor';
+import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
+import { t } from '@/shared/i18n/translate';
 
 /** The /cv view – CV profiles with files. For each offer the panel shows which CV fits best. */
 export function CvPage() {
 	const cfg = useConfig();
 	return (
-		<main className='mx-auto max-w-6xl px-4 pb-24 sm:px-7'>
+		<main className='page'>
 			<PageHeader
-				title='Moje CV'
-				description='Do 20 profili z plikami CV (PDF, DOCX, TXT). Przy każdej ofercie widać, które CV pasuje najlepiej – przycisk „Aplikuj”.'
+				title={t('My CVs')}
+				description={t(
+					'Up to 20 profiles with CV files (PDF, DOCX, TXT). Every offer shows which CV fits it best – the "Apply" button.',
+				)}
 			/>
 			{cfg.data ? (
 				// no data-dependent `key`: after saving the form does NOT remount – otherwise mutate()'s onSuccess
 				// (the "Zapisano" notification) would be lost; "Cofnij zmiany" goes back to the last saved data
-				<CvForm initial={cfg.data.cv_profiles} />
+				<CvForm initial={cfg.data.cv_profiles} initialDetails={cfg.data.cv_details} />
 			) : (
 				<PageState error={cfg.error} />
 			)}
@@ -28,34 +33,41 @@ export function CvPage() {
 	);
 }
 
-function CvForm({ initial }: { initial: CvProfile[] }) {
+function CvForm({ initial, initialDetails }: { initial: CvProfile[]; initialDetails: CvDetails }) {
 	const save = useSaveConfig();
 	const [profiles, setProfiles] = useState<CvProfile[]>(() => structuredClone(initial));
+	const [details, setDetails] = useState<CvDetails>(() => ({ ...initialDetails }));
 
 	const submit = () =>
-		// only CV profiles – the rest of the settings stays unchanged
+		// only CV profiles and CV details – the rest of the settings stays unchanged
 		save.mutate(
-			{ cv_profiles: profiles },
+			{ cv_profiles: profiles, cv_details: details },
 			{
-				onSuccess: () => toast.success('Zapisano profile CV'),
-				onError: e => toast.error('Nie zapisano: ' + e.message),
+				onSuccess: () => toast.success(t('CV profiles saved')),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 
+	const undo = () => {
+		setProfiles(structuredClone(initial));
+		setDetails({ ...initialDetails });
+	};
+
 	return (
 		<form
-			className='grid gap-5'
+			className='stack-lg'
 			onSubmit={e => {
 				e.preventDefault();
 				submit();
 			}}>
 			<CvEditor profiles={profiles} update={fn => setProfiles(fn)} />
-			<footer className='sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:-mx-7 sm:px-7'>
-				<Button type='button' variant='outline' onClick={() => setProfiles(structuredClone(initial))}>
-					<RotateCcw /> Cofnij zmiany
+			<CvDetailsForm details={details} onChange={patch => setDetails(cur => ({ ...cur, ...patch }))} />
+			<footer className='sticky-bar'>
+				<Button type='button' variant='outline' onClick={undo}>
+					<RotateCcw /> {t('Undo changes')}
 				</Button>
 				<Button type='submit' disabled={save.isPending}>
-					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} Zapisz
+					{save.isPending ? <Loader2 className='animate-spin' /> : <Save />} {t('Save')}
 				</Button>
 			</footer>
 		</form>

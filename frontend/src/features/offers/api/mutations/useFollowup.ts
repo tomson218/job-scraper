@@ -5,8 +5,9 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { FollowupAction, PatchOfferResult } from '@/features/offers/types/requests';
 import { http } from '@/shared/lib/http/client';
 
-export function postFollowup(uid: Offer['uid'], action: FollowupAction): Promise<PatchOfferResult> {
-	return http.post<PatchOfferResult>(`/offers/${encodeURIComponent(uid)}/followup`, { action }).then(r => r.data);
+export async function postFollowup(uid: Offer['uid'], action: FollowupAction): Promise<PatchOfferResult> {
+	const response = await http.post<PatchOfferResult>(`/offers/${encodeURIComponent(uid)}/followup`, { action });
+	return response.data;
 }
 
 export function useFollowup() {

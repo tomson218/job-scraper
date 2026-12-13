@@ -3,26 +3,28 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
-from ..config import keyword_variants, keyword_label
-from ..models import Offer
-from ..net import Http
+from scraper.storage import cache
+from scraper.settings.config import keyword_variants, keyword_label
+from scraper.parsing.models import Offer
+from scraper.web.net import Http
 
 
 class Context:
-    """What every adapter gets: HTTP, browser (lazy), configuration, log."""
+    """What every adapter gets: HTTP, browser (lazy), configuration, log, the optional Redis cache."""
 
     def __init__(self, cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool]):
         self.cfg = cfg
         self.log = log
         self.should_stop = should_stop
         self.http = Http(tuple(cfg.get("delay_seconds", (1.5, 3.5))))
+        self.cache = cache.get()
         self._browser = None
 
     @property
     def browser(self):
         if self._browser is None:
-            from ..browser import Browser
-            from ..config import FORCE_HEADLESS
+            from scraper.web.browser import Browser
+            from scraper.settings.config import FORCE_HEADLESS
             self._browser = Browser(headless=FORCE_HEADLESS or self.cfg.get("headless", True))
         return self._browser
 
@@ -74,14 +76,15 @@ class Source:
             if self.ctx.should_stop():
                 break
             try:
-                got = self.search(self.search_term(entry))
+                term = self.search_term(entry)
+                got, is_cached = self.ctx.cache.search(self.key, term, self.max_pages, lambda: self.search(term))
                 self.tag(got, entry)
-                self.log(f"„{self.search_term(entry)}”: {len(got)} ofert")
+                self.log(f"\"{term}\": {len(got)} offers" + (" (from the cache)" if is_cached else ""))
                 out.extend(got)
                 errors_in_row = 0
             except Exception as e:  # one bad result does not spoil the whole board
                 msg = short_error(e)
-                self.log(f"„{self.search_term(entry)}”: błąd – {msg}")
+                self.log(f"\"{self.search_term(entry)}\": error – {msg}")
                 errors_in_row += 1
                 if getattr(e, "fatal", False) or (errors_in_row >= 3 and not out):
                     raise FatalSourceError(msg) from e
@@ -102,13 +105,13 @@ def short_error(e: Exception) -> str:
     if isinstance(e, requests.exceptions.ConnectionError):
         host = getattr(getattr(e, "request", None), "url", "") or ""
         host = host.split("/")[2] if host.count("/") >= 2 else "serwerem"
-        return f"brak połączenia z {host} (internet / firewall / proxy?)"
+        return f"no connection to {host} (internet / firewall / proxy?)"
     if isinstance(e, requests.exceptions.Timeout):
         return "przekroczony czas odpowiedzi"
     if isinstance(e, requests.exceptions.HTTPError) and e.response is not None:
         return f"HTTP {e.response.status_code}"
     if isinstance(e, ValueError) and "JSON" in str(e):
-        return "odpowiedź nie jest JSON-em (portal zmienił API?)"
+        return "the answer is not JSON (did the job board change its API?)"
     return str(e)[:200] or type(e).__name__
 
 
