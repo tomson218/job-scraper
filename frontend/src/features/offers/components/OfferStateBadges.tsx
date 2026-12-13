@@ -6,9 +6,9 @@ import { BadgeItem } from '@/features/offers/components/BadgeItem';
 import { InterviewBadge } from '@/features/offers/components/InterviewBadge';
 import { RepostBadge } from '@/features/offers/components/RepostBadge';
 import { StarredBadge, StatusBadge } from '@/features/offers/components/StatusBadge';
-import { countOf } from '@/shared/common/countOf';
 import type { CvNames, SourceNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	offer: Offer;
@@ -23,7 +23,7 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 	const starred = !!o.starred;
 	// the date is kept after a rejection, but there is nothing to remind about any more
 	const interviewAt = o.status === 'interview' ? o.interview_at : null;
-	const variantsText = countOf(o.variants ?? 0, 'variant');
+	const variantsText = t('{count} variant|{count} variants', { count: o.variants ?? 0 });
 	return (
 		<>
 			{dead && (
@@ -32,13 +32,13 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 						variant='outline'
 						className={cn(chip, 'border-destructive font-semibold text-destructive')}
 						title={o.alive_note ?? ''}>
-						<TriangleAlert /> probably expired
+						<TriangleAlert /> {t('probably expired')}
 					</Badge>
 				</BadgeItem>
 			)}
 			{isNew && (
 				<BadgeItem>
-					<Badge className={cn(chip, 'font-bold tracking-wide')}>NEW</Badge>
+					<Badge className={cn(chip, 'font-bold tracking-wide')}>{t('NEW')}</Badge>
 				</BadgeItem>
 			)}
 			<BadgeItem>
@@ -64,8 +64,8 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 					<Badge
 						variant='outline'
 						className={cn(chip, 'border-primary text-primary')}
-						title='CV sent with this application'>
-						<FileCheck2 /> CV sent: {cvNames[o.applied_cv] ?? o.applied_cv}
+						title={t('CV sent with this application')}>
+						<FileCheck2 /> {t('CV sent: {name}', { name: cvNames[o.applied_cv] ?? o.applied_cv })}
 					</Badge>
 				</BadgeItem>
 			)}
@@ -81,7 +81,7 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 							href={d.url}
 							target='_blank'
 							rel='noopener noreferrer'
-							title='The same offer on another job board'>
+							title={t('The same offer on another job board')}>
 							+ {names[d.source] ?? d.source}
 						</a>
 					</Badge>
@@ -92,7 +92,9 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 					<Badge
 						variant='secondary'
 						className={chip}
-						title='This many copies of the ad (e.g. one entry per city) were collapsed into this offer'>
+						title={t(
+							'This many copies of the ad (e.g. one entry per city) were collapsed into this offer',
+						)}>
 						+{variantsText}
 					</Badge>
 				</BadgeItem>

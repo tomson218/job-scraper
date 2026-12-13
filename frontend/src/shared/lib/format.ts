@@ -1,24 +1,26 @@
 // General formatting (dates, lists) – shared by features.
+import { locale } from '@/shared/i18n/language';
+import { t } from '@/shared/i18n/translate';
 
 const isYesterday = (days: number) => days === 1;
 const isWithinMonth = (days: number) => days < 30;
 
 function daysAgo(days: number, iso: string): string {
-	if (isYesterday(days)) return 'yesterday';
-	if (isWithinMonth(days)) return `${days} days ago`;
-	return new Date(iso).toLocaleDateString('en-GB');
+	if (isYesterday(days)) return t('yesterday');
+	if (isWithinMonth(days)) return t('{count} day ago|{count} days ago', { count: days });
+	return new Date(iso).toLocaleDateString(locale());
 }
 
 export function ago(iso?: string | null): string {
 	if (!iso) return '';
 	const s = (Date.now() - new Date(iso).getTime()) / 1000;
 	if (Number.isNaN(s)) return '';
-	if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
-	if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+	if (s < 3600) return t('{count} min ago', { count: Math.max(1, Math.round(s / 60)) });
+	if (s < 86400) return t('{count} h ago', { count: Math.round(s / 3600) });
 	return daysAgo(Math.round(s / 86400), iso);
 }
 
-export const dateTime = (iso: string) => new Date(iso).toLocaleString('en-GB');
+export const dateTime = (iso: string) => new Date(iso).toLocaleString(locale());
 
 export const splitList = (s?: string | null) => (s ? s.split(', ').filter(Boolean) : []);
 

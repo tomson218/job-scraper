@@ -1606,6 +1606,7 @@ components:
         notify: { $ref: "#/components/schemas/Notify" }
         saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
+        ui_language: { type: string, enum: [en, pl], description: "Language of the panel (per account); missing = English" }
       required: [keywords, sources, cv_profiles]
     ConfigUpdate:
       type: object
@@ -1623,6 +1624,7 @@ components:
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
+        ui_language: { type: string, enum: [en, pl], description: "Other values are ignored" }
     Meta:
       type: object
       properties:

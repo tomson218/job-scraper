@@ -2,6 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import type { Fit } from '@/features/offers/types/fit';
 import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
+import { t } from '@/shared/i18n/translate';
 
 /** CV fit score + a tooltip with what you have and what is missing. */
 export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileName: boolean }) {
@@ -13,44 +14,44 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 			<TooltipTrigger asChild>
 				<button
 					type='button'
-					aria-label={`CV match: ${f.score}% (${f.profile_name}) – details`}
+					aria-label={t('CV match: {score}% ({name}) – details', { score: f.score, name: f.profile_name })}
 					className={cn(
 						'cursor-help rounded-md border px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground',
 						tone === 'hi' && 'border-primary bg-accent',
 					)}>
 					<b className={cn('text-[13.5px] tabular-nums', toneClass)}>{f.score}%</b>{' '}
-					{showProfileName ? f.profile_name : 'match'}
+					{showProfileName ? f.profile_name : t('match')}
 				</button>
 			</TooltipTrigger>
 			<TooltipContent side='left' className='max-w-sm text-left'>
 				<dl className='grid grid-cols-[auto_1fr] gap-x-2 gap-y-1'>
-					<dt className='font-semibold'>Profile</dt>
+					<dt className='font-semibold'>{t('Profile')}</dt>
 					<dd className='font-semibold'>{f.profile_name}</dd>
 					{f.matched.length > 0 && (
 						<>
-							<dt>✓ you have</dt>
+							<dt>{t('✓ you have')}</dt>
 							<dd>{f.matched.join(', ')}</dd>
 						</>
 					)}
 					{f.missing.length > 0 && (
 						<>
-							<dt>✗ missing</dt>
+							<dt>{t('✗ missing')}</dt>
 							<dd>{f.missing.join(', ')}</dd>
 						</>
 					)}
 					{!hasTechnologyList && (
-						<dd className='col-span-2'>no technology list – scored from the title and level</dd>
+						<dd className='col-span-2'>{t('no technology list – scored from the title and level')}</dd>
 					)}
 					{f.level && (
 						<>
-							<dt>offer level</dt>
+							<dt>{t('offer level')}</dt>
 							<dd>{f.level}</dd>
 						</>
 					)}
 					{f.req_years != null && (
 						<>
-							<dt>experience</dt>
-							<dd>required {f.req_years} years</dd>
+							<dt>{t('experience')}</dt>
+							<dd>{t('required {count} years', { count: f.req_years })}</dd>
 						</>
 					)}
 				</dl>

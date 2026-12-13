@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
+import { t } from '@/shared/i18n/translate';
 
 const toList = (s: string) =>
 	s
@@ -24,7 +25,7 @@ export function RuleListInput({
 			{label}
 			<Input
 				className='h-8 w-56'
-				placeholder='e.g. analityk, data'
+				placeholder={t('e.g. analityk, data')}
 				value={text}
 				onChange={e => setText(e.target.value)}
 				onBlur={() => onChange(toList(text))}

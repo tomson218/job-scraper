@@ -10,7 +10,10 @@ import type { Offer } from '@/features/offers/types/offer';
 import type { FollowupAction } from '@/features/offers/types/requests';
 import type { OfferStatus } from '@/features/offers/types/status';
 
-const DONE_MSG: Partial<Record<OfferStatus, string>> = {
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
+const DONE_MSG: Partial<Record<OfferStatus, TextKey>> = {
 	rejected: 'Offer rejected',
 	hidden: 'Offer hidden',
 	applied: 'Marked as applied',
@@ -18,7 +21,7 @@ const DONE_MSG: Partial<Record<OfferStatus, string>> = {
 	new: 'Restored',
 	interview: 'Interview – good luck!',
 };
-const FOLLOWUP_MSG: Record<FollowupAction, string> = {
+const FOLLOWUP_MSG: Record<FollowupAction, TextKey> = {
 	reminded: 'Reminder saved – the counter restarts',
 	replied: 'Reply saved – the counter restarts',
 	declined: 'Moved to rejected',
@@ -59,8 +62,8 @@ export function useOfferActions(
 				return followupMutate(
 					{ uid: o.uid, action },
 					{
-						onSuccess: () => toast.success(FOLLOWUP_MSG[action]),
-						onError: e => toast.error('Not saved: ' + e.message),
+						onSuccess: () => toast.success(t(FOLLOWUP_MSG[action])),
+						onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 					},
 				);
 			}
@@ -71,10 +74,10 @@ export function useOfferActions(
 				{ uid: o.uid, patch: body },
 				{
 					onSuccess: () => {
-						if (body.status) toast.success(DONE_MSG[body.status] ?? 'Saved');
+						if (body.status) toast.success(t(DONE_MSG[body.status] ?? 'Saved'));
 						keepText([o.uid], body.status);
 					},
-					onError: e => toast.error('Not saved: ' + e.message),
+					onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 				},
 			);
 		},
@@ -88,14 +91,14 @@ export function useOfferActions(
 				{ uid: o.uid, patch: { status: 'applied', applied_cv: cv.profile } },
 				{
 					onSuccess: () => {
-						toast.success(`Applied with CV "${cv.profile_name}"`, {
+						toast.success(t('Applied with CV "{name}"', { name: cv.profile_name }), {
 							description: cv.has_file
-								? 'Download the CV file from the "Apply" list.'
-								: 'This profile has no file – add it in "My CVs".',
+								? t('Download the CV file from the "Apply" list.')
+								: t('This profile has no file – add it in "My CVs".'),
 						});
 						keepText([o.uid], 'applied');
 					},
-					onError: e => toast.error('Not saved: ' + e.message),
+					onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 				},
 			);
 		},

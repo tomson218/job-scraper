@@ -9,7 +9,7 @@ import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import { useFetchMatchingUids } from '@/features/offers/api/queries/useMatchingUids';
 import type { Filters } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
-import { countOf } from '@/shared/common/countOf';
+import { t } from '@/shared/i18n/translate';
 
 /**
  * Job group tabs (Settings → Job title groups), e.g. "Magazyn", "Data / BI".
@@ -27,38 +27,42 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 	const rejectGroup = async () => {
 		try {
 			const { uids, total } = await fetchUids(f);
-			if (!total) return void toast('Nothing to reject');
+			if (!total) return void toast(t('Nothing to reject'));
 			if (
 				!(await confirm(
-					`Reject ${countOf(total, 'offer')} from the group "${f.group}"?`,
-					'Applies to all offers matching the current filters and tab, also on other pages.',
+					t(
+						'Reject {count} offer from the group "{group}"?|Reject {count} offers from the group "{group}"?',
+						{ count: total, group: f.group },
+					),
+					t('Applies to all offers matching the current filters and tab, also on other pages.'),
 				))
 			)
 				return;
 			bulk.mutate(
 				{ uids, status: 'rejected' },
 				{
-					onSuccess: r => toast.success(`Rejected ${countOf(r.updated, 'offer')}`),
+					onSuccess: r =>
+						toast.success(t('Rejected {count} offer|Rejected {count} offers', { count: r.updated })),
 					onError: e => toast.error(e.message),
 				},
 			);
 		} catch (e) {
-			toast.error('Could not load the offer list: ' + (e as Error).message);
+			toast.error(t('Could not load the offer list: {message}', { message: (e as Error).message }));
 		}
 	};
 
 	return (
-		<nav aria-label='Job title groups' className='flex flex-wrap items-center gap-1.5 pt-3'>
+		<nav aria-label={t('Job title groups')} className='flex flex-wrap items-center gap-1.5 pt-3'>
 			<Briefcase className='size-4 text-muted-foreground' aria-hidden='true' />
-			<span className='mr-1 text-sm font-semibold'>Job titles</span>
+			<span className='mr-1 text-sm font-semibold'>{t('Job titles')}</span>
 			<GroupChip on={!f.group} onClick={() => update({ group: '' })}>
-				all
+				{t('all')}
 			</GroupChip>
 			{groups.map(g => (
 				<GroupChip
 					key={g.name}
 					on={f.group.toLowerCase() === g.name.toLowerCase()}
-					title={`Title contains: ${g.patterns.join(', ')}`}
+					title={t('Title contains: {patterns}', { patterns: g.patterns.join(', ') })}
 					onClick={() => update({ group: f.group.toLowerCase() === g.name.toLowerCase() ? '' : g.name })}>
 					{g.name}
 					<span className='font-normal text-muted-foreground'>{g.count}</span>
@@ -71,8 +75,8 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 					className='h-7 text-destructive hover:text-destructive'
 					disabled={bulk.isPending}
 					onClick={rejectGroup}
-					title='Moves all offers of this group (after the current filters) to rejected'>
-					{bulk.isPending ? <Loader2 className='animate-spin' /> : <X />} Reject the whole group
+					title={t('Moves all offers of this group (after the current filters) to rejected')}>
+					{bulk.isPending ? <Loader2 className='animate-spin' /> : <X />} {t('Reject the whole group')}
 				</Button>
 			)}
 		</nav>

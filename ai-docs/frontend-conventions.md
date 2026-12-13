@@ -105,6 +105,19 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
   (Enforced by `src/test/imports.test.ts` – the test fails if any `index.ts` appears in `src/`.)
 - Only the `@/…` alias, no relative imports `./` `../` (enforced by `src/test/imports.test.ts`).
 
+## Texts (English / Polish)
+
+- Every text the user sees goes through `t()` from `@/shared/i18n/translate`: `t('Save')`,
+  `t('Fetching: {name}', { name })`. The English text is the key; its Polish version goes into
+  `src/shared/i18n/pl/<area>.ts` (common, offers, cv, settings, insights). A key missing there fails the type check.
+- Counted texts: `t('{count} offer|{count} offers', { count })` – English `one|other`, Polish `one|few|many`
+  (`'{count} oferta|{count} oferty|{count} ofert'`). A test checks the three forms and the `{parameters}`.
+- Call `t()` while rendering, never at module level. Constant lists keep English keys typed as `TextKey` and are
+  translated where they are shown: `t(STATUS_LABEL[status])`. Labels that come with the data (e.g. contract names from
+  `/api/meta`) go through `label()`, which translates only what the dictionary knows.
+- Dates and numbers: `toLocaleString(locale())` from `@/shared/i18n/language`, not a fixed `'en-GB'`.
+- Tests run in English (`setup.ts` resets the language); switch with `setLanguage('pl')` to test Polish.
+
 ## Other (frontend)
 
 - TypeScript `strict`, no `any`; API response types live in `types/`, fields reuse model types instead of copying them.

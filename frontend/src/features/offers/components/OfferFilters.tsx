@@ -16,6 +16,9 @@ import { FilterChip } from '@/features/offers/components/FilterChip';
 import { FilterSeparator } from '@/features/offers/components/FilterSeparator';
 import { ViewFilters } from '@/features/offers/components/ViewFilters';
 
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { label as tl, t } from '@/shared/i18n/translate';
+
 interface Props {
 	filters: F;
 	update: FiltersUpdate;
@@ -27,22 +30,22 @@ const EXP_YEARS = ['1', '2', '3', '5'] as const;
 const KM_OPTIONS = [20, 40, 60, 80, 120, 200] as const;
 const MINUTE_OPTIONS = [15, 30, 45, 60, 90] as const;
 /** [value, label] of the English level chips; several chips = a range, e.g. B1–B2 + C1–C2 */
-const ENGLISH_OPTIONS: [string, string][] = [
+const ENGLISH_OPTIONS: [string, TextKey][] = [
 	['a', 'A1–A2'],
 	['b', 'B1–B2'],
 	['c', 'C1–C2'],
 	['none', 'not stated'],
 ];
 const expLabel = (years: (typeof EXP_YEARS)[number]) =>
-	`Experience: up to ${years} ${years === '1' ? 'year' : 'years'}`;
+	t('Experience: up to {count} year|Experience: up to {count} years', { count: Number(years) });
 
 /** The search box and all filters of the offer list. */
 export function OfferFilters({ filters: f, update, clear }: Props) {
 	const { data: meta } = useMeta();
 	const st = meta?.stats;
-	const voiRemoteLabel = `+ remote from Poland (${st?.remote ?? 0})`;
+	const voiRemoteLabel = t('+ remote from Poland ({count})', { count: st?.remote ?? 0 });
 	const home = meta?.home ?? 'Jędrzejów';
-	const anyDistanceLabel = `Commute from ${home}: any`;
+	const anyDistanceLabel = t('Commute from {home}: any', { home });
 
 	// search box debounced by 250 ms
 	const [searchText, setSearchText] = useState<F['q']>(f.q);
@@ -64,7 +67,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 	}, [meta, f.cv, update]);
 
 	return (
-		<search className='grid gap-2.5 pt-4 pb-1' aria-label='Offer search and filters'>
+		<search className='grid gap-2.5 pt-4 pb-1' aria-label={t('Offer search and filters')}>
 			<p className='relative'>
 				<Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
 				<Input
@@ -72,14 +75,14 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					type='search'
 					className='h-10 bg-card pl-9'
 					autoComplete='off'
-					placeholder='Search: job title, company, city, technology…'
+					placeholder={t('Search: job title, company, city, technology…')}
 					value={searchText}
 					onChange={e => setSearchText(e.target.value)}
-					aria-label='Search offers'
+					aria-label={t('Search offers')}
 				/>
 			</p>
 
-			<FilterRow aria-label='Job boards'>
+			<FilterRow aria-label={t('Job boards')}>
 				{meta?.sources.map(s => {
 					const offerCount = st?.by_source?.[s.key] ?? 0;
 					if (!s.enabled && !offerCount) return null;
@@ -97,7 +100,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				})}
 			</FilterRow>
 
-			<FilterRow aria-label='Phrases'>
+			<FilterRow aria-label={t('Phrases')}>
 				{meta?.keywords.map(k => (
 					<FilterChip
 						key={k}
@@ -108,45 +111,47 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				))}
 			</FilterRow>
 
-			<FilterRow legend='Contract'>
+			<FilterRow legend={t('Contract')}>
 				{[...(meta?.contracts ?? []), ['none', 'no info'] as [string, string]].map(([k, label]) => (
 					<FilterChip
 						key={k}
 						on={f.contracts.includes(k)}
 						onClick={() => update({ contracts: toggle(f.contracts, k) })}>
-						{label}
+						{tl(label)}
 					</FilterChip>
 				))}
 				<CheckField
-					label='Hide B2B-only'
-					title='Hides offers where B2B is the only contract type'
+					label={t('Hide B2B-only')}
+					title={t('Hides offers where B2B is the only contract type')}
 					checked={f.nob2b}
 					onChange={nob2b => update({ nob2b })}
 				/>
 			</FilterRow>
 
-			<FilterRow legend='Working time'>
+			<FilterRow legend={t('Working time')}>
 				{[...(meta?.employment_types ?? []), ['none', 'no info'] as [string, string]].map(([k, label]) => (
 					<FilterChip
 						key={k}
 						on={f.employment.includes(k)}
 						onClick={() => update({ employment: toggle(f.employment, k) })}>
-						{label}
+						{tl(label)}
 					</FilterChip>
 				))}
 			</FilterRow>
 
-			<FilterRow aria-label='Location and level'>
+			<FilterRow aria-label={t('Location and level')}>
 				<VoivodeshipPicker filters={f} update={update} />
 				<CheckField
 					label={voiRemoteLabel}
-					title='With a region selected, also show offers that can be done remotely from Poland (not abroad-only ones)'
+					title={t(
+						'With a region selected, also show offers that can be done remotely from Poland (not abroad-only ones)',
+					)}
 					checked={f.voiRemote}
 					onChange={voiRemote => update({ voiRemote })}
 				/>
 				<FilterSeparator />
-				<fieldset className='flex items-center gap-3' title='Maximum position level'>
-					<legend className='float-left mr-3 text-sm font-semibold'>Level up to</legend>
+				<fieldset className='flex items-center gap-3' title={t('Maximum position level')}>
+					<legend className='float-left mr-3 text-sm font-semibold'>{t('Level up to')}</legend>
 					<Slider
 						className='w-28'
 						min={1}
@@ -154,12 +159,12 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 						step={1}
 						value={[f.maxLevel]}
 						onValueChange={([v]) => update({ maxLevel: v as MaxLevel })}
-						aria-label='Maximum level'
+						aria-label={t('Maximum level')}
 					/>
-					<output className='min-w-24 text-sm'>{LEVEL_TXT[f.maxLevel]}</output>
+					<output className='min-w-24 text-sm'>{t(LEVEL_TXT[f.maxLevel])}</output>
 				</fieldset>
 				<CheckField
-					label='without a stated level'
+					label={t('without a stated level')}
 					checked={f.levelUnknown}
 					onChange={levelUnknown => update({ levelUnknown })}
 				/>
@@ -167,54 +172,54 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				<Select
 					value={f.exp || ANY_EXP}
 					onValueChange={v => update({ exp: (v === ANY_EXP ? '' : v) as ExpFilter })}>
-					<SelectTrigger size='sm' aria-label='Required experience' className='bg-card'>
+					<SelectTrigger size='sm' aria-label={t('Required experience')} className='bg-card'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value={ANY_EXP}>Experience: any</SelectItem>
+						<SelectItem value={ANY_EXP}>{t('Experience: any')}</SelectItem>
 						{EXP_YEARS.map(years => (
 							<SelectItem key={years} value={years}>
 								{expLabel(years)}
 							</SelectItem>
 						))}
-						<SelectItem value='unknown'>Experience: not stated</SelectItem>
+						<SelectItem value='unknown'>{t('Experience: not stated')}</SelectItem>
 					</SelectContent>
 				</Select>
 				<Select value={String(f.maxKm)} onValueChange={v => update({ maxKm: +v })}>
-					<SelectTrigger size='sm' aria-label='Maximum commute' className='bg-card'>
+					<SelectTrigger size='sm' aria-label={t('Maximum commute')} className='bg-card'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value='0'>{anyDistanceLabel}</SelectItem>
 						{KM_OPTIONS.map(km => (
 							<SelectItem key={km} value={String(km)}>
-								Commute: up to {km} km
+								{t('Commute: up to {km} km', { km })}
 							</SelectItem>
 						))}
 					</SelectContent>
 				</Select>
 				<Select value={String(f.maxMinutes)} onValueChange={v => update({ maxMinutes: +v })}>
-					<SelectTrigger size='sm' aria-label='Maximum commute time' className='bg-card'>
+					<SelectTrigger size='sm' aria-label={t('Maximum commute time')} className='bg-card'>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value='0'>Drive time: any</SelectItem>
+						<SelectItem value='0'>{t('Drive time: any')}</SelectItem>
 						{MINUTE_OPTIONS.map(minutes => (
 							<SelectItem key={minutes} value={String(minutes)}>
-								Drive time: up to {minutes} min
+								{t('Drive time: up to {minutes} min', { minutes })}
 							</SelectItem>
 						))}
 					</SelectContent>
 				</Select>
 			</FilterRow>
 
-			<FilterRow legend='English'>
+			<FilterRow legend={t('English')}>
 				{ENGLISH_OPTIONS.map(([k, label]) => (
 					<FilterChip
 						key={k}
 						on={f.english.includes(k)}
 						onClick={() => update({ english: toggle(f.english, k) })}>
-						{label}
+						{tl(label)}
 					</FilterChip>
 				))}
 			</FilterRow>

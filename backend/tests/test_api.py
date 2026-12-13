@@ -296,6 +296,16 @@ def test_export_xlsx(client, sample_offers):
     assert result == expected
 
 
+@pytest.mark.parametrize("sent, expected", [("pl", "pl"), ("de", "en"), (None, "en")])
+def test_the_panel_language_is_saved_per_account_and_only_en_or_pl(client, sent, expected):
+    client.put("/api/config", json={"ui_language": "en"})
+
+    client.put("/api/config", json={"ui_language": sent})
+    result = client.get("/api/config").get_json()["ui_language"]
+
+    assert result == expected
+
+
 def _csv_rows(data: bytes) -> list[list[str]]:
     return list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
 

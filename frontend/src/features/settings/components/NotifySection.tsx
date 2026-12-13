@@ -1,18 +1,20 @@
 import { Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
+import type { TextKey } from '@/shared/i18n/dictionary';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { useSendTestEmail } from '@/features/settings/api/mutations/useSendTestEmail';
 import type { Draft } from '@/features/settings/types/draft';
 import type { NotifyConfig, SmtpSecurity } from '@/features/settings/types/notify';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	draft: Draft;
 	onChange: (patch: Partial<Draft>) => void;
 }
 
-const SECURITY: [SmtpSecurity, string][] = [
+const SECURITY: [SmtpSecurity, TextKey][] = [
 	['starttls', 'STARTTLS (port 587)'],
 	['ssl', 'SSL/TLS (port 465)'],
 	['none', 'no encryption'],
@@ -25,20 +27,20 @@ export function NotifySection({ draft: d, onChange }: Props) {
 	const test = useSendTestEmail();
 	const n = d.notify;
 	const update = (patch: Partial<NotifyConfig>) => onChange({ notify: { ...n, ...patch } });
-	const passwordHint = isPasswordSet(n) ? 'saved – leave empty to keep it' : 'for Gmail: an app password';
+	const passwordHint = isPasswordSet(n) ? t('saved – leave empty to keep it') : t('for Gmail: an app password');
 	const sendTest = () =>
 		test.mutate(undefined, {
-			onSuccess: r => toast.success(`Test e-mail sent to ${r.to}`),
-			onError: e => toast.error('Not sent: ' + e.message),
+			onSuccess: r => toast.success(t('Test e-mail sent to {to}', { to: r.to })),
+			onError: e => toast.error(t('Not sent: {message}', { message: e.message })),
 		});
 
 	return (
-		<Section title='E-mail notifications' hint='after every fetch – about new offers worth a look'>
-			<SwitchRow checked={n.enabled} onChange={enabled => update({ enabled })} label='Send notifications' />
+		<Section title={t('E-mail notifications')} hint={t('after every fetch – about new offers worth a look')}>
+			<SwitchRow checked={n.enabled} onChange={enabled => update({ enabled })} label={t('Send notifications')} />
 			<fieldset className='field-row'>
-				<Field label='SMTP server' className='w-56'>
+				<Field label={t('SMTP server')} className='w-56'>
 					<Input
-						placeholder='e.g. smtp.gmail.com'
+						placeholder={t('e.g. smtp.gmail.com')}
 						value={n.smtp_host}
 						onChange={e => update({ smtp_host: e.target.value })}
 					/>
@@ -51,14 +53,14 @@ export function NotifySection({ draft: d, onChange }: Props) {
 						onChange={e => update({ smtp_port: Number(e.target.value) || 0 })}
 					/>
 				</Field>
-				<Field label='Encryption'>
+				<Field label={t('Encryption')}>
 					<select
 						className='h-9 rounded-md border bg-background px-2 text-sm'
 						value={n.security}
 						onChange={e => update({ security: e.target.value as SmtpSecurity })}>
 						{SECURITY.map(([key, label]) => (
 							<option key={key} value={key}>
-								{label}
+								{t(label)}
 							</option>
 						))}
 					</select>
@@ -68,7 +70,7 @@ export function NotifySection({ draft: d, onChange }: Props) {
 				<Field label='Login' className='w-64'>
 					<Input autoComplete='off' value={n.username} onChange={e => update({ username: e.target.value })} />
 				</Field>
-				<Field label='Password' hint={passwordHint} className='w-64'>
+				<Field label={t('Password')} hint={passwordHint} className='w-64'>
 					<Input
 						type='password'
 						autoComplete='new-password'
@@ -78,22 +80,25 @@ export function NotifySection({ draft: d, onChange }: Props) {
 				</Field>
 			</fieldset>
 			<fieldset className='field-row'>
-				<Field label='Send to' className='w-64'>
+				<Field label={t('Send to')} className='w-64'>
 					<Input type='email' value={n.to} onChange={e => update({ to: e.target.value })} />
 				</Field>
-				<Field label='Sender (optional)' hint='empty = login' className='w-64'>
+				<Field label={t('Sender (optional)')} hint={t('empty = login')} className='w-64'>
 					<Input value={n.from_addr} onChange={e => update({ from_addr: e.target.value })} />
 				</Field>
-				<Field label='Panel address in the e-mail' hint='e.g. http://127.0.0.1:8080 in Docker' className='w-64'>
+				<Field
+					label={t('Panel address in the e-mail')}
+					hint={t('e.g. http://127.0.0.1:8080 in Docker')}
+					className='w-64'>
 					<Input value={n.panel_url} onChange={e => update({ panel_url: e.target.value })} />
 				</Field>
 			</fieldset>
 			<SwitchRow
 				checked={n.on_rules}
 				onChange={on_rules => update({ on_rules })}
-				label='Offers a rule starred or marked interesting'
+				label={t('Offers a rule starred or marked interesting')}
 			/>
-			<Field label='Also offers with a CV match from (%)' hint='0 = do not send by match'>
+			<Field label={t('Also offers with a CV match from (%)')} hint={t('0 = do not send by match')}>
 				<Input
 					type='number'
 					min={0}
@@ -105,10 +110,10 @@ export function NotifySection({ draft: d, onChange }: Props) {
 			</Field>
 			<p className='cluster'>
 				<Button type='button' variant='outline' size='sm' disabled={test.isPending} onClick={sendTest}>
-					{test.isPending ? <Loader2 className='animate-spin' /> : <Mail />} Send a test e-mail
+					{test.isPending ? <Loader2 className='animate-spin' /> : <Mail />} {t('Send a test e-mail')}
 				</Button>
 				<small className='text-hint'>
-					uses the saved settings – click "Save" first. The password is stored in data/config.json.
+					{t('uses the saved settings – click "Save" first. The password is stored in data/config.json.')}
 				</small>
 			</p>
 		</Section>

@@ -22,6 +22,14 @@ def config_with_files(cfg: dict) -> dict:
     return out
 
 
+#: languages of the panel (the frontend translates; the API stays in English)
+UI_LANGUAGES = ("en", "pl")
+
+
+def is_known_ui_language(value: object) -> bool:
+    return value in UI_LANGUAGES
+
+
 def is_blank_coordinate(value: object) -> bool:
     return value in (None, "")
 
@@ -111,6 +119,8 @@ def put_config():
         cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
     if is_sent("saved_views", new):
         cfg["saved_views"] = views.normalize(new["saved_views"])
+    if is_known_ui_language(new.get("ui_language")):
+        cfg["ui_language"] = new["ui_language"]
     if is_sent("cv_details", new):
         cfg["cv_details"] = cv_details.normalize(new["cv_details"])
     user_id = current_user_id()

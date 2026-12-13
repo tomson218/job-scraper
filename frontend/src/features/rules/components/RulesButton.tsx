@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/button';
 import { dateTime } from '@/shared/lib/format';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { useApplyRules, useUndoRules } from '@/features/rules/api/rules';
-import { countOf } from '@/shared/common/countOf';
+import { t } from '@/shared/i18n/translate';
 
 /** Above the offer list: "Apply rules" (saved in Settings) and "Undo" for the last application. */
 export function RulesButton() {
@@ -16,8 +16,8 @@ export function RulesButton() {
 		undo.mutate(undefined, {
 			onSuccess: r =>
 				toast.success(
-					`Undid ${countOf(r.reverted, 'change')}` +
-						(r.skipped ? ` (${r.skipped} you changed by hand – left as they are)` : ''),
+					t('Undid {count} change|Undid {count} changes', { count: r.reverted }) +
+						(r.skipped ? t(' ({count} you changed by hand – left as they are)', { count: r.skipped }) : ''),
 				),
 			onError: e => toast.error(e.message),
 		});
@@ -25,10 +25,10 @@ export function RulesButton() {
 		apply.mutate(undefined, {
 			onSuccess: r =>
 				r.total
-					? toast.success(`Rules changed ${countOf(r.total, 'offer')}`, {
-							action: { label: 'Undo', onClick: doUndo },
+					? toast.success(t('Rules changed {count} offer|Rules changed {count} offers', { count: r.total }), {
+							action: { label: t('Undo'), onClick: doUndo },
 						})
-					: toast('Rules: nothing to change'),
+					: toast(t('Rules: nothing to change')),
 			onError: e => toast.error(e.message),
 		});
 
@@ -40,8 +40,8 @@ export function RulesButton() {
 					size='sm'
 					disabled={apply.isPending}
 					onClick={doApply}
-					title='Applies the rules and blacklists from Settings to new offers you have not touched yet'>
-					{apply.isPending ? <Loader2 className='animate-spin' /> : <Wand2 />} Apply rules
+					title={t('Applies the rules and blacklists from Settings to new offers you have not touched yet')}>
+					{apply.isPending ? <Loader2 className='animate-spin' /> : <Wand2 />} {t('Apply rules')}
 				</Button>
 			</li>
 			{last && (
@@ -51,8 +51,11 @@ export function RulesButton() {
 						size='sm'
 						disabled={undo.isPending}
 						onClick={doUndo}
-						title={`Last time: ${dateTime(last.ts)} – ${countOf(last.count, 'offer')}`}>
-						<Undo2 /> Undo rules
+						title={t('Last time: {when} – {count} offer|Last time: {when} – {count} offers', {
+							when: dateTime(last.ts),
+							count: last.count,
+						})}>
+						<Undo2 /> {t('Undo rules')}
 					</Button>
 				</li>
 			)}

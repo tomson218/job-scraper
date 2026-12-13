@@ -124,6 +124,11 @@ guest opening any other address is sent to `/login` and brought back there after
 `users` table of `data/offers.db` (passwords only as salted hashes). **Log out** is in the header; **Settings → Account**
 shows who is logged in and has **Log in with another account** (logs out, opens `/login`, then returns to Settings).
 
+**Language.** The panel speaks English (default) or Polish. Switch with **EN / PL** in the header or with **Panel
+language** in **Settings → Account**; the choice is saved to your account and also remembered by the browser, so the
+login page opens in it too. Texts that come with the data – job titles, company names, the reasons in the ⚠
+requirements badge – stay as they are.
+
 **Every account has its own data.** The scraped offers and the scraping settings (job boards, search phrases, pages,
 delays, extra cities, the online check) are shared – one fetch serves everybody. Everything else is per account:
 

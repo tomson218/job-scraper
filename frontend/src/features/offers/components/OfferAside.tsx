@@ -24,6 +24,7 @@ import { ago, dateTime } from '@/shared/lib/format';
 import type { OfferAction } from '@/features/offers/types/actions';
 import type { CvMatch } from '@/features/offers/types/fit';
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	offer: Offer;
@@ -43,10 +44,10 @@ const employerSearchUrl = (o: Offer) =>
 	'https://www.google.com/search?q=' + encodeURIComponent(`"${o.company ?? ''}" ${o.title} careers job`);
 
 function describeDates(o: Offer): string {
-	const found = `Found: ${dateTime(o.first_seen)}`;
+	const found = t('Found: {when}', { when: dateTime(o.first_seen) });
 	if (!o.alive_checked) return found;
-	const failure = isCheckFailed(o) ? ` (${o.alive_note || 'failed'})` : '';
-	return `${found}\nChecked online: ${dateTime(o.alive_checked)}${failure}`;
+	const failure = isCheckFailed(o) ? ` (${o.alive_note || t('failed')})` : '';
+	return `${found}\n${t('Checked online: {when}', { when: dateTime(o.alive_checked) })}${failure}`;
 }
 
 /** Right column of an offer: CV match, salary, dates, applying and the offer actions. */
@@ -62,7 +63,7 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 	return (
 		<aside
 			className='col-start-2 flex flex-col items-start gap-1.5 md:col-start-auto md:min-w-48 md:items-end'
-			aria-label='Details and actions'>
+			aria-label={t('Details and actions')}>
 			{o.fit && <FitBadge fit={o.fit} showProfileName={showProfileName} />}
 			{o.fit && <MissingSkills fit={o.fit} />}
 			{sal.main ? (
@@ -73,13 +74,12 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 					{sal.main}
 				</data>
 			) : (
-				<span className='text-subtle'>no salary</span>
+				<span className='text-subtle'>{t('no salary')}</span>
 			)}
 			{o.salary_compare && <SalaryComparison compare={o.salary_compare} />}
 			<span className='text-hint' title={whenTitle}>
-				{o.published_at ? 'published ' : 'found '}
-				<time dateTime={shownDate}>{ago(shownDate)}</time>
-				{o.alive === 'ok' && ' · ✓ online'}
+				{o.published_at ? t('published') : t('found')} <time dateTime={shownDate}>{ago(shownDate)}</time>
+				{o.alive === 'ok' && t(' · ✓ online')}
 			</span>
 			<ApplyWithCv offer={o} onApply={onApply} />
 			{hasEmployerUrl && (
@@ -89,13 +89,13 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 							href={o.company_url ?? ''}
 							target='_blank'
 							rel='noopener noreferrer'
-							title='Offer / form on the employer’s site'>
-							<ExternalLink /> Apply at employer
+							title={t('Offer / form on the employer’s site')}>
+							<ExternalLink /> {t('Apply at employer')}
 						</a>
 					</Button>
 					<ActionButton
 						on={false}
-						label='Change the link to the employer’s site'
+						label={t('Change the link to the employer’s site')}
 						onClick={act('company_link')}>
 						<Link2 />
 					</ActionButton>
@@ -108,67 +108,70 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 						href={employerSearchUrl(o)}
 						target='_blank'
 						rel='noopener noreferrer'
-						title='Search for this offer on the employer’s careers site'>
-						<Search className='size-3' /> search at employer
+						title={t('Search for this offer on the employer’s careers site')}>
+						<Search className='size-3' /> {t('search at employer')}
 					</a>
 					<Button variant='link' size='sm' className='h-auto p-0 text-xs' onClick={act('company_link')}>
-						add link
+						{t('add link')}
 					</Button>
 				</span>
 			)}
 			{o.company && <BlockCompanyButton company={o.company} />}
-			<menu className='flex gap-1' aria-label='Offer actions'>
+			<menu className='flex gap-1' aria-label={t('Offer actions')}>
 				<li>
 					<ActionButton
 						on={!!o.starred}
-						label='Starred'
+						label={t('Starred')}
 						onClick={act('star')}
 						className={o.starred ? 'border-star text-star bg-transparent!' : ''}>
 						<Star className={o.starred ? 'fill-current' : ''} />
 					</ActionButton>
 				</li>
 				<li>
-					<ActionButton on={o.status === 'interesting'} label='Interesting' onClick={act('interesting')}>
+					<ActionButton on={o.status === 'interesting'} label={t('Interesting')} onClick={act('interesting')}>
 						<ThumbsUp />
 					</ActionButton>
 				</li>
 				<li>
-					<ActionButton on={o.status === 'applied'} label='Applied' onClick={act('applied')} wide>
-						<Check /> Applied
+					<ActionButton on={o.status === 'applied'} label={t('Applied')} onClick={act('applied')} wide>
+						<Check /> {t('Applied')}
 					</ActionButton>
 				</li>
 				<li>
-					<ActionButton on={o.status === 'rejected'} label='Reject (not for me)' onClick={act('rejected')}>
+					<ActionButton
+						on={o.status === 'rejected'}
+						label={t('Reject (not for me)')}
+						onClick={act('rejected')}>
 						<X />
 					</ActionButton>
 				</li>
 				<li>
-					<ActionButton on={o.status === 'hidden'} label='Hide' onClick={act('hidden')}>
+					<ActionButton on={o.status === 'hidden'} label={t('Hide')} onClick={act('hidden')}>
 						<EyeOff />
 					</ActionButton>
 				</li>
 				<li>
-					<ActionButton on={false} label='Note' onClick={act('note')}>
+					<ActionButton on={false} label={t('Note')} onClick={act('note')}>
 						<NotebookPen />
 					</ActionButton>
 				</li>
 				{showInterview && (
 					<li>
-						<ActionButton on={!!o.interview_at} label='Interview date' onClick={act('interview_date')}>
+						<ActionButton on={!!o.interview_at} label={t('Interview date')} onClick={act('interview_date')}>
 							<CalendarClock />
 						</ActionButton>
 					</li>
 				)}
 				{showHistory && (
 					<li>
-						<ActionButton on={false} label='History' onClick={act('history')}>
+						<ActionButton on={false} label={t('History')} onClick={act('history')}>
 							<History />
 						</ActionButton>
 					</li>
 				)}
 				{showText && (
 					<li>
-						<ActionButton on={false} label='Offer text (saved)' onClick={act('text')}>
+						<ActionButton on={false} label={t('Offer text (saved)')} onClick={act('text')}>
 							<FileText />
 						</ActionButton>
 					</li>

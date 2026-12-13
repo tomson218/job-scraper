@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
+import { resetLanguage } from '@/shared/i18n/language';
 import { resetDb, server } from '@/test/server';
 
 // --- browser APIs missing in jsdom but used by Radix components (shadcn/ui)
@@ -34,6 +35,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
 	resetDb();
 	localStorage.clear();
+	resetLanguage();
 });
 afterEach(() => {
 	cleanup();

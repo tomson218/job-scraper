@@ -15,6 +15,7 @@ import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
 import { useFilters } from '@/features/offers/filters/useFilters';
+import { t } from '@/shared/i18n/translate';
 
 /** The /offers/:tab view – the tab in the path, filters and page in the URL parameters (they survive a reload). */
 export function OffersPage() {
@@ -32,10 +33,10 @@ function OffersView() {
 
 	return (
 		<main className='mx-auto grid max-w-6xl gap-1 px-4 pb-24 sm:px-7'>
-			<h2 className='sr-only'>Offers</h2>
+			<h2 className='sr-only'>{t('Offers')}</h2>
 			<header className='flex flex-wrap items-end justify-between gap-2'>
 				<OfferTabs filters={filters} />
-				<menu className='flex gap-2 pb-1.5' aria-label='List actions'>
+				<menu className='flex gap-2 pb-1.5' aria-label={t('List actions')}>
 					<RulesButton />
 					<li>
 						<CheckShownButton filters={filters} />
@@ -45,25 +46,27 @@ function OffersView() {
 							variant='outline'
 							size='sm'
 							disabled={seen.isPending}
-							title='Everything you see now stops being marked as new'
+							title={t('Everything you see now stops being marked as new')}
 							onClick={() =>
 								seen.mutate(undefined, {
-									onSuccess: () => toast.success('Everything marked as seen'),
+									onSuccess: () => toast.success(t('Everything marked as seen')),
 								})
 							}>
-							<CheckCheck /> Mark all as seen
+							<CheckCheck /> {t('Mark all as seen')}
 						</Button>
 					</li>
 					<li>
 						<Button variant='outline' size='sm' asChild>
-							<a href={exportXlsxUrl(filters)} title='Download the filtered list (all pages) as .xlsx'>
+							<a
+								href={exportXlsxUrl(filters)}
+								title={t('Download the filtered list (all pages) as .xlsx')}>
 								<Download /> Excel
 							</a>
 						</Button>
 					</li>
 					<li>
 						<Button variant='outline' size='sm' asChild>
-							<a href={exportCsvUrl(filters)} title='Download the filtered list (all pages) as .csv'>
+							<a href={exportCsvUrl(filters)} title={t('Download the filtered list (all pages) as .csv')}>
 								<Download /> CSV
 							</a>
 						</Button>
@@ -74,8 +77,9 @@ function OffersView() {
 			<GroupBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
 			<p className='text-hint'>
-				Shortcuts: <kbd>j</kbd>/<kbd>k</kbd> next/previous · <kbd>s</kbd> star · <kbd>i</kbd> interesting ·{' '}
-				<kbd>r</kbd> reject · <kbd>h</kbd> hide · <kbd>a</kbd> applied · <kbd>o</kbd> open · <kbd>x</kbd> select
+				{t('Shortcuts:')} <kbd>j</kbd>/<kbd>k</kbd> {t('next/previous')} · <kbd>s</kbd> {t('star')} ·{' '}
+				<kbd>i</kbd> {t('interesting')} · <kbd>r</kbd> {t('reject')} · <kbd>h</kbd> {t('hide')} · <kbd>a</kbd>{' '}
+				{t('applied')} · <kbd>o</kbd> {t('open')} · <kbd>x</kbd> {t('select')}
 			</p>
 			<OfferList filters={filters} paging={paging} setPaging={setPaging} />
 		</main>

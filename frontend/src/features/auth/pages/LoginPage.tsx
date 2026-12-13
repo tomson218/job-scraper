@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { useLogin } from '@/features/auth/api/mutations/useLogin';
 import { AuthForm } from '@/features/auth/components/AuthForm';
+import { t } from '@/shared/i18n/translate';
 
 const noCheck = () => null;
 
@@ -11,18 +12,18 @@ export function LoginPage() {
 
 	const footer = (
 		<>
-			No account yet?{' '}
+			{t('No account yet?')}{' '}
 			<Link to='/register' state={state} className='text-primary underline-offset-4 hover:underline'>
-				Create one
+				{t('Create one')}
 			</Link>
 		</>
 	);
 
 	return (
 		<AuthForm
-			title='Log in'
-			description='Log in to see your job offers.'
-			submitLabel='Log in'
+			title={t('Log in')}
+			description={t('Log in to see your job offers.')}
+			submitLabel={t('Log in')}
 			isNewAccount={false}
 			validate={noCheck}
 			onSubmit={credentials => login.mutate(credentials)}

@@ -1,7 +1,9 @@
+import type { TextKey } from '@/shared/i18n/dictionary';
 import { CheckField } from '@/shared/components/CheckField';
 import { Field } from '@/shared/components/FormParts';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import type { SkillGapFilters } from '@/features/market/types/skillGaps';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	filters: SkillGapFilters;
@@ -15,7 +17,7 @@ interface Props {
 	groups: string[];
 }
 
-const PERIODS: [number, string][] = [
+const PERIODS: [number, TextKey][] = [
 	[7, 'last 7 days'],
 	[30, 'last 30 days'],
 	[90, 'last 90 days'],
@@ -36,9 +38,9 @@ export function SkillGapFiltersBar({
 }: Props) {
 	return (
 		<fieldset className='field-row'>
-			<Field label='Role'>
+			<Field label={t('Role')}>
 				<select className={selectClass} value={f.group} onChange={e => onChange({ group: e.target.value })}>
-					<option value=''>all offers</option>
+					<option value=''>{t('all offers')}</option>
 					{groups.map(g => (
 						<option key={g} value={g}>
 							{g}
@@ -46,9 +48,9 @@ export function SkillGapFiltersBar({
 					))}
 				</select>
 			</Field>
-			<Field label='Compare with CV'>
+			<Field label={t('Compare with CV')}>
 				<select className={selectClass} value={f.cv} onChange={e => onChange({ cv: e.target.value })}>
-					<option value=''>all profiles</option>
+					<option value=''>{t('all profiles')}</option>
 					{profiles.map(([id, name]) => (
 						<option key={id} value={id}>
 							{name}
@@ -56,21 +58,21 @@ export function SkillGapFiltersBar({
 					))}
 				</select>
 			</Field>
-			<Field label='Offers from'>
+			<Field label={t('Offers from')}>
 				<select
 					className={selectClass}
 					value={f.days}
 					onChange={e => onChange({ days: Number(e.target.value) })}>
 					{PERIODS.map(([days, label]) => (
 						<option key={days} value={days}>
-							{label}
+							{t(label)}
 						</option>
 					))}
 				</select>
 			</Field>
-			<Field label='Phrase'>
+			<Field label={t('Phrase')}>
 				<select className={selectClass} value={f.keyword} onChange={e => onChange({ keyword: e.target.value })}>
-					<option value=''>all phrases</option>
+					<option value=''>{t('all phrases')}</option>
 					{keywords.map(k => (
 						<option key={k} value={k}>
 							{k}
@@ -80,7 +82,7 @@ export function SkillGapFiltersBar({
 			</Field>
 			<CheckField
 				className='h-9'
-				label='Only missing from CV'
+				label={t('Only missing from CV')}
 				checked={onlyMissing}
 				onChange={onOnlyMissingChange}
 			/>

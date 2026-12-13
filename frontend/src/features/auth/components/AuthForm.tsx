@@ -5,6 +5,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import type { AuthFormValues } from '@/features/auth/types/authForm';
 import type { Credentials } from '@/features/auth/types/credentials';
+import { t } from '@/shared/i18n/translate';
 
 const EMPTY: AuthFormValues = { email: '', password: '', repeatPassword: '' };
 
@@ -65,7 +66,7 @@ export function AuthForm({
 						onChange={e => update({ email: e.target.value })}
 					/>
 				</Field>
-				<Field label='Password'>
+				<Field label={t('Password')}>
 					<Input
 						type='password'
 						autoComplete={passwordAutoComplete}
@@ -75,7 +76,7 @@ export function AuthForm({
 					/>
 				</Field>
 				{isNewAccount && (
-					<Field label='Repeat password'>
+					<Field label={t('Repeat password')}>
 						<Input
 							type='password'
 							autoComplete='new-password'

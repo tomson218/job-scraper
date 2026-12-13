@@ -7,6 +7,7 @@ import { ListArea } from '@/features/cv/components/ListArea';
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { Label } from '@/shared/components/ui/label';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	profile: CvProfile;
@@ -20,14 +21,12 @@ interface Props {
 export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Props) {
 	return (
 		<fieldset className='grid content-start gap-2.5 rounded-xl border bg-muted/30 p-3'>
-			<legend className='sr-only'>
-				CV profile {i + 1}: {p.name}
-			</legend>
+			<legend className='sr-only'>{t('CV profile {number}: {name}', { number: i + 1, name: p.name })}</legend>
 			<fieldset className='field-row flex-nowrap items-center gap-2'>
 				<Input
 					value={p.name}
-					placeholder='Profile name, e.g. Data Engineer'
-					aria-label='Profile name'
+					placeholder={t('Profile name, e.g. Data Engineer')}
+					aria-label={t('Profile name')}
 					className='font-semibold'
 					onChange={e => onChange({ name: e.target.value })}
 				/>
@@ -36,8 +35,8 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 					variant='ghost'
 					size='icon-sm'
 					className='text-destructive'
-					aria-label={`Delete profile ${p.name}`}
-					title='Delete the profile (its CV file is removed when you save)'
+					aria-label={t('Delete profile {name}', { name: p.name })}
+					title={t('Delete the profile (its CV file is removed when you save)')}
 					onClick={onRemove}>
 					<Trash2 />
 				</Button>
@@ -55,20 +54,20 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 				onDeleted={() => onChange({ file: null })}
 			/>
 			<ListArea
-				label='Job titles (one per line – matched against the offer title)'
+				label={t('Job titles (one per line – matched against the offer title)')}
 				rows={3}
 				value={p.roles}
 				onChange={roles => onChange({ roles })}
 			/>
 			<ListArea
-				label='Skills / technologies (one per line or comma-separated)'
+				label={t('Skills / technologies (one per line or comma-separated)')}
 				rows={4}
 				value={p.skills}
 				onChange={skills => onChange({ skills })}
 			/>
 			<fieldset className='field-row flex-nowrap items-stretch gap-3'>
 				<Label className='font-normal leading-normal grid gap-1 text-xs text-muted-foreground'>
-					Years of experience
+					{t('Years of experience')}
 					<Input
 						type='number'
 						min={0}
@@ -80,9 +79,9 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 					/>
 				</Label>
 				<span className='grid flex-1 gap-1 text-xs text-muted-foreground'>
-					Your level
+					{t('Your level')}
 					<Select value={p.level} onValueChange={v => onChange({ level: v as CvProfile['level'] })}>
-						<SelectTrigger className='w-full' aria-label='Your level'>
+						<SelectTrigger className='w-full' aria-label={t('Your level')}>
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>

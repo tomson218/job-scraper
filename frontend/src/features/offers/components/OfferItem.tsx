@@ -9,6 +9,7 @@ import type { CvMatch } from '@/features/offers/types/fit';
 import type { CvNames, LabelNames, OfferPickHandler, SourceNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferAction } from '@/features/offers/types/actions';
+import { t } from '@/shared/i18n/translate';
 
 interface Props {
 	offer: Offer;
@@ -55,7 +56,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 				<Checkbox
 					className='mt-1'
 					checked={selected}
-					aria-label='Select offer'
+					aria-label={t('Select offer')}
 					onClick={e => {
 						e.preventDefault();
 						p.onPick(o.uid, !selected, e.shiftKey);
@@ -81,12 +82,12 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 							</span>
 						)}
 						{voi.length > 0 && (
-							<span className='text-[12.5px]' title='Region'>
+							<span className='text-[12.5px]' title={t('Region')}>
 								({voi.join(', ')})
 							</span>
 						)}
 					</p>
-					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label='Offer details'>
+					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
 						<OfferStateBadges offer={o} isNew={isNew} sourceNames={p.sourceNames} cvNames={p.cvNames} />
 						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
 					</ul>
@@ -98,7 +99,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 				{o.note && (
 					<p
 						className='col-start-2 -col-end-1 rounded-md bg-muted px-2.5 py-1.5 text-sm whitespace-pre-wrap'
-						aria-label='Note'>
+						aria-label={t('Note')}>
 						{o.note}
 					</p>
 				)}

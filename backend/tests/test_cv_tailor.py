@@ -192,3 +192,4 @@ def test_personal_details_are_saved_trimmed_with_defaults(client):
 
     expected = {**cv_details.empty(), "full_name": "Jan"}
     assert result == expected
+

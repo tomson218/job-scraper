@@ -9,6 +9,7 @@ import { FilePickButton } from '@/features/cv/components/CvFile';
 import { CvProfileCard } from '@/features/cv/components/CvProfileCard';
 import { CvTextExtract } from '@/features/cv/components/CvTextExtract';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
+import { t } from '@/shared/i18n/translate';
 
 /** Edits CV profiles (up to 20): positions, skills, level + the CV file to send. */
 
@@ -32,18 +33,18 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 			{
 				onSuccess: r => {
 					update(prev => [...prev, { ...p, file: r.file, skills: r.skills }]);
-					toast.success(`Added profile "${p.name}"`, {
-						description: `Recognised skills: ${r.skills.join(', ') || 'none'}`,
+					toast.success(t('Added profile "{name}"', { name: p.name }), {
+						description: t('Recognised skills: {skills}', { skills: r.skills.join(', ') || t('none') }),
 					});
 				},
-				onError: e => toast.error('File not uploaded: ' + e.message),
+				onError: e => toast.error(t('File not uploaded: {message}', { message: e.message })),
 			},
 		);
 	};
 
 	return (
 		<>
-			<ul className='grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]' aria-label='CV profiles'>
+			<ul className='grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(280px,1fr))]' aria-label={t('CV profiles')}>
 				{profiles.map((p, i) => (
 					<li key={p.id}>
 						<CvProfileCard
@@ -56,14 +57,14 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 				))}
 			</ul>
 
-			<menu className='flex flex-wrap items-start gap-2' aria-label='Adding CV profiles'>
+			<menu className='flex flex-wrap items-start gap-2' aria-label={t('Adding CV profiles')}>
 				<li>
 					<Button type='button' variant='outline' size='sm' disabled={full} onClick={add}>
-						<Plus /> Add profile
+						<Plus /> {t('Add profile')}
 					</Button>
 				</li>
 				<li>
-					<FilePickButton label='Add a CV from a file' busy={uploadNew.isPending} onPick={addFromFile} />
+					<FilePickButton label={t('Add a CV from a file')} busy={uploadNew.isPending} onPick={addFromFile} />
 				</li>
 				<li className='self-center text-xs text-muted-foreground'>
 					{profiles.length}/{MAX_CV_PROFILES}

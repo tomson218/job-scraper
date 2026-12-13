@@ -3,11 +3,12 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { useConfirm } from '@/shared/components/Confirm';
 import { useBlockCompany } from '@/features/rules/api/mutations/useBlockCompany';
-import { countOf } from '@/shared/common/countOf';
 
-const EXPLANATION =
-	'The company goes to your blacklist (Settings). Its new offers that you have not touched move to Hidden, also ' +
-	'after every fetch. Companies whose name contains these words are matched too.';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
+const EXPLANATION: TextKey =
+	'The company goes to your blacklist (Settings). Its new offers that you have not touched move to Hidden, also after every fetch. Companies whose name contains these words are matched too.';
 
 /** "Block company" on an offer – asks first. */
 export function BlockCompanyButton({ company }: { company: string }) {
@@ -15,10 +16,16 @@ export function BlockCompanyButton({ company }: { company: string }) {
 	const block = useBlockCompany();
 
 	const run = async () => {
-		if (!(await confirm(`Block "${company}"?`, EXPLANATION))) return;
+		if (!(await confirm(t('Block "{company}"?', { company }), t(EXPLANATION)))) return;
 		block.mutate(company, {
-			onSuccess: r => toast.success(`"${r.company}" blocked – ${countOf(r.total, 'offer')} hidden`),
-			onError: e => toast.error('Not saved: ' + e.message),
+			onSuccess: r =>
+				toast.success(
+					t('"{company}" blocked – {count} offer hidden|"{company}" blocked – {count} offers hidden', {
+						company: r.company,
+						count: r.total,
+					}),
+				),
+			onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 		});
 	};
 
@@ -29,7 +36,7 @@ export function BlockCompanyButton({ company }: { company: string }) {
 			className='h-auto p-0 text-xs text-muted-foreground'
 			disabled={block.isPending}
 			onClick={run}>
-			<Ban className='size-3' /> block company
+			<Ban className='size-3' /> {t('block company')}
 		</Button>
 	);
 }

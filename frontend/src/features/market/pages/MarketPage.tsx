@@ -9,7 +9,7 @@ import { MissingSkills } from '@/features/market/components/MissingSkills';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
-import { countOf } from '@/shared/common/countOf';
+import { t } from '@/shared/i18n/translate';
 
 const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', group: '', cv: '' };
 
@@ -31,14 +31,23 @@ export function MarketPage() {
 	const allSkills = report.data?.skills ?? [];
 	const missingSkills = allSkills.filter(isMissing);
 	const skills = onlyMissing ? missingSkills : allSkills;
-	const summary = `Counted ${countOf(report.data?.offers ?? 0, 'active offer')} · missing from CV: ${missingSkills.length} of ${allSkills.length} most frequent skills`;
+	const counted = t('Counted {count} active offer|Counted {count} active offers', {
+		count: report.data?.offers ?? 0,
+	});
+	const missingText = t('missing from CV: {missing} of {all} most frequent skills', {
+		missing: missingSkills.length,
+		all: allSkills.length,
+	});
+	const summary = `${counted} · ${missingText}`;
 	const showTable = hasSkills(skills);
 
 	return (
 		<main className='page stack'>
 			<PageHeader
-				title='Market'
-				description='Skills your offers ask for most often (without rejected and hidden ones) – and which your CV lacks. The list fills in from the offer pages during the "still online" check.'
+				title={t('Market')}
+				description={t(
+					'Skills your offers ask for most often (without rejected and hidden ones) – and which your CV lacks. The list fills in from the offer pages during the "still online" check.',
+				)}
 			/>
 			<SkillGapFiltersBar
 				filters={filters}
@@ -58,7 +67,7 @@ export function MarketPage() {
 					{showTable ? (
 						<SkillGapTable skills={skills} />
 					) : (
-						<p className='py-6 text-muted-foreground'>No skills to show for these filters.</p>
+						<p className='py-6 text-muted-foreground'>{t('No skills to show for these filters.')}</p>
 					)}
 				</>
 			) : (

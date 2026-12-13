@@ -13,6 +13,7 @@ import { Input } from '@/shared/components/ui/input';
 import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 const isHttpUrl = (s: string) => /^https?:\/\/\S+$/i.test(s);
 const isEmpty = (s: string) => s === '';
@@ -45,10 +46,10 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 			{ uid: offer.uid, patch: { company_url: value } },
 			{
 				onSuccess: () => {
-					toast.success('Link saved');
+					toast.success(t('Link saved'));
 					onClose();
 				},
-				onError: e => toast.error('Not saved: ' + e.message),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 	};
@@ -67,7 +68,7 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Link to the employer’s site</DialogTitle>
+						<DialogTitle>{t('Link to the employer’s site')}</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{description}</DialogDescription>
 					</DialogHeader>
 					<Input
@@ -76,19 +77,20 @@ export function CompanyLinkDialog({ offer, filters, paging, onClose }: Props) {
 						value={url}
 						onChange={e => setUrl(e.target.value)}
 						aria-invalid={!isValid}
-						placeholder='https://careers.company.com/job/…'
-						aria-label='Offer address on the employer’s site'
+						placeholder={t('https://careers.company.com/job/…')}
+						aria-label={t('Offer address on the employer’s site')}
 					/>
 					<small className='text-hint'>
-						An empty field removes the link. A link found automatically never overwrites one entered by
-						hand.
+						{t(
+							'An empty field removes the link. A link found automatically never overwrites one entered by hand.',
+						)}
 					</small>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Cancel
+							{t('Cancel')}
 						</Button>
 						<Button type='submit' disabled={!isValid || patch.isPending}>
-							Save
+							{t('Save')}
 						</Button>
 					</DialogFooter>
 				</form>

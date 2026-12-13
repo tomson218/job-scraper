@@ -13,6 +13,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
+import { t } from '@/shared/i18n/translate';
 
 export function NoteDialog({
 	offer,
@@ -40,10 +41,10 @@ export function NoteDialog({
 			{ uid: offer.uid, patch: { note: text.trim() } },
 			{
 				onSuccess: () => {
-					toast.success('Note saved');
+					toast.success(t('Note saved'));
 					onClose();
 				},
-				onError: e => toast.error('Not saved: ' + e.message),
+				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
 			},
 		);
 	};
@@ -62,7 +63,7 @@ export function NoteDialog({
 						save();
 					}}>
 					<DialogHeader>
-						<DialogTitle>Note</DialogTitle>
+						<DialogTitle>{t('Note')}</DialogTitle>
 						<DialogDescription className='line-clamp-2'>{offer?.title}</DialogDescription>
 					</DialogHeader>
 					<Textarea
@@ -71,14 +72,14 @@ export function NoteDialog({
 						autoFocus
 						value={text}
 						onChange={e => setText(e.target.value)}
-						placeholder='e.g. CV sent 05.11, interview on Friday, contact: …'
+						placeholder={t('e.g. CV sent 05.11, interview on Friday, contact: …')}
 					/>
 					<DialogFooter>
 						<Button type='button' variant='outline' onClick={onClose}>
-							Cancel
+							{t('Cancel')}
 						</Button>
 						<Button type='submit' disabled={patch.isPending}>
-							Save
+							{t('Save')}
 						</Button>
 					</DialogFooter>
 				</form>

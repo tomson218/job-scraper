@@ -1,9 +1,11 @@
+import { locale } from '@/shared/i18n/language';
 import { PageState } from '@/shared/components/Page';
 import { useSalaries } from '@/features/market/api/queries/useSalaries';
 import type { Salaries, SalaryRow } from '@/features/market/types/salaries';
+import { t } from '@/shared/i18n/translate';
 
 function Row({ row }: { row: SalaryRow }) {
-	const typical = row.typical.toLocaleString('en-GB');
+	const typical = row.typical.toLocaleString(locale());
 	return (
 		<tr>
 			<th scope='row'>{row.group}</th>
@@ -15,8 +17,8 @@ function Row({ row }: { row: SalaryRow }) {
 }
 
 function emptyText({ groups, min_offers }: Salaries): string {
-	if (groups === 0) return 'Add job title groups in Settings to compare salaries.';
-	return `No group has ${min_offers} offers with a salary in PLN yet.`;
+	if (groups === 0) return t('Add job title groups in Settings to compare salaries.');
+	return t('No group has {count} offers with a salary in PLN yet.', { count: min_offers });
 }
 
 function SalaryTable({ salaries }: { salaries: Salaries }) {
@@ -26,16 +28,16 @@ function SalaryTable({ salaries }: { salaries: Salaries }) {
 		return <p className='text-muted-foreground'>{text}</p>;
 	}
 	return (
-		<table className='data-table' aria-label='Typical pay'>
+		<table className='data-table' aria-label={t('Typical pay')}>
 			<thead>
 				<tr>
-					<th scope='col'>Job title group</th>
-					<th scope='col'>Region</th>
+					<th scope='col'>{t('Job title group')}</th>
+					<th scope='col'>{t('Region')}</th>
 					<th scope='col' className='num'>
-						Typical per month
+						{t('Typical per month')}
 					</th>
 					<th scope='col' className='num'>
-						Offers
+						{t('Offers')}
 					</th>
 				</tr>
 			</thead>
@@ -54,11 +56,12 @@ export function SalarySection() {
 	return (
 		<section className='grid gap-2 pt-6' aria-labelledby='salaries-heading'>
 			<h3 id='salaries-heading' className='font-semibold'>
-				Typical pay
+				{t('Typical pay')}
 			</h3>
 			<p className='text-subtle'>
-				Median of the monthly PLN salaries of all offers in the database. All levels and contract types together
-				– the filters above do not apply.
+				{t(
+					'Median of the monthly PLN salaries of all offers in the database. All levels and contract types together – the filters above do not apply.',
+				)}
 			</p>
 			{salaries.data ? <SalaryTable salaries={salaries.data} /> : <PageState error={salaries.error} />}
 		</section>

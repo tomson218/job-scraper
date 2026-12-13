@@ -1,7 +1,8 @@
 # job-scraper – project rules
 
 Scraper of job offers from Polish job boards with a browser panel: a Flask/Python backend with SQLite and a
-React/TypeScript frontend. Everything is in **English** (UI, code, comments, tests, docs); Polish stays only in data
+React/TypeScript frontend. Everything is in **English** (UI, code, comments, tests, docs); the UI also has a Polish
+translation (`frontend/src/shared/i18n`, see the frontend conventions). Other Polish stays only in data
 that matches the job boards (expired-offer phrases, cookie buttons, regexes, place names).
 
 ## Structure

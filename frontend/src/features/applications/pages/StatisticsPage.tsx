@@ -3,19 +3,20 @@ import { useApplicationStats } from '@/features/applications/api/queries/useAppl
 import { PaceSection } from '@/features/applications/components/PaceSection';
 import { ApplicationTable } from '@/features/applications/components/ApplicationTable';
 import type { ApplicationStats } from '@/features/applications/types/applicationStats';
+import { t } from '@/shared/i18n/translate';
 
 const hasApplications = (stats: ApplicationStats) => stats.total.applications > 0;
 
 function Report({ stats }: { stats: ApplicationStats }) {
 	if (!hasApplications(stats)) {
-		return <p className='py-6 text-muted-foreground'>No applications yet – mark an offer as applied.</p>;
+		return <p className='py-6 text-muted-foreground'>{t('No applications yet – mark an offer as applied.')}</p>;
 	}
-	const total = [{ ...stats.total, key: 'all', name: 'All applications' }];
+	const total = [{ ...stats.total, key: 'all', name: t('All applications') }];
 	return (
 		<>
-			<ApplicationTable title='Total' groups={total} />
-			<ApplicationTable title='By job board' groups={stats.by_source} />
-			<ApplicationTable title='By CV profile' groups={stats.by_cv} />
+			<ApplicationTable title={t('Total')} groups={total} />
+			<ApplicationTable title={t('By job board')} groups={stats.by_source} />
+			<ApplicationTable title={t('By CV profile')} groups={stats.by_cv} />
 		</>
 	);
 }
@@ -26,8 +27,10 @@ export function StatisticsPage() {
 	return (
 		<main className='page stack'>
 			<PageHeader
-				title='Statistics'
-				description='Your pace against new offers, and how many applications got a reply (including interviews and rejections), by job board and CV profile. Percentages are of the applications in that row.'
+				title={t('Statistics')}
+				description={t(
+					'Your pace against new offers, and how many applications got a reply (including interviews and rejections), by job board and CV profile. Percentages are of the applications in that row.',
+				)}
 			/>
 			<PaceSection />
 			{report.data ? <Report stats={report.data} /> : <PageState error={report.error} />}

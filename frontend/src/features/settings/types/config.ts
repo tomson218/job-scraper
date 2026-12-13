@@ -3,6 +3,7 @@ import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { Language } from '@/shared/i18n/language';
 import type { SavedView } from '@/features/offers/types/savedView';
 
 export interface SourceConfig {
@@ -95,6 +96,8 @@ export interface Config {
 	requirements: Requirements;
 	/** email notifications after a fetch (the password is never returned) */
 	notify: NotifyConfig;
+	/** the panel language chosen for this account (unset: the one kept in the browser) */
+	ui_language?: Language;
 }
 
 /** PUT /api/config body – everything optional, job boards partial. */

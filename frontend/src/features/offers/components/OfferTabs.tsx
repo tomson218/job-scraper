@@ -7,23 +7,14 @@ import { offersPath } from '@/features/offers/filters/url';
 import type { Filters } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
 import { cn } from '@/shared/lib/utils';
-import { countOf } from '@/shared/common/countOf';
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
 
-const TABS: [Tab, ReactNode][] = [
+const TABS: [Tab, TextKey, ReactNode?][] = [
 	['fresh', 'New'],
 	['active', 'To review'],
-	[
-		'remote',
-		<>
-			<House className='size-3.5' aria-hidden='true' /> Remote
-		</>,
-	],
-	[
-		'starred',
-		<>
-			<Star className='size-3.5' aria-hidden='true' /> Starred
-		</>,
-	],
+	['remote', 'Remote', <House key='icon' className='size-3.5' aria-hidden='true' />],
+	['starred', 'Starred', <Star key='icon' className='size-3.5' aria-hidden='true' />],
 	['interesting', 'Interesting'],
 	['applied', 'Applied'],
 	['interview', 'Interview'],
@@ -40,7 +31,9 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 	const fresh = useFreshCount().data;
 	const bs = st?.by_status ?? {};
 	const followupCount = st?.followup ?? 0;
-	const followupTitle = `${countOf(followupCount, 'offer')} waiting for a follow-up`;
+	const followupTitle = t('{count} offer waiting for a follow-up|{count} offers waiting for a follow-up', {
+		count: followupCount,
+	});
 	const hasFollowupBadge = (tab: Tab) => isAppliedTab(tab) && followupCount > 0;
 	const counts: Record<Tab, number | undefined> = {
 		fresh,
@@ -55,9 +48,9 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		all: st?.total,
 	};
 	return (
-		<nav aria-label='Offer sections' className='border-b'>
+		<nav aria-label={t('Offer sections')} className='border-b'>
 			<ul className='flex gap-1 overflow-x-auto'>
-				{TABS.map(([tab, label]) => (
+				{TABS.map(([tab, label, icon]) => (
 					<li key={tab} className='flex-none'>
 						<NavLink
 							to={offersPath({ ...filters, status: tab })}
@@ -68,7 +61,8 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 									isActive && 'border-primary font-semibold text-foreground',
 								)
 							}>
-							{label}
+							{icon}
+							{t(label)}
 							{!!counts[tab] && (
 								<span
 									className={cn(

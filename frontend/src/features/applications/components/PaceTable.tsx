@@ -1,6 +1,9 @@
 import type { PaceBucket, PacePeriod } from '@/features/applications/types/pace';
 
-const COLUMNS: [keyof Omit<PaceBucket, 'start'>, string][] = [
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
+const COLUMNS: [keyof Omit<PaceBucket, 'start'>, TextKey][] = [
 	['new', 'New offers'],
 	['remote', 'Remote'],
 	['interesting', 'Interesting'],
@@ -8,7 +11,8 @@ const COLUMNS: [keyof Omit<PaceBucket, 'start'>, string][] = [
 	['applied', 'Applied'],
 ];
 
-const FIRST_COLUMN: Record<PacePeriod, string> = { day: 'Day', week: 'Week from', month: 'Month' };
+const FIRST_COLUMN: Record<PacePeriod, TextKey> = { day: 'Day', week: 'Week from', month: 'Month' };
+const CAPTION: Record<PacePeriod, TextKey> = { day: 'Per day', week: 'Per week', month: 'Per month' };
 
 const bucketName = (start: string, period: PacePeriod) => (period === 'month' ? start.slice(0, 7) : start);
 
@@ -17,13 +21,13 @@ export function PaceTable({ buckets, period }: { buckets: PaceBucket[]; period: 
 	const newestFirst = [...buckets].reverse();
 	return (
 		<table className='data-table'>
-			<caption>Per {period}</caption>
+			<caption>{t(CAPTION[period])}</caption>
 			<thead>
 				<tr>
-					<th scope='col'>{FIRST_COLUMN[period]}</th>
+					<th scope='col'>{t(FIRST_COLUMN[period])}</th>
 					{COLUMNS.map(([key, label]) => (
 						<th key={key} scope='col' className='num'>
-							{label}
+							{t(label)}
 						</th>
 					))}
 				</tr>

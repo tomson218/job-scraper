@@ -15,14 +15,17 @@ interface Props {
 	clear: () => void;
 }
 
+import type { TextKey } from '@/shared/i18n/dictionary';
+import { t } from '@/shared/i18n/translate';
+
 const NO_CV = 'none'; // Radix Select does not allow an empty value
 
-const MIN_FIT_OPTIONS = [
-	{ value: 0, label: 'any match' },
-	...[40, 55, 70].map(percent => ({ value: percent, label: `match ≥ ${percent}%` })),
+const minFitOptions = () => [
+	{ value: 0, label: t('any match') },
+	...[40, 55, 70].map(percent => ({ value: percent, label: t('match ≥ {percent}%', { percent }) })),
 ];
 
-const PERIOD_OPTIONS = [
+const PERIOD_OPTIONS: { value: number; label: TextKey }[] = [
 	{ value: 0, label: 'Any time' },
 	{ value: 1, label: 'Found: 24 h' },
 	{ value: 3, label: 'Found: 3 days' },
@@ -30,7 +33,7 @@ const PERIOD_OPTIONS = [
 	{ value: 30, label: 'Found: 30 days' },
 ];
 
-const SORT_OPTIONS: { value: Sort; label: string }[] = [
+const SORT_OPTIONS: { value: Sort; label: TextKey }[] = [
 	{ value: 'newest', label: 'Newest' },
 	{ value: 'seen', label: 'Recently found' },
 	{ value: 'fit', label: 'Best CV match' },
@@ -43,9 +46,12 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 	const { data: meta } = useMeta();
 	const isAppliedTab = f.status === 'applied';
 	const isRemoteTab = f.status === 'remote';
-	const followupLabel = `Waiting for a follow-up (> ${meta?.followup_days ?? 14} days)`;
-	const nearestLabel = `Nearest (drive from ${meta?.home ?? 'Jędrzejów'})`;
-	const sortOptions = [...SORT_OPTIONS, { value: 'distance' as Sort, label: nearestLabel }];
+	const followupLabel = t('Waiting for a follow-up (> {count} days)', { count: meta?.followup_days ?? 14 });
+	const nearestLabel = t('Nearest (drive from {home})', { home: meta?.home ?? 'Jędrzejów' });
+	const sortOptions = [
+		...SORT_OPTIONS.map(o => ({ ...o, label: t(o.label) })),
+		{ value: 'distance' as Sort, label: nearestLabel },
+	];
 
 	const handleRemoteChange = (remote: boolean) => update({ remote });
 	const handleHybridChange = (hybrid: boolean) => update({ hybrid });
@@ -60,58 +66,58 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 	const handleSortChange = (value: string) => update({ sort: value as Sort });
 
 	return (
-		<FilterRow aria-label='Other filters and sorting'>
-			<CheckField label='Remote' checked={f.remote} onChange={handleRemoteChange} />
+		<FilterRow aria-label={t('Other filters and sorting')}>
+			<CheckField label={t('Remote')} checked={f.remote} onChange={handleRemoteChange} />
 			<CheckField
-				label='Hybrid'
-				title='With "Remote": remote OR hybrid'
+				label={t('Hybrid')}
+				title={t('With "Remote": remote OR hybrid')}
 				checked={f.hybrid}
 				onChange={handleHybridChange}
 			/>
 			<CheckField
-				label='No abroad-only'
-				title='Hides offers located only abroad (e.g. "Remote, Lisbon")'
+				label={t('No abroad-only')}
+				title={t('Hides offers located only abroad (e.g. "Remote, Lisbon")')}
 				checked={f.noAbroad}
 				onChange={handleNoAbroadChange}
 			/>
-			<CheckField label='With salary' checked={f.salary} onChange={handleSalaryChange} />
+			<CheckField label={t('With salary')} checked={f.salary} onChange={handleSalaryChange} />
 			{isAppliedTab && <CheckField label={followupLabel} checked={f.followup} onChange={handleFollowupChange} />}
 			{isRemoteTab && (
 				<CheckField
-					label='Hide applied'
-					title='Leaves out offers you already applied to or have an interview for'
+					label={t('Hide applied')}
+					title={t('Leaves out offers you already applied to or have an interview for')}
 					checked={f.hideApplied}
 					onChange={handleHideAppliedChange}
 				/>
 			)}
 			<CheckField
-				label='Hide expired'
-				title='Hides offers whose check returned 404 / a redirect / "offer expired"'
+				label={t('Hide expired')}
+				title={t('Hides offers whose check returned 404 / a redirect / "offer expired"')}
 				checked={f.hideDead}
 				onChange={handleHideDeadChange}
 			/>
 			<ReviewedFilter filters={f} update={update} />
 			<FilterSeparator />
 			<Select value={f.cv || NO_CV} onValueChange={handleCvChange}>
-				<SelectTrigger size='sm' aria-label='CV match' className='bg-card'>
+				<SelectTrigger size='sm' aria-label={t('CV match')} className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value={NO_CV}>CV: no matching</SelectItem>
-					<SelectItem value='best'>CV: best of my profiles</SelectItem>
+					<SelectItem value={NO_CV}>{t('CV: no matching')}</SelectItem>
+					<SelectItem value='best'>{t('CV: best of my profiles')}</SelectItem>
 					{meta?.cv_profiles.map(p => (
 						<SelectItem key={p.id} value={p.id}>
-							CV: {p.name}
+							{t('CV: {name}', { name: p.name })}
 						</SelectItem>
 					))}
 				</SelectContent>
 			</Select>
 			<Select value={String(f.minFit)} onValueChange={handleMinFitChange} disabled={!f.cv}>
-				<SelectTrigger size='sm' aria-label='Minimum match' className='bg-card'>
+				<SelectTrigger size='sm' aria-label={t('Minimum match')} className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					{MIN_FIT_OPTIONS.map(({ value, label }) => (
+					{minFitOptions().map(({ value, label }) => (
 						<SelectItem key={value} value={String(value)}>
 							{label}
 						</SelectItem>
@@ -120,19 +126,19 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 			</Select>
 			<FilterSeparator />
 			<Select value={String(f.days)} onValueChange={handleDaysChange}>
-				<SelectTrigger size='sm' aria-label='Period' className='bg-card'>
+				<SelectTrigger size='sm' aria-label={t('Period')} className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
 					{PERIOD_OPTIONS.map(({ value, label }) => (
 						<SelectItem key={value} value={String(value)}>
-							{label}
+							{t(label)}
 						</SelectItem>
 					))}
 				</SelectContent>
 			</Select>
 			<Select value={f.sort} onValueChange={handleSortChange}>
-				<SelectTrigger size='sm' aria-label='Sorting' className='bg-card'>
+				<SelectTrigger size='sm' aria-label={t('Sorting')} className='bg-card'>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
@@ -144,7 +150,7 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 				</SelectContent>
 			</Select>
 			<Button variant='ghost' size='sm' onClick={clear}>
-				<X /> clear filters
+				<X /> {t('clear filters')}
 			</Button>
 		</FilterRow>
 	);

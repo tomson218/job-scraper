@@ -5,10 +5,10 @@ import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import { useKeepOfferText } from '@/features/offers/hooks/useKeepOfferText';
 import { useOpenSelected } from '@/features/offers/hooks/useOpenSelected';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
-import { countOf } from '@/shared/common/countOf';
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferSelection } from '@/features/offers/types/ui';
+import { t } from '@/shared/i18n/translate';
 
 /** From this many offers, moving them to rejected / hidden needs a confirmation. */
 const CONFIRM_ABOVE = 20;
@@ -46,8 +46,12 @@ export function useBulkActions({ offers, selected, allMatching, clearSelection, 
 		if (a.type === 'alive') {
 			return alive.mutate(uids, {
 				onSuccess: r => {
-					if (!r.started) return void toast.warning('Another task is running – try again in a moment');
-					toast(`Checking ${countOf(Math.min(uids.length, MAX_ALIVE_UIDS), 'offer')}…`);
+					if (!r.started) return void toast.warning(t('Another task is running – try again in a moment'));
+					toast(
+						t('Checking {count} offer…|Checking {count} offers…', {
+							count: Math.min(uids.length, MAX_ALIVE_UIDS),
+						}),
+					);
 				},
 			});
 		}
@@ -56,8 +60,11 @@ export function useBulkActions({ offers, selected, allMatching, clearSelection, 
 			(a.status === 'rejected' || a.status === 'hidden') &&
 			uids.length > CONFIRM_ABOVE &&
 			!(await confirm(
-				`Move ${countOf(uids.length, 'offer')} to "${STATUS_LABEL[a.status]}"?`,
-				allMatching ? 'Applies to all offers matching the filters, also on other pages.' : undefined,
+				t('Move {count} offer to "{status}"?|Move {count} offers to "{status}"?', {
+					count: uids.length,
+					status: t(STATUS_LABEL[a.status]),
+				}),
+				allMatching ? t('Applies to all offers matching the filters, also on other pages.') : undefined,
 			))
 		)
 			return;
@@ -66,7 +73,7 @@ export function useBulkActions({ offers, selected, allMatching, clearSelection, 
 			{ ...body, uids },
 			{
 				onSuccess: r => {
-					toast.success(`Changed ${countOf(r.updated, 'offer')}`);
+					toast.success(t('Changed {count} offer|Changed {count} offers', { count: r.updated }));
 					clearSelection();
 					keepText(uids, 'status' in body ? body.status : undefined);
 				},
