@@ -1,3 +1,4 @@
+import { Button } from '@/shared/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip';
 import { cn } from '@/shared/lib/utils';
 import type { Fit } from '@/features/offers/types/fit';
@@ -12,16 +13,18 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 	return (
 		<Tooltip>
 			<TooltipTrigger asChild>
-				<button
+				<Button
 					type='button'
+					variant='outline'
+					size='sm'
 					aria-label={t('CV match: {score}% ({name}) – details', { score: f.score, name: f.profile_name })}
 					className={cn(
-						'cursor-help rounded-md border px-2 py-0.5 text-[12.5px] whitespace-nowrap text-muted-foreground',
+						'h-auto cursor-help px-2 py-0.5 text-[12.5px] font-normal whitespace-nowrap text-muted-foreground',
 						tone === 'hi' && 'border-primary bg-accent',
 					)}>
 					<b className={cn('text-[13.5px] tabular-nums', toneClass)}>{f.score}%</b>{' '}
 					{showProfileName ? f.profile_name : t('match')}
-				</button>
+				</Button>
 			</TooltipTrigger>
 			<TooltipContent side='left' className='max-w-sm text-left'>
 				<dl className='grid grid-cols-[auto_1fr] gap-x-2 gap-y-1'>

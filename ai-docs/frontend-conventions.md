@@ -123,6 +123,10 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 - TypeScript `strict`, no `any`; API response types live in `types/`, fields reuse model types instead of copying them.
 - Talk to the API only through TanStack Query hooks in `api/`; components never call `http` directly.
 - Accessibility: semantic elements, `aria-label` on icon buttons.
+- Form controls are shadcn/ui components, never raw tags: `Button`, `Input`, `Label`, `Textarea`, `Checkbox`/`CheckField`,
+  `Switch`/`SwitchRow`, and for a drop-down `OptionSelect` (`@/shared/components/OptionSelect` – a shadcn `Select` from an
+  options list, `''` allowed) or `Select` itself. ESLint rejects `<button>`, `<input>`, `<label>`, `<select>`, `<option>`
+  and `<textarea>` outside `src/shared/components/ui/`. In tests pick an option with `chooseOption(user, label, option)`.
 - HTML5 semantics over `<div>`: `header`, `main`, `section`, `fieldset` (a row of controls), `figure`, `table` – no `<div>` in components.
 - Repeated layout lives in one place, `src/styles/layout.css` (`@layer components`): `page`, `page-width`, `stack-*`, `cluster`,
   `field-row`, `text-hint`, `data-table`, `sticky-bar`… Use these classes instead of repeating Tailwind utility strings, so the

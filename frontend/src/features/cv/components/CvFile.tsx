@@ -2,6 +2,7 @@ import { useRef, type ComponentProps } from 'react';
 import { Download, FileText, Loader2, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
 import { cvFileUrl } from '@/features/cv/api/links';
 import { useDeleteCvFile } from '@/features/cv/api/mutations/useDeleteCvFile';
 import { useUploadCvFile } from '@/features/cv/api/mutations/useUploadCvFile';
@@ -32,11 +33,12 @@ export function FilePickButton({
 	const input = useRef<HTMLInputElement>(null);
 	return (
 		<>
-			<input
+			<Input
 				ref={input}
 				type='file'
 				accept={CV_ACCEPT}
 				hidden
+				className='hidden'
 				aria-label={ariaLabel ?? label}
 				onChange={e => {
 					const f = e.target.files?.[0];

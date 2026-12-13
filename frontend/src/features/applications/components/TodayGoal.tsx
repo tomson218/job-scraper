@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+import { Label } from '@/shared/components/ui/label';
 import { useSaveDailyGoal } from '@/features/applications/api/mutations/useSaveDailyGoal';
 import type { Pace } from '@/features/applications/types/pace';
 import { t } from '@/shared/i18n/translate';
@@ -43,17 +45,17 @@ export function TodayGoal({ pace }: { pace: Pace }) {
 			<p className='text-subtle'>{capNote}</p>
 			<p className='text-subtle'>{backlogText}</p>
 			<form className='cluster' onSubmit={handleSubmit}>
-				<label className='cluster text-sm'>
+				<Label className='cluster font-normal'>
 					{t('Daily goal')}
-					<input
+					<Input
 						type='number'
 						min={1}
 						max={MAX_GOAL}
-						className='h-9 w-20 rounded-md border bg-background px-2'
+						className='w-20'
 						value={goal}
 						onChange={e => setGoal(e.target.value)}
 					/>
-				</label>
+				</Label>
 				<Button type='submit' size='sm' variant='outline' disabled={save.isPending}>
 					{t('Save goal')}
 				</Button>

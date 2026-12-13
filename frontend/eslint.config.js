@@ -37,6 +37,22 @@ export default [
 		},
 	},
 	{
+		// project convention: form controls are shadcn/ui components (Button, Input, Label, Select, Textarea…),
+		// raw tags only inside the components/ui wrappers themselves
+		files: ['src/**/*.tsx'],
+		ignores: ['src/shared/components/ui/**'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'JSXOpeningElement[name.name=/^(button|input|label|select|option|textarea)$/]',
+					message:
+						'Use the shadcn/ui component (Button, Input, Label, OptionSelect / Select, Textarea) instead of a raw form tag.',
+				},
+			],
+		},
+	},
+	{
 		files: ['src/**/*.{ts,tsx}'],
 		plugins: { 'barrel-files': barrelFiles },
 		rules: {

@@ -1,5 +1,6 @@
 import { Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
+import { OptionSelect } from '@/shared/components/OptionSelect';
 import type { TextKey } from '@/shared/i18n/dictionary';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
@@ -54,16 +55,12 @@ export function NotifySection({ draft: d, onChange }: Props) {
 					/>
 				</Field>
 				<Field label={t('Encryption')}>
-					<select
-						className='h-9 rounded-md border bg-background px-2 text-sm'
+					<OptionSelect
+						label={t('Encryption')}
 						value={n.security}
-						onChange={e => update({ security: e.target.value as SmtpSecurity })}>
-						{SECURITY.map(([key, label]) => (
-							<option key={key} value={key}>
-								{t(label)}
-							</option>
-						))}
-					</select>
+						options={SECURITY.map(([key, label]) => ({ value: key, label: t(label) }))}
+						onChange={security => update({ security: security as SmtpSecurity })}
+					/>
 				</Field>
 			</fieldset>
 			<fieldset className='field-row'>

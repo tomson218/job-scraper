@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useLogout } from '@/features/auth/api/mutations/useLogout';
 import { useCurrentUser } from '@/features/auth/api/queries/useCurrentUser';
 import { useSaveLanguage } from '@/features/settings/api/mutations/useSaveLanguage';
-import { Section } from '@/shared/components/FormParts';
+import { Field, Section } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from '@/shared/i18n/language';
@@ -30,8 +30,10 @@ export function AccountSection() {
 			<p className='text-sm'>
 				{t('Logged in as')} <strong>{user?.email}</strong>
 			</p>
-			<label className='grid max-w-xs gap-1 text-sm'>
-				{t('Panel language')}
+			<Field
+				label={t('Panel language')}
+				hint={t('Saved to your account and applied at once – unsaved changes on this page are discarded.')}
+				className='max-w-xs'>
 				<Select value={language} onValueChange={handleLanguage}>
 					<SelectTrigger className='w-full' aria-label={t('Panel language')}>
 						<SelectValue />
@@ -44,10 +46,7 @@ export function AccountSection() {
 						))}
 					</SelectContent>
 				</Select>
-				<span className='text-hint'>
-					{t('Saved to your account and applied at once – unsaved changes on this page are discarded.')}
-				</span>
-			</label>
+			</Field>
 			<p>
 				<Button
 					type='button'

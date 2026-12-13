@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field } from '@/shared/components/FormParts';
+import { OptionSelect } from '@/shared/components/OptionSelect';
 import type { TextKey } from '@/shared/i18n/dictionary';
 import { PageState } from '@/shared/components/Page';
 import { usePace } from '@/features/applications/api/queries/usePace';
@@ -28,16 +29,12 @@ export function PaceSection() {
 					<TodayGoal key={pace.data.today.goal} pace={pace.data} />
 					<fieldset className='field-row'>
 						<Field label={t('Show')}>
-							<select
-								className='h-9 rounded-md border bg-background px-2 text-sm'
+							<OptionSelect
+								label={t('Show')}
 								value={period}
-								onChange={e => setPeriod(e.target.value as PacePeriod)}>
-								{PERIODS.map(([value, label]) => (
-									<option key={value} value={value}>
-										{t(label)}
-									</option>
-								))}
-							</select>
+								options={PERIODS.map(([value, label]) => ({ value, label: t(label) }))}
+								onChange={value => setPeriod(value as PacePeriod)}
+							/>
 						</Field>
 					</fieldset>
 					<PaceTable buckets={pace.data.buckets} period={pace.data.period} />
