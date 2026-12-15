@@ -1,0 +1,11 @@
+# Coverage of the backend (pytest --cov). The whole backend must stay at 80% or more.
+[run]
+source =
+    api
+    scraper
+    app
+
+[report]
+fail_under = 80
+skip_covered = true
+show_missing = true

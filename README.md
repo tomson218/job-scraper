@@ -468,7 +468,8 @@ backend/                  Python (Flask) – API + scraper
     sources/              job board adapters (one file = one board, common Source class)
     common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
-  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest + pyyaml
+  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest, pytest-cov + pyyaml
+  .coveragerc             what backend coverage measures (api/, scraper/, app.py) and its 80% minimum
   config.default.json     default settings
 frontend/                 React + TypeScript + Vite + React Router + TanStack Query + axios + shadcn/ui (Tailwind CSS v4)
   src/app/                routes.tsx (views), AppLayout (header + job progress + <Outlet/>), Header, AppProviders, NotFoundPage
@@ -526,7 +527,8 @@ cd frontend && npm install && npm run dev
 ```
 cd backend  && pytest                      # API, docs ↔ code, parsers, database, CV files – offline, isolated temp data
 cd frontend && npm test                    # Vitest + Testing Library + MSW: API hooks (TanStack Query), views with the router
-cd frontend && npm run test:coverage       # coverage report in frontend/coverage/
+cd backend  && pytest --cov                # the same + coverage report; fails below 80%
+cd frontend && npm run test:coverage       # coverage report in frontend/coverage/; fails below 80%
 cd frontend && npm run build               # also type-checks everything, including the tests
 ```
 
@@ -536,12 +538,61 @@ real API – it filters, pages and remembers changes – and tests check what Ta
 mounted queries refresh themselves after a mutation. View tests check the screen, the URL and the cache.
 
 Backend tests never touch your real `data/` (`tests/conftest.py` redirects it to a temporary folder),
-and resource leaks (unclosed files / database connections) fail the test run.
+and resource leaks (unclosed files / database connections) fail the test run. Job board adapters, the Playwright
+browser wrapper and the command-line scripts (`scraper.jobs.run`, `scraper.jobs.diagnose`) are tested with fake HTTP,
+a fake browser and a fake Playwright – no internet and no Chromium needed.
+
+**Coverage minimum: 80%** for the whole backend and the whole frontend. The backend minimum is in
+`backend/.coveragerc` (`fail_under`), the frontend minimum in `frontend/vite.config.ts` (`coverage.thresholds`:
+statements, branches, functions and lines). Below it the test run fails – locally and in CI.
+
+Current coverage (December 2026 – rerun the commands above for fresh numbers):
+
+| Part | Tests | Statements | Branches | Functions | Lines |
+|---|---:|---:|---:|---:|---:|
+| **Backend** (pytest) | 472 | **91.2%** | – | – | – |
+| **Frontend** (Vitest) | 382 | **89.9%** | **84.8%** | **82.9%** | **91.5%** |
+| Minimum | | 80% | 80% | 80% | 80% |
+
+<details>
+<summary>Coverage by area</summary>
+
+| Backend area | Statements |
+|---|---:|
+| `api/` – HTTP endpoints | 97.3% |
+| `scraper/accounts/` | 98.3% |
+| `scraper/cv/` | 96.0% |
+| `scraper/insights/` | 100% |
+| `scraper/jobs/` – fetching, online check, commute, CLI | 86.0% |
+| `scraper/offers/` | 100% |
+| `scraper/parsing/` | 93.7% |
+| `scraper/rules/` | 95.9% |
+| `scraper/settings/` | 94.5% |
+| `scraper/sources/` – job board adapters | 82.3% |
+| `scraper/storage/` | 95.9% |
+| `scraper/web/` – HTTP, browser, generic pages | 72.6% |
+
+| Frontend area | Statements | Branches | Functions | Lines |
+|---|---:|---:|---:|---:|
+| `app/` – layout, routing | 85.2% | 63.9% | 82.6% | 90.2% |
+| `features/applications` | 100% | 81.3% | 100% | 100% |
+| `features/auth` | 98.4% | 95.6% | 96.0% | 100% |
+| `features/cv` | 83.1% | 75.4% | 75.9% | 86.4% |
+| `features/jobs` | 98.1% | 87.0% | 97.4% | 97.6% |
+| `features/market` | 97.7% | 91.7% | 97.6% | 97.3% |
+| `features/meta` | 100% | 100% | 100% | 100% |
+| `features/offers` | 90.1% | 85.8% | 83.7% | 92.4% |
+| `features/requirements` | 87.5% | 91.7% | 80.0% | 85.0% |
+| `features/rules` | 75.4% | 79.4% | 58.0% | 77.9% |
+| `features/settings` | 79.6% | 85.7% | 70.7% | 77.4% |
+| `shared/` | 97.7% | 88.7% | 98.8% | 99.4% |
+
+</details>
 
 ### CI/CD (GitHub Actions)
 
-- **`ci.yml`** – on every push to `main` and on pull requests: backend tests on Python 3.13, frontend Prettier check +
-  ESLint + tests + type check + build, then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
+- **`ci.yml`** – on every push to `main` and on pull requests: backend tests with coverage on Python 3.13, frontend
+  Prettier check + ESLint + tests with coverage + type check + build (either coverage below 80% fails the build), then building both Docker images and a smoke test (`docker compose up`: the panel, a router view,
   the API (logged in) and /api/docs must respond, the backend must reach Redis, and the database must be created in the
   mounted `data/` folder).
 - **`release.yml`** – on a version tag (`git tag v1.0.0 && git push origin v1.0.0`): runs the full CI and then publishes
