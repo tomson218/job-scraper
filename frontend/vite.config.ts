@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/shared/components/ui/**", "src/test/**", "src/main.tsx", "src/**/*.test.{ts,tsx}", "src/**/index.ts", "src/vite-env.d.ts"],
         reporter: ["text", "html", "lcov"],
+        // the minimum for the whole app – `npm run test:coverage` (and CI) fails below it
+        thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
       },
     },
   };
