@@ -199,12 +199,18 @@ def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[lis
         rows = [r for r in rows if skill_filter.has_enough(r, chosen_skills, needed_skills)]
     if not needs_scoring:
         return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
-    rows = with_fit(rows)
+    rows = _with_score(rows)
     if is_present(min_fit):
         rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
     if by_fit:
         rows.sort(key=lambda r: -(r["fit"]["score"] if is_present(r["fit"]) else -1))
-    page = rows[offset:offset + limit]
-    if ranking:
-        with_fit(page, ranking=True)
-    return page, len(rows)
+    return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
+
+
+def _with_score(rows: list[dict]) -> list[dict]:
+    """Only the CV match (`fit`) – enough to filter and sort every matching offer; the page gets the rest later."""
+    which = request.args.get("cv", "")
+    profiles = cv_profiles()
+    for r in rows:
+        r["fit"] = fit.best(r, profiles, which) if is_present(profiles) else None
+    return rows

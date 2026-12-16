@@ -134,6 +134,7 @@ def _compiled():
     return text_rx, exact
 
 
+@lru_cache(maxsize=1 << 14)
 def canonical(tag: str) -> str | None:
     """'reactjs' -> 'React'; unknown tag -> None."""
     _, exact = _compiled()
@@ -146,14 +147,19 @@ def canonical(tag: str) -> str | None:
 
 def extract(text: str) -> list[str]:
     """All dictionary skills found in the text (in dictionary order)."""
+    return list(_extract(text or ""))
+
+
+@lru_cache(maxsize=1 << 16)  # offer titles repeat across requests – one regex sweep per distinct title
+def _extract(text: str) -> tuple[str, ...]:
     if not text:
-        return []
+        return ()
     rx, _ = _compiled()
     out: list[str] = []
     for r, canon in rx:
         if canon not in out and r.search(text):
             out.append(canon)
-    return out
+    return tuple(out)
 
 
 def from_tags(tags) -> list[str]:

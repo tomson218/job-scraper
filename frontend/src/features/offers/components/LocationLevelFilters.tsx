@@ -25,7 +25,7 @@ export function LocationLevelFilters({ filters: f, update }: { filters: F; updat
 	const anyDistanceLabel = t('Commute from {home}: any', { home });
 
 	return (
-		<FilterRow legend={t('Location and level')} legendOnDesktop={false}>
+		<FilterRow legend={t('Location and level')} legendOnDesktop={false} collapse={false}>
 			<VoivodeshipPicker filters={f} update={update} />
 			<CheckField
 				label={voiRemoteLabel}

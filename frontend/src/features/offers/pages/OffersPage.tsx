@@ -37,7 +37,7 @@ function OffersView() {
 			<h2 className='sr-only'>{t('Offers')}</h2>
 			<header className='flex flex-wrap items-end justify-between gap-2'>
 				<OfferTabs filters={filters} />
-				<menu className='carousel w-full min-w-0 pb-1.5 md:w-auto' aria-label={t('List actions')}>
+				<menu className='cluster w-full min-w-0 pb-1.5 md:w-auto' aria-label={t('List actions')}>
 					<RulesButton />
 					<li>
 						<CheckShownButton filters={filters} />

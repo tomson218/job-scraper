@@ -35,25 +35,35 @@
 	}
 
 	/*
-	 * carousel: below md one line that is swiped sideways (snapping to each child, no scrollbar, the last
-	 * child faded at the edge of the screen); from md up an ordinary wrapping cluster.
+	 * chip-row: chips / controls side by side, wrapping onto the next line – nothing runs off a narrow screen.
+	 * <ChipRow> shows only its first lines on a phone, with a "+N more" button (it needs position: relative to measure).
 	 */
-	.carousel {
-		@apply -mr-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto overscroll-x-contain pr-6 pb-0.5 sm:-mr-7 sm:pr-7;
-		scrollbar-width: none;
-		mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+	.chip-row {
+		@apply relative flex min-w-0 flex-wrap items-center gap-2;
 	}
-	.carousel::-webkit-scrollbar {
+
+	/*
+	 * scroll-strip: one line swiped sideways (the offer tabs) – no scrollbar; <ScrollStrip> adds arrow buttons and
+	 * fades the side that has more.
+	 */
+	.scroll-strip {
+		@apply relative flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain scroll-smooth;
+		scrollbar-width: none;
+	}
+	.scroll-strip::-webkit-scrollbar {
 		display: none;
 	}
-	.carousel > * {
-		@apply shrink-0 snap-start;
+	.scroll-strip > * {
+		@apply shrink-0;
 	}
-	@media (width >= 48rem) {
-		.carousel {
-			@apply mr-0 flex-wrap overflow-visible pr-0 pb-0;
-			mask-image: none;
-		}
+	.scroll-strip[data-more-right='true'] {
+		mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+	}
+	.scroll-strip[data-more-left='true'] {
+		mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+	}
+	.scroll-strip[data-more-left='true'][data-more-right='true'] {
+		mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
 	}
 
 	/* ---------- field row: several labelled fields in one line (a <fieldset> without its frame) ---------- */

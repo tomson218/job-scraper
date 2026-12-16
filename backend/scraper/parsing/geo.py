@@ -131,6 +131,7 @@ _POWIAT_OVERRIDES = {
 }
 
 
+@lru_cache(maxsize=1 << 16)  # the same titles and patterns are compared over and over
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", (s or "").lower().replace("ł", "l"))
     s = "".join(c for c in s if not unicodedata.combining(c))

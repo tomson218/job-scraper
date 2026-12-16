@@ -16,6 +16,9 @@ services:
       TZ: Europe/Warsaw
       # the database lives in a folder mounted from the host – WAL mode (shared memory) is unreliable there
       JOBS_SQLITE_JOURNAL: delete
+      # keep database connections (and the pages they read) open between requests – reading the database through
+      # the mounted folder is slow, a fresh connection read it all again every time (backend/scraper/storage/db_pool.py)
+      JOBS_SQLITE_KEEP_OPEN: "1"
       REDIS_URL: redis://redis:6379/0
       # how long a phrase's results are reused (minutes) and an expired offer is remembered (days)
       JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}

@@ -3,6 +3,7 @@ import { FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { ChipRow } from '@/shared/components/ChipRow';
 import { useConfirm } from '@/shared/components/Confirm';
 import { FilterChip } from '@/features/offers/components/FilterChip';
 import { offersPath } from '@/features/offers/filters/url';
@@ -68,10 +69,10 @@ export function SectionBar({ filters: f, update }: { filters: Filters; update: F
 	};
 
 	return (
-		<nav aria-label={t('My sections')} className='flex items-center gap-1.5 pt-3'>
-			<FolderOpen className='size-4 text-muted-foreground' aria-hidden='true' />
-			<span className='mr-1 shrink-0 text-sm font-semibold'>{t('My sections')}</span>
-			<span className='carousel min-w-0 flex-1 md:gap-1.5'>
+		<nav aria-label={t('My sections')} className='flex flex-wrap items-start gap-1.5 pt-3 md:flex-nowrap'>
+			<FolderOpen className='mt-1.5 size-4 shrink-0 text-muted-foreground' aria-hidden='true' />
+			<span className='mr-1 shrink-0 text-sm leading-7 font-semibold'>{t('My sections')}</span>
+			<ChipRow className='basis-full md:flex-1 md:basis-auto' rowClassName='md:gap-1.5'>
 				{sections.map(s => (
 					<FilterChip key={s.id} on={isCurrent(s)} onClick={() => pick(s)}>
 						{s.name}
@@ -101,7 +102,7 @@ export function SectionBar({ filters: f, update }: { filters: Filters; update: F
 						<Trash2 />
 					</Button>
 				)}
-			</span>
+			</ChipRow>
 			<SectionNameDialog
 				open={dialog !== null}
 				title={dialogTitle}

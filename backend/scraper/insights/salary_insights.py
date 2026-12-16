@@ -1,6 +1,7 @@
 """Typical monthly pay per job title group and region, from the offers in the database."""
 from __future__ import annotations
 
+import json
 from statistics import median
 
 from scraper.storage import db
@@ -60,9 +61,22 @@ def table(offers: list[dict], groups: list[dict]) -> dict:
             for key, values in pays.items() if len(values) >= MIN_OFFERS}
 
 
+#: what the table was last built from -> the table (rebuilding it on every page of offers cost most of the request)
+_last_built: dict[tuple, dict] = {}
+
+
+def _data_version(con) -> tuple:
+    """Changes whenever offers are added or seen again – then the typical pay has to be counted again."""
+    return tuple(con.execute("SELECT COUNT(*), MAX(last_seen) FROM offers").fetchone())
+
+
 def load(groups: list[dict]) -> dict:
     with db.connect() as con:
-        return table([dict(r) for r in con.execute(_SALARIES_SQL)], groups)
+        key = (str(db.DB_PATH), json.dumps(groups, sort_keys=True), _data_version(con))
+        if key not in _last_built:
+            _last_built.clear()
+            _last_built[key] = table([dict(r) for r in con.execute(_SALARIES_SQL)], groups)
+    return _last_built[key]
 
 
 def _verdict(difference: int) -> str:

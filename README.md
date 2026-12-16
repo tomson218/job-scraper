@@ -38,7 +38,17 @@ Windows scripts are in the `scripts` folder (each one works from the project fol
 
 ## Screenshots
 
-All screenshots show made-up demo offers and companies.
+All screenshots show made-up demo offers and companies, in the dark theme (the panel follows your system's light /
+dark setting).
+
+**A quick tour** – the list with the CV match, a job title group, sorting by the best match, what your CV lacks,
+starring, applied offers with their history, interviews, statistics and the market:
+
+![A tour of the panel](screenshots/tour.png)
+
+Regenerate the screenshots and the tour after changing the panel (it builds the frontend, fills a temporary folder with
+demo data – never your `data/` – and photographs the panel in a headless Chromium):
+`.venv\Scripts\python.exe scripts\readme_media\run.py` (`--help` for single screenshots and a WebM video).
 
 **Create an account / log in** – the only pages open without logging in:
 
@@ -117,11 +127,12 @@ lacks, and the typical pay:
 ![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
 **On a phone** – the views, the background tasks, the language and the account hide behind a hamburger button
-(choosing a view or pressing Esc closes it). The filters fold behind a **Filters** button that shows how many are on;
-each row of chips (job boards, phrases, contract, working time, English…), the tabs and the job titles is a carousel
-you swipe sideways:
+(choosing a view or pressing Esc closes it). The filters fold behind a **Filters** button that shows how many are on.
+Nothing runs off the screen: rows of chips (job boards, phrases, skills, job titles…) wrap, and a long row shows two
+lines with a **+N more** button; the rows with the region, level, CV match and sorting always show everything. The
+tabs are one line you swipe, with arrow buttons on the side that has more, and the open tab is always in view:
 
-<img src="screenshots/18-mobile.png" alt="The offer list on a phone" width="260"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="260"> <img src="screenshots/20-mobile-filters.png" alt="The filter panel open on a phone, with swipeable rows" width="260">
+<img src="screenshots/18-mobile.png" alt="The offer list on a phone" width="260"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="260"> <img src="screenshots/20-mobile-filters.png" alt="The filter panel open on a phone: wrapped rows with +N more" width="260">
 
 ## Job boards and how they are fetched
 
@@ -513,6 +524,8 @@ backend/                  Python (Flask) – API + scraper
     rules/                automatic rules and blacklists
     insights/             market (skill gaps), pace, typical pay, application outcomes
     offers/               reposts, interview .ics files, job requirements, saved views, the skills filter
+    demo/                 made-up offers and a demo account for the README screenshots (`python -m scraper.demo.seed`,
+                          only into an empty data folder)
     sources/              job board adapters (one file = one board, common Source class)
     common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
@@ -543,13 +556,16 @@ frontend/                 React + TypeScript + Vite + React Router + TanStack Qu
   src/shared/             code used by more than one feature:
     components/ui/        shadcn/ui components (npx shadcn@latest add <name> puts them here – check that the
                           generated files import cn from "@/shared/lib/utils")
-    components/           Confirm (AlertDialog instead of window.confirm), CheckField, Page (PageHeader, PageState)
+    components/           Confirm (AlertDialog instead of window.confirm), CheckField, Page (PageHeader, PageState),
+                          ChipRow (wrapping row, "+N more" on a phone), ScrollStrip (the swiped tabs with arrows)
+    hooks/                useNarrowScreen, useRowClamp
     config/env.ts         the only place that reads frontend/.env (API_BASE_URL)
     lib/http/             the axios instance `http`, created from API_BASE_URL; errors -> ApiError
     lib/                  format.ts (dates, lists), utils.ts (cn)
   src/test/               MSW mock backend (server.ts), fixtures, render helpers (renderRoute, renderQueryHook)
   .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`)
 scripts/                  Windows .bat files (refresh, check-starred, check-interesting, diagnostics, in-docker, setup-env)
+  readme_media/           the README screenshots and the animated tour (run.py) – demo data, headless Chromium
 .github/workflows/        ci.yml (tests + Docker build + smoke test), release.yml (publish images on a v* tag)
 data/                     YOUR data: offers.db, config.json, cv/ – also mounted into Docker
 ```

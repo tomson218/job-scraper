@@ -53,4 +53,7 @@ export const commonPl = {
 	Undo: 'Cofnij',
 	'Another task is running – try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
 	any: 'dowolnie',
+	'Show less': 'Pokaż mniej',
+	'Scroll left': 'Przewiń w lewo',
+	'Scroll right': 'Przewiń w prawo',
 } as const satisfies Record<string, string>;

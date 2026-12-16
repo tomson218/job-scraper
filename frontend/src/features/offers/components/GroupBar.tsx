@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Briefcase, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
+import { ChipRow } from '@/shared/components/ChipRow';
 import { Toggle } from '@/shared/components/ui/toggle';
 import { useConfirm } from '@/shared/components/Confirm';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
@@ -52,10 +53,10 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 	};
 
 	return (
-		<nav aria-label={t('Job title groups')} className='flex items-center gap-1.5 pt-3'>
-			<Briefcase className='size-4 text-muted-foreground' aria-hidden='true' />
-			<span className='mr-1 shrink-0 text-sm font-semibold'>{t('Job titles')}</span>
-			<span className='carousel min-w-0 flex-1 md:gap-1.5'>
+		<nav aria-label={t('Job title groups')} className='flex flex-wrap items-start gap-1.5 pt-3 md:flex-nowrap'>
+			<Briefcase className='mt-1.5 size-4 shrink-0 text-muted-foreground' aria-hidden='true' />
+			<span className='mr-1 shrink-0 text-sm leading-7 font-semibold'>{t('Job titles')}</span>
+			<ChipRow className='basis-full md:flex-1 md:basis-auto' rowClassName='md:gap-1.5'>
 				<GroupChip on={!f.group} onClick={() => update({ group: '' })}>
 					{t('all')}
 				</GroupChip>
@@ -80,7 +81,7 @@ export function GroupBar({ filters: f, update }: { filters: Filters; update: Fil
 						{bulk.isPending ? <Loader2 className='animate-spin' /> : <X />} {t('Reject the whole group')}
 					</Button>
 				)}
-			</span>
+			</ChipRow>
 		</nav>
 	);
 }
