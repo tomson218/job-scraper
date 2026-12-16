@@ -281,6 +281,7 @@ export const offersPl = {
 	'Make a CV for this offer (Word file)': 'Utwórz CV dla tej oferty (plik Word)',
 	'Apply with CV {name}': 'Aplikuj z CV {name}',
 	'Open the offer and mark it "Applied" with this CV': 'Otwórz ofertę i oznacz ją jako „Zaaplikowane” z tym CV',
+	Filters: 'Filtry',
 	'Job boards': 'Portale',
 	Contract: 'Umowa',
 	Hide: 'Ukryj',

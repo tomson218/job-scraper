@@ -45,6 +45,17 @@ export function normalize(next: Filters, prev: Filters): Filters {
 	return next;
 }
 
+/** Filters shown outside the filter panel: the tab, the search box and the job title group. */
+const OUTSIDE_PANEL: (keyof Filters)[] = ['status', 'q', 'group'];
+const isPanelFilter = (key: keyof Filters) => !OUTSIDE_PANEL.includes(key);
+const isChanged = (f: Filters, key: keyof Filters) => JSON.stringify(f[key]) !== JSON.stringify(DEFAULT_FILTERS[key]);
+
+/** How many filters of the filter panel differ from the defaults (the badge on the mobile "Filters" button). */
+export function countActiveFilters(f: Filters): number {
+	const keys = Object.keys(DEFAULT_FILTERS) as (keyof Filters)[];
+	return keys.filter(isPanelFilter).filter(key => isChanged(f, key)).length;
+}
+
 /** Query parameters of GET /api/offers and /api/export.xlsx. */
 export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearchParams {
 	const p = new URLSearchParams();

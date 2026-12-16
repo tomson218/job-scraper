@@ -48,8 +48,8 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		all: st?.total,
 	};
 	return (
-		<nav aria-label={t('Offer sections')} className='border-b'>
-			<ul className='flex gap-1 overflow-x-auto'>
+		<nav aria-label={t('Offer sections')} className='w-full min-w-0 border-b md:w-auto'>
+			<ul className='carousel gap-1 md:flex-nowrap md:overflow-x-auto'>
 				{TABS.map(([tab, label, icon]) => (
 					<li key={tab} className='flex-none'>
 						<NavLink
