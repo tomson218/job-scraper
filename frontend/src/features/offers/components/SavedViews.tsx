@@ -34,7 +34,7 @@ export function SavedViews({ filters }: { filters: Filters }) {
 	};
 
 	return (
-		<nav className='flex flex-wrap items-center gap-2 pt-2' aria-label={t('Saved views')}>
+		<nav className='carousel pt-2' aria-label={t('Saved views')}>
 			{views.map(v => (
 				<span key={v.name} className='inline-flex items-center rounded-full border bg-card text-sm'>
 					<Link className='py-0.5 pl-3 hover:underline' to={v.path}>

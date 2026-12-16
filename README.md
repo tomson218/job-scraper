@@ -96,6 +96,13 @@ lacks, and the typical pay:
 
 ![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
+**On a phone** – the views, the background tasks, the language and the account hide behind a hamburger button
+(choosing a view or pressing Esc closes it). The filters fold behind a **Filters** button that shows how many are on;
+each row of chips (job boards, phrases, contract, working time, English…), the tabs and the job titles is a carousel
+you swipe sideways:
+
+<img src="screenshots/18-mobile.png" alt="The offer list on a phone" width="260"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="260"> <img src="screenshots/20-mobile-filters.png" alt="The filter panel open on a phone, with swipeable rows" width="260">
+
 ## Job boards and how they are fetched
 
 | Job board | Method | Notes |

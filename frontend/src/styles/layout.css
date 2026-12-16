@@ -34,6 +34,28 @@
 		@apply flex flex-wrap items-center gap-2;
 	}
 
+	/*
+	 * carousel: below md one line that is swiped sideways (snapping to each child, no scrollbar, the last
+	 * child faded at the edge of the screen); from md up an ordinary wrapping cluster.
+	 */
+	.carousel {
+		@apply -mr-4 flex snap-x snap-mandatory items-center gap-2 overflow-x-auto overscroll-x-contain pr-6 pb-0.5 sm:-mr-7 sm:pr-7;
+		scrollbar-width: none;
+		mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+	}
+	.carousel::-webkit-scrollbar {
+		display: none;
+	}
+	.carousel > * {
+		@apply shrink-0 snap-start;
+	}
+	@media (width >= 48rem) {
+		.carousel {
+			@apply mr-0 flex-wrap overflow-visible pr-0 pb-0;
+			mask-image: none;
+		}
+	}
+
 	/* ---------- field row: several labelled fields in one line (a <fieldset> without its frame) ---------- */
 	.field-row {
 		@apply m-0 flex min-w-0 flex-wrap items-end gap-4 border-0 p-0;

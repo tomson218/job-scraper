@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
-import { DEFAULT_FILTERS, fitsTab, normalize, toParams } from '@/features/offers/filters/model';
+import { countActiveFilters, DEFAULT_FILTERS, fitsTab, normalize, toParams } from '@/features/offers/filters/model';
 import type { Filters } from '@/features/offers/types/filters';
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
@@ -179,6 +179,31 @@ describe('normalize (keeps CV and sorting consistent)', () => {
 
 		const result = normalize({ ...prev, cv: 'cv1' }, prev).sort;
 		const expected = 'salary';
+
+		expect(result).toBe(expected);
+	});
+});
+
+describe('countActiveFilters', () => {
+	it('default filters -> 0', () => {
+		const result = countActiveFilters(f());
+		const expected = 0;
+
+		expect(result).toBe(expected);
+	});
+
+	it('counts every changed panel filter once, whatever its type', () => {
+		const result = countActiveFilters(
+			f({ sources: ['justjoin', 'pracuj'], remote: true, maxKm: 40, keyword: 'SQL' }),
+		);
+		const expected = 4;
+
+		expect(result).toBe(expected);
+	});
+
+	it('leaves out the tab, the search box and the job group (they are outside the panel)', () => {
+		const result = countActiveFilters(f({ status: 'applied', q: 'python', group: 'Data / BI' }));
+		const expected = 0;
 
 		expect(result).toBe(expected);
 	});

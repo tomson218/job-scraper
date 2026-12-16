@@ -26,6 +26,8 @@ export const commonPl = {
 	'last fetch {when}': 'ostatnie pobranie {when}',
 	'Job offers': 'Oferty pracy',
 	Views: 'Widoki',
+	'Open menu': 'Otwórz menu',
+	'Close menu': 'Zamknij menu',
 	Offers: 'Oferty',
 	'My CVs': 'Moje CV',
 	Requirements: 'Wymagania',
