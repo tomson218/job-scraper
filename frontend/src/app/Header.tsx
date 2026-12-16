@@ -1,34 +1,18 @@
-import {
-	BriefcaseBusiness,
-	ChartColumn,
-	FileText,
-	ListChecks,
-	RefreshCw,
-	Settings,
-	ShieldCheck,
-	Sigma,
-	Target,
-} from 'lucide-react';
-import { NavLink, useLocation } from 'react-router';
+import { useId, useState, type KeyboardEvent } from 'react';
+import { BriefcaseBusiness, Menu, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { LanguageToggle } from '@/app/LanguageToggle';
+import { MainNav } from '@/app/MainNav';
 import { UserMenu } from '@/features/auth/components/UserMenu';
 import { useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { useStartScrape } from '@/features/jobs/api/mutations/useStartScrape';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
-import { lastOffersPath } from '@/features/offers/filters/lastPath';
 import { ago } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import type { Run, Stats } from '@/features/meta/types/stats';
 import { t } from '@/shared/i18n/translate';
-
-const navClass = ({ isActive }: { isActive: boolean }) =>
-	cn(
-		'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground',
-		isActive && 'bg-accent font-semibold text-foreground',
-	);
 
 const hasOffers = (stats: Stats) => stats.total > 0;
 const hasVariants = (stats: Stats) => stats.variants > 0;
@@ -46,9 +30,19 @@ function describeDatabase(isError: boolean, stats?: Stats, run?: Run): string {
 	return `${total}${variants} · ${t('last fetch {when}', { when: lastFetch })}${expired}`;
 }
 
-/** App header: name + stats, view menu, background jobs (scraping, liveness check). */
+/** Below the `lg` breakpoint the view menu and the header buttons hide behind a hamburger button. */
+const collapsedClass = (open: boolean) =>
+	cn(open ? 'flex basis-full border-t pt-3' : 'hidden', 'lg:flex lg:basis-auto lg:border-0 lg:pt-0');
+
+const isEscape = (e: KeyboardEvent) => e.key === 'Escape';
+
+/** App header: name + stats, view menu, background jobs (scraping, liveness check); a hamburger menu on small screens. */
 export function Header() {
-	const { pathname } = useLocation();
+	const [menuOpen, setMenuOpen] = useState(false);
+	const menuId = useId();
+	const navId = `${menuId}-views`;
+	const tasksId = `${menuId}-tasks`;
+	const menuIds = `${navId} ${tasksId}`;
 	const { data: meta, isError } = useMeta();
 	const running = !!useJobStatus().data?.running;
 	const scrape = useStartScrape();
@@ -57,9 +51,19 @@ export function Header() {
 	const st = meta?.stats;
 	const run = meta?.runs?.[0];
 	const subtitle = describeDatabase(isError, st, run);
+	const collapsed = collapsedClass(menuOpen);
+	const MenuIcon = menuOpen ? X : Menu;
+	const menuLabel = menuOpen ? t('Close menu') : t('Open menu');
+	const closeMenu = () => setMenuOpen(false);
+	const toggleMenu = () => setMenuOpen(open => !open);
+	const closeOnEscape = (e: KeyboardEvent) => {
+		if (isEscape(e)) closeMenu();
+	};
 
 	return (
-		<header className='page-width flex flex-wrap items-center justify-between gap-4 pt-5 pb-3'>
+		<header
+			className='page-width flex flex-wrap items-center justify-between gap-4 pt-5 pb-3'
+			onKeyDown={closeOnEscape}>
 			<hgroup className='flex items-center gap-3'>
 				<span
 					className='grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm'
@@ -74,45 +78,20 @@ export function Header() {
 				</span>
 			</hgroup>
 
-			<nav aria-label={t('Views')}>
-				<ul className='flex gap-1'>
-					{/* "Oferty" returns to the last list view (tab + filters + page) */}
-					<li>
-						<NavLink
-							to={pathname.startsWith('/offers') ? pathname : lastOffersPath()}
-							className={() => navClass({ isActive: pathname.startsWith('/offers') })}>
-							<ListChecks className='size-4' /> {t('Offers')}
-						</NavLink>
-					</li>
-					<li>
-						<NavLink to='/cv' className={navClass}>
-							<FileText className='size-4' /> {t('My CVs')}
-						</NavLink>
-					</li>
-					<li>
-						<NavLink to='/requirements' className={navClass}>
-							<Target className='size-4' /> {t('Requirements')}
-						</NavLink>
-					</li>
-					<li>
-						<NavLink to='/market' className={navClass}>
-							<ChartColumn className='size-4' /> {t('Market')}
-						</NavLink>
-					</li>
-					<li>
-						<NavLink to='/statistics' className={navClass}>
-							<Sigma className='size-4' /> {t('Statistics')}
-						</NavLink>
-					</li>
-					<li>
-						<NavLink to='/settings' className={navClass}>
-							<Settings className='size-4' /> {t('Settings')}
-						</NavLink>
-					</li>
-				</ul>
-			</nav>
+			<Button
+				variant='ghost'
+				size='icon'
+				className='lg:hidden'
+				aria-label={menuLabel}
+				aria-expanded={menuOpen}
+				aria-controls={menuIds}
+				onClick={toggleMenu}>
+				<MenuIcon />
+			</Button>
 
-			<menu className='flex flex-wrap gap-2' aria-label={t('Background tasks')}>
+			<MainNav id={navId} className={collapsed} onNavigate={closeMenu} />
+
+			<menu id={tasksId} className={cn('flex-wrap gap-2', collapsed)} aria-label={t('Background tasks')}>
 				<li>
 					<Button
 						variant='outline'

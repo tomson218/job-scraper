@@ -96,6 +96,11 @@ lacks, and the typical pay:
 
 ![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
+**On a phone** – on narrow screens the views, the background tasks, the language and the account hide behind a
+hamburger button; choosing a view or pressing Esc closes the menu:
+
+<img src="screenshots/18-mobile.png" alt="The panel on a phone, menu closed" width="320"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="320">
+
 ## Job boards and how they are fetched
 
 | Job board | Method | Notes |
