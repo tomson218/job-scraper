@@ -77,3 +77,12 @@ def offers(count: int = 90, seed: int = 7) -> list[Offer]:
                  "https://example.com/demo/offer-twin", company=first.company, location=first.location,
                  remote=first.remote, tags=first.tags, keywords=first.keywords, contracts=first.contracts)
     return [*made, twin]
+
+
+def repost_pair() -> tuple[Offer, Offer]:
+    """An ad you rejected weeks ago and the same ad put up again under a new link ("You rejected this before")."""
+    common = dict(company="Lumen Retail", location="Kraków", tags=["Power BI", "SQL", "Python", "dbt"],
+                  keywords=["Data Analyst"], contracts=["uop", "b2b"], salary_min=17500, salary_max=21000,
+                  salary_currency="PLN", salary_period="month")
+    return (Offer("pracuj", "Data Analyst – Power BI", "https://example.com/demo/repost-old", **common),
+            Offer("theprotocol", "Data Analyst – Power BI", "https://example.com/demo/repost-new", **common))

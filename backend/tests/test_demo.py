@@ -29,3 +29,14 @@ def test_demo_refuses_a_database_that_already_has_offers(sample_offers):
 
     expected = 1
     assert result == expected
+
+
+def test_demo_has_a_reposted_ad_you_rejected_before():
+    uids = seed.seed()
+    demo = users.authenticate(seed.EMAIL, seed.PASSWORD)
+
+    offers, _ = db.query_offers(demo["id"], status="all", limit=500)
+
+    result = next(o["repost"]["kind"] for o in offers if o["uid"] == uids[-1])
+    expected = "rejected"
+    assert result == expected
