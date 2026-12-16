@@ -508,3 +508,13 @@ def test_a_redirect_from_an_offer_to_a_list_means_it_was_taken_down(source, star
     result = alive._redirected_away(source, start, final)
 
     assert result == expected
+
+
+def test_found_skills_can_be_changed_without_affecting_the_next_call():
+    first = skills.extract("Python and SQL developer")
+    first.append("Cobol")
+
+    result = skills.extract("Python and SQL developer")
+
+    expected = ["SQL", "Python"]
+    assert result == expected
