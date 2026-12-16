@@ -504,6 +504,68 @@ Errors are JSON: `{"error": "<message>"}` with status 400 / 404 / 405.
   `docker compose logs -f backend`.
 - `refresh.bat` fails: delete the `.venv` folder and run it again (it reinstalls the Python packages).
 
+## Architecture
+
+Everything runs on your computer; the only traffic out is fetching the job boards, the optional commute lookup
+(OpenStreetMap) and the optional e-mail notifications.
+
+```mermaid
+flowchart LR
+    user(["Browser<br/>127.0.0.1:8080"])
+
+    subgraph docker["docker compose"]
+        direction LR
+        subgraph fe["frontend container"]
+            nginx["nginx<br/>React panel (Vite build)<br/>proxies /api"]
+        end
+        subgraph be["backend container – Flask + gunicorn"]
+            direction TB
+            api["api/<br/>one Blueprint per entity<br/>JWT login · openapi.yaml"]
+            logic["scraper/<br/>offers · rules · cv · insights<br/>jobs (fetch, still online, commute)"]
+            sources["scraper/sources/<br/>one adapter per job board"]
+            storage["scraper/storage/<br/>SQL · filters · connection pool"]
+            api --> logic
+            logic --> sources
+            logic --> storage
+            api --> storage
+        end
+        scheduler["scheduler container<br/>(optional profile)<br/>fetch every X hours"]
+        redis[("Redis<br/>cache only")]
+    end
+
+    subgraph disk["data/ on your disk"]
+        db[("offers.db<br/>SQLite")]
+        files["config.json<br/>cv/ files · backups/"]
+    end
+
+    subgraph net["Internet"]
+        boards["13 job boards<br/>JSON / HTML / Playwright Chromium"]
+        osm["OpenStreetMap<br/>Nominatim + OSRM"]
+        smtp["SMTP server<br/>(your e-mail)"]
+    end
+
+    user -->|HTTP| nginx
+    nginx -->|/api| api
+    storage --> db
+    logic --> files
+    logic --> redis
+    sources -->|HTTPS| boards
+    logic -->|commute| osm
+    logic -->|notifications| smtp
+    scheduler -->|python -m scraper.jobs.run| logic
+```
+
+- **A click in the panel**: React (TanStack Query) calls `/api/...` → nginx passes it to Flask → the Blueprint in
+  `api/` reads the request and calls the logic in `scraper/` → SQL lives in `scraper/storage/` → JSON goes back and
+  TanStack Query caches it.
+- **Fetching offers** ("Fetch new offers", the scheduler or `refresh.bat`): a background job asks every enabled job
+  board adapter for each search phrase, saves new offers (one card per offer listed on several boards), checks
+  whether saved offers are still online, applies the automatic rules and, if set up, e-mails you. Redis only caches search results and expired links – losing it costs
+  one slower fetch, never data.
+- **"Still online" check**: opens the saved offer pages, marks the expired ones and reads the page text (skills,
+  required English and experience) for the CV match and the Market view.
+- Without Docker the same backend serves the built panel itself (`python backend/app.py`), with SQLite in `data/`.
+
 ## For developers
 
 ```
