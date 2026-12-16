@@ -23,6 +23,10 @@ import { useOfferSelection } from '@/features/offers/hooks/useOfferSelection';
 import { useOfferActions } from '@/features/offers/hooks/useOfferActions';
 import { useBulkActions } from '@/features/offers/hooks/useBulkActions';
 import { EmptyState } from '@/features/offers/components/EmptyState';
+import { useSections } from '@/features/sections/api/queries/useSections';
+import { NewSectionDialog } from '@/features/sections/components/NewSectionDialog';
+import { sectionNames } from '@/features/sections/lib/sectionName';
+import type { SectionNames } from '@/features/sections/types/sectionNames';
 import { Label } from '@/shared/components/ui/label';
 import { t } from '@/shared/i18n/translate';
 
@@ -42,6 +46,7 @@ function checkboxState(isAllSelected: boolean, selectedCount: number): boolean |
 /** A page of offers + selection (also "all matching" – from all pages) and bulk actions. */
 export function OfferList({ filters, paging, setPaging }: Props) {
 	const { data: meta } = useMeta();
+	const { data: sections = [] } = useSections();
 	const offersQuery = useOffers(filters, paging);
 
 	const offers = useMemo<Offer[]>(() => offersQuery.data?.offers ?? [], [offersQuery.data]);
@@ -71,6 +76,8 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	const [interviewFor, setInterviewFor] = useState<Offer | null>(null);
 	/** the selected offers the bulk note dialog is open for (empty = closed) */
 	const [noteForMany, setNoteForMany] = useState<Offer['uid'][]>([]);
+	/** the selected offers the "new section" dialog is open for (empty = closed) */
+	const [newSectionFor, setNewSectionFor] = useState<Offer['uid'][]>([]);
 	const { onAction, onApply } = useOfferActions(filters, paging, {
 		setNoteFor,
 		setLinkFor,
@@ -80,7 +87,14 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	});
 	const isSelected = useCallback((uid: Offer['uid']) => selected.has(uid), [selected]);
 	const activeUid = useOfferShortcuts(offers, { onAction, onPick, isSelected });
-	const { onBulk, busy } = useBulkActions({ offers, selected, allMatching, clearSelection, setNoteForMany });
+	const { onBulk, busy } = useBulkActions({
+		offers,
+		selected,
+		allMatching,
+		clearSelection,
+		setNoteForMany,
+		setNewSectionFor,
+	});
 
 	// ------------------------------------------------ render
 	const names = useMemo<SourceNames>(
@@ -93,6 +107,8 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 		() => Object.fromEntries((meta?.cv_profiles ?? []).map(p => [p.id, p.name])),
 		[meta],
 	);
+	const sectionNamesById = useMemo<SectionNames>(() => sectionNames(sections), [sections]);
+	const currentSection = sections.find(s => s.id === filters.section) ?? null;
 	const lastSeen = meta?.last_seen_at ?? '';
 	const homeName = meta?.home ?? 'Jędrzejów';
 	const selectedCount = selected.size;
@@ -164,6 +180,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 							voiNames={voiNames}
 							contractNames={contractNames}
 							cvNames={cvNames}
+							sectionNames={sectionNamesById}
 							homeName={homeName}
 							onPick={onPick}
 							onAction={onAction}
@@ -196,7 +213,14 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 			</section>
 
 			{selectedCount > 0 && (
-				<BulkBar count={selectedCount} allMatching={allMatching} busy={busy} onAction={onBulk} />
+				<BulkBar
+					count={selectedCount}
+					allMatching={allMatching}
+					busy={busy}
+					sections={sections}
+					currentSection={currentSection}
+					onAction={onBulk}
+				/>
 			)}
 			<NoteDialog offer={noteFor} filters={filters} paging={paging} onClose={() => setNoteFor(null)} />
 			<OfferTextDialog offer={textFor} onClose={() => setTextFor(null)} />
@@ -208,6 +232,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				onClose={() => setInterviewFor(null)}
 			/>
 			<BulkNoteDialog uids={noteForMany} onClose={() => setNoteForMany([])} onDone={clearSelection} />
+			<NewSectionDialog uids={newSectionFor} onClose={() => setNewSectionFor([])} onDone={clearSelection} />
 			<CompanyLinkDialog offer={linkFor} filters={filters} paging={paging} onClose={() => setLinkFor(null)} />
 		</>
 	);

@@ -5,27 +5,31 @@ Everything runs on your own computer (database: `data/offers.db`); nothing is se
 
 > The panel, the code, the scripts and this README are in English (the scraped offers stay in their original language).
 
-## Quick start (Windows)
+## Quick start (Docker)
 
-1. Install **Python 3.13** from [python.org](https://www.python.org/downloads/) – tick **"Add python.exe to PATH"** during installation.
-2. Install **Node.js 20+ (LTS)** from [nodejs.org](https://nodejs.org/) – needed only once, to build the panel (React).
-3. Unpack the folder anywhere, open the **`scripts`** folder and double-click **`start.bat`**.
-   The first run installs the Python packages, the Chromium browser and builds the panel (2–4 minutes).
-4. The panel opens at **http://127.0.0.1:5055**. The first time, click **Create one** on the login page and register
+The app runs in Docker containers.
+
+1. Install **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** and start it.
+2. Unpack the folder anywhere, open a terminal in it and run:
+   ```
+   docker compose up -d --build
+   ```
+   The first build takes a few minutes (it installs a headless Chromium for the job boards that need a browser).
+3. Open the panel at **http://127.0.0.1:8080**. The first time, click **Create one** on the login page and register
    with your e-mail and a password (at least 8 characters). Then click **Fetch new offers**.
 
-Keep the console window open while you use the panel.
+Stop the app with `docker compose down`. Your data stays in the `data/` folder. More in [Docker](#docker).
 
-All Windows scripts are in the `scripts` folder (each one works from the project folder, wherever it is started from):
+Windows scripts are in the `scripts` folder (each one works from the project folder, wherever it is started from):
 
 | File | What it does |
 |---|---|
-| `scripts/start.bat` | starts the panel |
-| `scripts/refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log` |
-| `scripts/check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone |
+| `scripts/refresh.bat` | fetches offers without the panel (for Windows Task Scheduler) and checks whether saved offers are still online; log in `data/refresh.log`. It uses a local Python environment (`setup-env.bat`), not Docker |
+| `scripts/check-starred.bat` | checks whether your **starred** (favourite) offers are still online and lists the ones that are gone; gone offers leave the starred / interesting lists. Runs in the Docker backend container (the app must be running) |
 | `scripts/check-interesting.bat` | the same for offers with the **Interesting** status |
-| `scripts/diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt` |
-| `scripts/setup-env.bat` | shared first-run setup used by the files above (Python venv, packages, Chromium) |
+| `scripts/diagnostics.bat` | tests every job board with one search phrase and saves a report to `data/diagnostics.txt`. Runs in the Docker backend container |
+| `scripts/in-docker.bat` | shared by the three scripts above: runs a backend command in the running backend container |
+| `scripts/setup-env.bat` | first-run setup for `refresh.bat` (Python venv, packages, Chromium) |
 
 > **Upgrading from an older version?** All your data now lives in **one folder, `data/`**: the database was renamed
 > from `data/oferty.db` to `data/offers.db`, and `config.json` moved from the project root to `data/config.json`.
@@ -68,6 +72,22 @@ offers from Poland:
 **Selecting many offers** – open them in tabs, move them, star them or add a note to all:
 
 ![Bulk actions](screenshots/10-bulk-actions.png)
+
+**Skills filter** – *at least 3 of 8* chosen skills; each offer shows which of them it asks for:
+
+![The skills filter](screenshots/21-skills-filter.png)
+
+**What's missing, on any offer** – hover the CV match badge (your best CV profile when no CV filter is chosen):
+
+![The skills an offer asks for that your CV lacks](screenshots/22-missing-skills.png)
+
+**My sections** – your own named lists: the section bar, an open section and adding the selected offers to a section:
+
+![Named offer sections](screenshots/23-sections.png)
+
+**Job titles of a CV profile** – picked from a searchable dropdown or typed:
+
+![Picking job titles in a CV profile](screenshots/24-cv-job-titles.png)
 
 **Applied offers** – the CV you sent, days without a reply and the follow-up buttons:
 
@@ -182,7 +202,18 @@ and **Settings** (`/settings`).
   again. A view with the same name is replaced. Views are stored in `data/config.json`.
 - **Block company** – on an offer: after a confirmation the company goes to the blacklist and its untouched offers move
   to Hidden (**Undo rules** restores them; remove the name in Settings to unblock). The match is by words in the name.
-- **What's missing** – with a CV match selected, each offer lists the skills that CV lacks, with a link to **Market**.
+- **What's missing** – every offer has a CV match badge: hover it to see the skills you have and the ones you are
+  **missing**. Without a CV filter it shows your best-matching CV profile. With a CV match selected, each offer also
+  lists the skills that CV lacks, with a link to **Market**.
+- **Skills filter** – pick skills (the chips are the skills of your CV profiles; type any other one), then choose
+  **at least N of** them, e.g. *at least 3 of 8*: only offers asking for at least that many of the chosen skills stay.
+  An offer's skills come from the board's tags, the title and the offer page. Each matching offer shows which of the
+  chosen skills it asks for.
+- **My sections** – your own named lists of offers, e.g. *To ask about* or *Remote shortlist*. Select offers and pick
+  **Add to section…** in the action bar (or **+ New section…** to name a new one). The *My sections* bar above the list
+  opens a section (all its offers, whatever their status), renames or deletes it; **Remove from section** takes the
+  selected offers out. Offers show their sections as badges. A section only lists offers: adding, removing or deleting
+  a section never changes their status, star or note.
 - **Per offer**: ☆ favourite, 👍 interesting, **✓ applied**, ✕ reject, hide, ✎ note (e.g. when you sent your CV, a contact).
 - **Apply on the employer's site** – when the offer page links to the employer's own application form (found while
   checking whether the offer is online), the offer gets an **Apply at employer** button. Otherwise there is a
@@ -274,10 +305,11 @@ and **Settings** (`/settings`).
   Missing city? Add it to `data/config.json`: `"extra_cities": {"Nagłowice": "swietokrzyskie"}`.
 - **Still online?** – the **Check if still online** button (and automatically after every fetch) requests each offer's URL;
   404/410, a redirect to a list page or an "offer expired" text → **⚠ probably expired** badge (hidden by default).
-  It never changes the offer's status. Technologies and required years of experience are saved from the offer page
+  A gone offer also leaves your **Starred** and **Interesting** lists: the star is removed, *Interesting* becomes
+  *Rejected*, and a dated line is added to the note (applied offers keep their status). Technologies and required years of experience are saved from the offer page
   along the way, to improve CV matching.
-- **CV matching** – score 0–100% for the selected CV profile (hover for what you have and what is missing),
-  a "match ≥ X%" filter and "best CV match" sorting.
+- **CV matching** – score 0–100% for the selected CV profile, or for your best profile when none is selected (hover
+  for what you have and what is missing), a "match ≥ X%" filter and "best CV match" sorting.
 - **Excel** – downloads the currently filtered list as `.xlsx` with clickable links (contract, voivodeship, match,
   best CV, CV sent).
 - **CSV** – the same list and columns as `.csv` (UTF-8, comma-separated) for Google Sheets, scripts or other tools.
@@ -314,7 +346,9 @@ and **Settings** (`/settings`).
 
 **My CVs** (`/cv`) – a separate view that saves only the CV profiles and CV details (it never overwrites the other settings):
 
-- up to **20 CV profiles** (roles, skills, years, level). Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
+- up to **20 CV profiles** (job titles, skills, years, level). **Job titles** are picked from a searchable dropdown
+  (your search phrases and the titles used in your profiles) – type to filter it, or press Enter to add a new title. Extra spaces are removed, a title repeated in another case is
+  kept once, and a profile keeps at most 40 titles of up to 80 characters each. Upload a **CV file (PDF, DOCX or TXT, up to 10 MB)**
   to each profile – the skills found in it are added to the profile automatically – or use **Add a CV from a file**
   to create a new profile from a file in one step. You can also paste CV text to extract skills.
 - Files are stored locally in `data/users/<account id>/cv/<profile id>/`; removing a profile deletes its file when you save.
@@ -351,7 +385,9 @@ board's tags, the title and the offer page (read during the "still online" check
 1. Start → type **Task Scheduler** → *Create Basic Task…*
 2. Name: `Job offers`, trigger: **Daily**, e.g. 8:00 (you can add a second one at 16:00 later).
 3. Action: **Start a program** → choose `scripts\refresh.bat` (it finds the application folder by itself).
-4. Done. New offers appear in the **New** tab next time you run `start.bat`.
+4. Done. New offers appear in the **New** tab next time you open the panel.
+
+With Docker you can use the `scheduler` container instead (see [Docker](#docker)).
 
 ## Automatic backups
 
@@ -364,7 +400,7 @@ To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` i
 
 ## Docker
 
-Instead of `start.bat` you can run everything in containers (requires Docker Desktop):
+The app runs in containers (requires Docker Desktop):
 
 ```
 docker compose up -d --build        # first build takes a few minutes (headless Chromium for Playwright)
@@ -378,8 +414,8 @@ Ports on your computer – all bound to `127.0.0.1` only:
 | 5055 | the API directly – e.g. Swagger UI at http://127.0.0.1:5055/api/docs | `API_PORT` |
 | 6379 | Redis – e.g. `redis-cli -p 6379` | `REDIS_PORT` |
 
-E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (5055 is also the port of `start.bat`, and
-6379 of a Redis you may already run). The `scheduler` has no port – it only runs the fetch.
+E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (6379 may be taken by a Redis you
+already run). The `scheduler` has no port – it only runs the fetch.
 
 | Container | What it does |
 |---|---|
@@ -390,9 +426,10 @@ E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (
 
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,
-  `config.json`, `cv/`): Docker uses the same data as `start.bat`, and nothing is lost when containers are rebuilt or
-  removed. Back up = copy the `data/` folder (see also [Automatic backups](#automatic-backups)).
-- Do not run `start.bat` and Docker **at the same time** on the same `data/` folder.
+  `config.json`, `cv/`), and nothing is lost when containers are rebuilt or removed. Back up = copy the `data/` folder (see also [Automatic backups](#automatic-backups)).
+- Do not run `scripts\refresh.bat` while the `scheduler` container fetches into the same `data/` folder.
+- `scripts\check-starred.bat`, `check-interesting.bat` and `diagnostics.bat` run inside the `backend` container
+  (`docker compose exec backend python -m …`), so the app must be running.
 - In Docker the database uses SQLite's `DELETE` journal mode (`JOBS_SQLITE_JOURNAL=delete`), which is safer on a folder
   mounted from Windows than the default `WAL`.
 - On Linux the `data/` folder must be writable by the container user (uid 10001), e.g. `mkdir -p data && chmod 777 data`.
@@ -405,8 +442,8 @@ E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (
 
 ### Redis cache
 
-The backend uses Redis when `REDIS_URL` is set. Docker Compose sets it; `start.bat` does not, so on Windows without
-Redis everything works as before, only without the cache. `GET /api/health` says which: `"cache": "redis"` or `"off"`.
+The backend uses Redis when `REDIS_URL` is set. Docker Compose sets it; a backend started without Docker
+(`python backend/app.py`, `refresh.bat`) does not, so everything works as before, only without the cache. `GET /api/health` says which: `"cache": "redis"` or `"off"`.
 
 - **Search results per job board and phrase** are kept for `CACHE_SEARCH_MINUTES` (default 120). A fetch repeated
   within that time takes those phrases from the cache – the log says `(from the cache)` – instead of asking the job
@@ -430,14 +467,15 @@ endpoint is added or removed without updating the specification.
 | `health.py` | `GET /api/health` |
 | `auth.py` | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` – accounts, JWTs in HttpOnly cookies (Flask-JWT-Extended); every other endpoint except `/api/health` and the docs answers `401` without a valid access token |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
-| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters, e.g. `skills=Python,SQL,Docker&min_skills=2`, `section=<id>`), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
+| `sections.py` | `GET` / `POST /api/sections`, `PATCH` / `DELETE /api/sections/<id>`, `POST /api/sections/<id>/offers`, `POST /api/sections/<id>/offers/remove` – your named sections of offers |
 | `jobs.py` | `POST /api/scrape`, `POST /api/scrape/stop`, `GET /api/scrape/status`, `POST /api/alive` |
 | `settings.py` | `GET` / `PUT /api/config` |
 | `requirements.py` | `GET /api/requirements.md` – my job requirements as Markdown (for AI agents) |
 | `notify.py` | `POST /api/notify/test` – test email with the saved notification settings |
 | `applications.py` | `GET /api/applications/stats` – replies, interviews and rejections by job board and CV |
 | `market.py` | `GET /api/market/skills` – skill gap report, `GET /api/market/salaries` – typical pay |
-| `cv.py` | `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
+| `cv.py` | `GET /api/cv/roles` (job titles to tick in the CV profiles), `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file`, `GET` / `POST /api/cv/tailor/<uid>` (a CV tailored to the offer: preview / Word file) |
 | `export.py` | `GET /api/export.xlsx`, `GET /api/export.csv` |
 | `docs.py` | `GET /api/openapi.yaml`, `GET /api/docs` |
 | `frontend.py` | everything else → the built React app (`frontend/dist`) |
@@ -450,8 +488,10 @@ Errors are JSON: `{"error": "<message>"}` with status 400 / 404 / 405.
 - "no connection" → internet / firewall / VPN.
 - "HTTP 403/429" or "verification screen" → the job board blocks bots; turn on *show the browser window* and try later.
 - "EMPTY" with a working connection → the job board changed its site; share `data/diagnostics.txt` with whoever maintains the adapters.
-- Reinstall the Python packages: delete the `.venv` folder and run `start.bat`.
-- The panel does not show up / shows an old version: delete `frontend/dist` and run `start.bat` (it rebuilds the panel).
+- Something is broken after an update: rebuild the containers with `docker compose up -d --build`.
+- The panel does not show up: check `docker compose ps` (all containers should be *healthy*) and
+  `docker compose logs -f backend`.
+- `refresh.bat` fails: delete the `.venv` folder and run it again (it reinstalls the Python packages).
 
 ## For developers
 
@@ -461,17 +501,18 @@ backend/                  Python (Flask) – API + scraper
   api/                    HTTP API – one Flask Blueprint per entity (see "API" above) + common.py (filters, CV match)
     openapi.yaml          API documentation (OpenAPI 3), Swagger UI at /api/docs
   scraper/              logic, one package per area:
-    storage/              SQLite (db.py + schema, migrations, filters, history), backups, the optional Redis cache
+    storage/              SQLite (db.py + schema, migrations, filters, history, sections), backups, the optional Redis cache
     settings/             data/config.json (config.py) and each account's own settings (settings_store.py)
     accounts/             panel accounts, the JWT signing key, refresh tokens
     parsing/              the Offer model, level / contract / English / employment heuristics, salaries, regions, skills
     web/                  HTTP session (net.py), Playwright (browser.py, only when needed), generic fallbacks
     jobs/                 background jobs: runner.py, alive.py (still online?), travel.py, notify.py; entry points
                           run.py, check_offers.py, diagnose.py (`python -m scraper.jobs.run`)
-    cv/                   CV files, details, the CV tailored to an offer (cv_tailor.py + cv_docx.py), match score (fit.py)
+    cv/                   CV files, details, the CV tailored to an offer (cv_tailor.py + cv_docx.py), match score (fit.py),
+                          job titles of the profiles (roles.py)
     rules/                automatic rules and blacklists
     insights/             market (skill gaps), pace, typical pay, application outcomes
-    offers/               reposts, interview .ics files, job requirements, saved views
+    offers/               reposts, interview .ics files, job requirements, saved views, the skills filter
     sources/              job board adapters (one file = one board, common Source class)
     common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
@@ -483,7 +524,8 @@ frontend/                 React + TypeScript + Vite + React Router + TanStack Qu
   src/features/           split by entity – each feature has its own types, API, components and pages:
     offers/               pages/OffersPage (/offers/:tab), components/ (list, pagination, offer card, apply-with-CV,
                           filters, tabs, note, bulk bar), filters/ (url.ts – filters ⇄ URL, useFilters, model), lib/
-    cv/                   pages/CvPage (/cv), components/ (CvEditor, CvFile), model/limits.ts
+    cv/                   pages/CvPage (/cv), components/ (CvEditor, CvFile, RolePicker), model/ (limits, roles)
+    sections/             your named offer sections: components/ (SectionBar, the section dialogs, badges)
     settings/             pages/SettingsPage (/settings), model/draft.ts, components/FormParts
     meta/                 dictionaries and statistics (/api/meta)
     jobs/                 fetching and "still online" checks, hooks/useJobFinished, components/JobProgress
@@ -507,7 +549,7 @@ frontend/                 React + TypeScript + Vite + React Router + TanStack Qu
     lib/                  format.ts (dates, lists), utils.ts (cn)
   src/test/               MSW mock backend (server.ts), fixtures, render helpers (renderRoute, renderQueryHook)
   .env                    VITE_API_BASE_URL (API address, default /api) and API_PROXY_TARGET (proxy target for `npm run dev`)
-scripts/                  Windows .bat files (start, refresh, check-starred, check-interesting, diagnostics, setup-env)
+scripts/                  Windows .bat files (refresh, check-starred, check-interesting, diagnostics, in-docker, setup-env)
 .github/workflows/        ci.yml (tests + Docker build + smoke test), release.yml (publish images on a v* tag)
 data/                     YOUR data: offers.db, config.json, cv/ – also mounted into Docker
 ```
@@ -526,8 +568,7 @@ python backend/app.py --no-browser
 cd frontend && npm install && npm run dev
 ```
 
-`npm run build` builds `frontend/dist`, which Flask serves – rebuild after frontend changes
-(or delete `frontend/dist` and `start.bat` rebuilds it).
+`npm run build` builds `frontend/dist`, which Flask serves – rebuild after frontend changes.
 
 ### Tests
 

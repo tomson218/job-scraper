@@ -2,7 +2,8 @@
 #
 #   frontend (nginx)  --/api-->  backend (Flask + scraper)  -->  redis (cache, backend/scraper/storage/cache.py)
 #   ports on this computer (127.0.0.1 only):  panel 8080, API 5055, Redis 6379 – change with PANEL_PORT, API_PORT, REDIS_PORT
-#   data: the ./data folder of your computer (offers.db, config.json, cv/) – the same data as start.bat uses
+#   data: the ./data folder of your computer (offers.db, config.json, cv/)
+#   scripts\check-starred.bat, check-interesting.bat and diagnostics.bat run inside the backend container
 
 name: job-offers
 
@@ -24,7 +25,7 @@ services:
         condition: service_healthy
     volumes:
       # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
-      # removal of the container. Do not run start.bat and Docker on the same folder at the same time.
+      # removal of the container. Do not run scripts\refresh.bat while the scheduler below fetches the same folder.
       - ./data:/data
     # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"

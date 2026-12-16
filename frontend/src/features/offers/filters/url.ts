@@ -1,6 +1,6 @@
 // List filters and page in the URL: /offers/:tab?q=python&sources=justjoin,pracuj&page=2
 // The URL holds only non-default values – the address is short, and a reload / link keeps the view.
-import { DEFAULT_FILTERS } from '@/features/offers/filters/model';
+import { DEFAULT_FILTERS, minSkillsFor } from '@/features/offers/filters/model';
 import type { ExpFilter, Filters, MaxLevel, Paging, ReviewedFilter, Sort } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
 
@@ -37,6 +37,7 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 	const maxLevel = int(sp.get('max_level'), d.maxLevel);
 	const sort = sp.get('sort') as Sort | null;
 	const reviewed = sp.get('reviewed');
+	const skills = list(sp.get('skills'));
 	return {
 		status: tab,
 		q: sp.get('q') ?? d.q,
@@ -66,6 +67,9 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 		salary: sp.get('salary') === '1',
 		days: Math.max(0, int(sp.get('days'), d.days)),
 		sort: sort && SORTS.includes(sort) ? sort : d.sort,
+		skills,
+		minSkills: minSkillsFor(skills, int(sp.get('min_skills'), d.minSkills)),
+		section: Math.max(0, int(sp.get('section'), d.section)),
 	};
 }
 
@@ -111,6 +115,9 @@ export function searchFromFilters(f: Filters, paging: Paging = DEFAULT_PAGING): 
 	set('salary', 1, !f.salary);
 	set('days', f.days, !f.days);
 	set('sort', f.sort, f.sort === d.sort);
+	set('skills', f.skills.join(','), !f.skills.length);
+	set('min_skills', f.minSkills, !f.skills.length || f.minSkills === d.minSkills);
+	set('section', f.section, !f.section);
 	set('page', paging.page, paging.page === DEFAULT_PAGING.page);
 	set('size', paging.size, paging.size === DEFAULT_PAGING.size);
 	return sp;

@@ -16,6 +16,7 @@ import type { OfferEvent } from '@/features/offers/types/history';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferText } from '@/features/offers/types/offerText';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
+import type { Section, SectionName } from '@/features/sections/types/section';
 import {
 	idleJob,
 	makeApplicationStats,
@@ -58,6 +59,9 @@ export const db = {
 	user: makeUser() as User | null,
 	/** registered accounts: e-mail -> password */
 	accounts: {} as Record<string, string>,
+	/** the user's sections and the uids in each (GET /sections, the `section` filter) */
+	sections: [] as Omit<Section, 'count'>[],
+	sectionItems: {} as Record<Section['id'], Offer['uid'][]>,
 };
 
 export function resetDb() {
@@ -117,6 +121,8 @@ export function resetDb() {
 	db.job = { ...idleJob };
 	db.user = makeUser();
 	db.accounts = { [makeUser().email]: TEST_PASSWORD };
+	db.sections = [];
+	db.sectionItems = {};
 }
 
 // ------------------------------------------------------------------ logic as in the backend (simplified)
@@ -152,9 +158,44 @@ function matching(sp: URLSearchParams): Offer[] {
 			isWithinKm(o, Number(sp.get('max_km') ?? 0)) &&
 			(sp.get('followup') !== '1' || o.followup_due != null) &&
 			(sp.get('hide_applied') !== '1' || !isAppliedTo(o)) &&
-			matchesReviewed(o, sp.get('reviewed')),
+			matchesReviewed(o, sp.get('reviewed')) &&
+			matchesSection(o, Number(sp.get('section') ?? 0)) &&
+			hasEnoughSkills(o, chosenSkills(sp), Number(sp.get('min_skills') ?? 1)),
 	);
 }
+
+/** section=<id>: only the offers of that section (an unknown id matches nothing); 0 = any. */
+const matchesSection = (o: Offer, section: number) => !section || (db.sectionItems[section] ?? []).includes(o.uid);
+const chosenSkills = (sp: URLSearchParams) => (sp.get('skills') ?? '').split(',').filter(Boolean);
+/** The offer's skills: its tags plus the ones recognised in the title (like fit.offer_skills). */
+const offerSkills = (o: Offer) => [...(o.tags ?? '').split(', ').filter(Boolean), ...extractSkills(o.title)];
+const skillHits = (o: Offer, chosen: string[]) =>
+	chosen.filter(s => offerSkills(o).some(have => have.toLowerCase() === s.toLowerCase()));
+/** skills=a,b,c&min_skills=2: at least 2 of them (capped at the number of skills, like skill_filter.needed). */
+const hasEnoughSkills = (o: Offer, chosen: string[], minSkills: number) =>
+	!chosen.length || skillHits(o, chosen).length >= Math.max(1, Math.min(minSkills, chosen.length));
+
+/** The offer as GET /offers returns it: with the ids of its sections and, with the skills filter, the hits. */
+const withSectionsAndHits = (o: Offer, chosen: string[]): Offer => ({
+	...o,
+	sections: db.sections.filter(s => (db.sectionItems[s.id] ?? []).includes(o.uid)).map(s => s.id),
+	skill_hits: chosen.length ? skillHits(o, chosen) : null,
+});
+
+const sectionWithCount = (s: Omit<Section, 'count'>): Section => ({ ...s, count: db.sectionItems[s.id]?.length ?? 0 });
+const isSectionNameTaken = (name: string, exceptId = 0) =>
+	db.sections.some(s => s.id !== exceptId && s.name.toLowerCase() === name.toLowerCase());
+/** Like db_sections._checked_name: a non-empty name not used by another section (case ignored). */
+function sectionNameError(name: string, exceptId = 0): string | null {
+	if (!name) return 'give the section a name';
+	if (isSectionNameTaken(name, exceptId)) return `a section named "${name}" already exists`;
+	return null;
+}
+const cleanSectionName = (raw: unknown) =>
+	String(raw ?? '')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 60);
 
 /** Like the backend: max_km=0 means any distance; offers without a route never pass a distance filter. */
 const isWithinKm = (o: Offer, maxKm: number) => !maxKm || (o.travel_km != null && o.travel_km <= maxKm);
@@ -278,7 +319,8 @@ export const handlers = [
 		const rows = sorted(matching(sp), sp.get('sort'));
 		const offset = Number(sp.get('offset') ?? 0),
 			limit = Number(sp.get('limit') ?? 200);
-		return HttpResponse.json({ offers: rows.slice(offset, offset + limit), total: rows.length });
+		const page = rows.slice(offset, offset + limit).map(o => withSectionsAndHits(o, chosenSkills(sp)));
+		return HttpResponse.json({ offers: page, total: rows.length });
 	}),
 	http.get(api('/offers/uids'), ({ request }) => {
 		const rows = matching(new URL(request.url).searchParams);
@@ -401,6 +443,63 @@ export const handlers = [
 			? HttpResponse.json({ sent: true, to: db.config.notify.to })
 			: HttpResponse.json({ error: 'fill in the SMTP server and the recipient address' }, { status: 400 }),
 	),
+
+	http.get(api('/cv/roles'), () => {
+		const fromPhrases = db.config.keywords.map(k => k.split('|')[0].trim());
+		const fromProfiles = db.config.cv_profiles.flatMap(p => p.roles);
+		const roles = [...fromPhrases, ...fromProfiles].filter(
+			(r, i, all) => all.findIndex(x => x.toLowerCase() === r.toLowerCase()) === i,
+		);
+		return HttpResponse.json({ roles, max_roles: 40, max_length: 80 });
+	}),
+
+	http.get(api('/sections'), () => HttpResponse.json({ sections: db.sections.map(sectionWithCount) })),
+	http.post(api('/sections'), async ({ request }) => {
+		const name = cleanSectionName(((await request.json()) as SectionName).name);
+		const error = sectionNameError(name);
+		if (error) return HttpResponse.json({ error }, { status: 400 });
+		const id = Math.max(0, ...db.sections.map(s => s.id)) + 1;
+		db.sections = [...db.sections, { id, name, created_at: '2026-12-16T10:00:00+00:00' }];
+		return HttpResponse.json(sectionWithCount(db.sections.at(-1)!), { status: 201 });
+	}),
+	http.patch(api('/sections/:id'), async ({ params, request }) => {
+		const id = Number(params.id);
+		const name = cleanSectionName(((await request.json()) as SectionName).name);
+		if (!db.sections.some(s => s.id === id))
+			return HttpResponse.json({ error: 'no such section' }, { status: 404 });
+		const error = sectionNameError(name, id);
+		if (error) return HttpResponse.json({ error }, { status: 400 });
+		db.sections = db.sections.map(s => (s.id === id ? { ...s, name } : s));
+		return HttpResponse.json(sectionWithCount(db.sections.find(s => s.id === id)!));
+	}),
+	http.delete(api('/sections/:id'), ({ params }) => {
+		const id = Number(params.id);
+		if (!db.sections.some(s => s.id === id))
+			return HttpResponse.json({ error: 'no such section' }, { status: 404 });
+		db.sections = db.sections.filter(s => s.id !== id);
+		db.sectionItems = Object.fromEntries(Object.entries(db.sectionItems).filter(([k]) => Number(k) !== id));
+		return HttpResponse.json({ ok: true });
+	}),
+	http.post(api('/sections/:id/offers'), async ({ params, request }) => {
+		const id = Number(params.id);
+		if (!db.sections.some(s => s.id === id))
+			return HttpResponse.json({ error: 'no such section' }, { status: 404 });
+		const { uids } = (await request.json()) as { uids: Offer['uid'][] };
+		const current = db.sectionItems[id] ?? [];
+		// like INSERT OR IGNORE: unknown offers, ones already in the section and repeats are skipped
+		const added = [...new Set(uids)].filter(u => db.offers.some(o => o.uid === u) && !current.includes(u));
+		db.sectionItems[id] = [...current, ...added];
+		return HttpResponse.json({ updated: added.length });
+	}),
+	http.post(api('/sections/:id/offers/remove'), async ({ params, request }) => {
+		const id = Number(params.id);
+		if (!db.sections.some(s => s.id === id))
+			return HttpResponse.json({ error: 'no such section' }, { status: 404 });
+		const { uids } = (await request.json()) as { uids: Offer['uid'][] };
+		const current = db.sectionItems[id] ?? [];
+		db.sectionItems[id] = current.filter(u => !uids.includes(u));
+		return HttpResponse.json({ updated: current.length - db.sectionItems[id].length });
+	}),
 
 	http.post(api('/cv/extract'), async ({ request }) => {
 		const { text } = (await request.json()) as { text: string };

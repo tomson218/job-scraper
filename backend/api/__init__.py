@@ -5,6 +5,7 @@
                  (accounts, JWTs in HttpOnly cookies; the rest of /api needs a valid access token)
     meta.py      GET  /api/meta
     offers.py    /api/offers, /api/offers/uids, /api/offers/<uid>, /api/offers/bulk, /api/seen
+    sections.py  /api/sections, /api/sections/<id>, /api/sections/<id>/offers  (named offer sections)
     jobs.py      /api/scrape, /api/scrape/stop, /api/scrape/status, /api/alive
     settings.py  GET/PUT /api/config
     requirements.py  GET /api/requirements.md  (my job requirements for AI agents)
@@ -12,7 +13,7 @@
     market.py    GET  /api/market/skills, /api/market/salaries  (skill gaps, typical pay)
     applications.py  GET /api/applications/stats  (replies, interviews, rejections)
     rules.py     /api/rules/preview, /api/rules/apply, /api/rules/undo
-    cv.py        /api/cv/extract, /api/cv/<profile_id>/file
+    cv.py        /api/cv/roles, /api/cv/extract, /api/cv/<profile_id>/file
     export.py    GET  /api/export.xlsx
     docs.py      GET  /api/openapi.yaml, /api/docs  (documentation: api/openapi.yaml)
     frontend.py  built React frontend (frontend/dist), unknown paths -> index.html
@@ -35,7 +36,7 @@ DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "fronten
 def create_app(*, frontend_dist: Path | None = None) -> Flask:
     """Application factory – called by backend/app.py (start), gunicorn (Docker) and tests."""
     from api import (applications, auth, cv, docs, export, frontend, health, jobs, market, meta, notify, offers,
-                     requirements, rules, settings)
+                     requirements, rules, sections, settings)
 
     app = Flask(__name__, static_folder=None)
     app.json.ensure_ascii = False
@@ -45,7 +46,7 @@ def create_app(*, frontend_dist: Path | None = None) -> Flask:
     db.init()
     auth.init_app(app)
 
-    for module in (health, auth, meta, offers, jobs, settings, requirements, notify, market, rules, cv, export,
+    for module in (health, auth, meta, offers, sections, jobs, settings, requirements, notify, market, rules, cv, export,
                    applications, docs):
         app.register_blueprint(module.bp, url_prefix="/api")
     app.register_blueprint(frontend.bp)  # last: catches all remaining paths

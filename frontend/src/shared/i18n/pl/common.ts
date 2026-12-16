@@ -13,8 +13,8 @@ export const commonPl = {
 	'{count} min ago': '{count} min temu',
 	'{count} h ago': '{count} godz. temu',
 	'The server did not answer in time': 'Serwer nie odpowiedział na czas',
-	'No connection to the server – is start.bat running?':
-		'Brak połączenia z serwerem – czy start.bat jest uruchomiony?',
+	'No connection to the server – is the app running (docker compose up -d)?':
+		'Brak połączenia z serwerem – czy aplikacja działa (docker compose up -d)?',
 	'No connection to the server': 'Brak połączenia z serwerem',
 	'The database is empty – start by fetching offers': 'Baza jest pusta – zacznij od pobrania ofert',
 	' (+{count} collapsed duplicates)':

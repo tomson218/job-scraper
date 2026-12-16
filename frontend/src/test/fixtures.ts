@@ -54,6 +54,7 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 			{ key: 'pracuj', name: 'pracuj.pl', enabled: true },
 		],
 		keywords: ['SQL', 'Python Developer'],
+		skill_options: ['SQL', 'Python', 'Power BI', 'Docker'],
 		voivodeships: [
 			['malopolskie', 'małopolskie'],
 			['swietokrzyskie', 'świętokrzyskie'],

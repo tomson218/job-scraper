@@ -14,6 +14,7 @@ import { FilterRow } from '@/features/offers/components/FilterRow';
 import { FilterChip } from '@/features/offers/components/FilterChip';
 import { ViewFilters } from '@/features/offers/components/ViewFilters';
 import { LocationLevelFilters } from '@/features/offers/components/LocationLevelFilters';
+import { SkillsFilter } from '@/features/offers/components/SkillsFilter';
 
 import type { TextKey } from '@/shared/i18n/dictionary';
 import { label as tl, t } from '@/shared/i18n/translate';
@@ -154,6 +155,8 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				</FilterRow>
 
 				<LocationLevelFilters filters={f} update={update} />
+
+				<SkillsFilter filters={f} update={update} />
 
 				<FilterRow legend={t('English')}>
 					{ENGLISH_OPTIONS.map(([k, label]) => (

@@ -216,6 +216,12 @@ def _add_starred_at(con: sqlite3.Connection) -> None:
         f"CASE WHEN NEW.starred = 1 THEN {_NOW_SQL} END WHERE user_id = NEW.user_id AND uid = NEW.uid; END")
 
 
+def _migrate_v12(con: sqlite3.Connection) -> None:
+    """Named offer sections: the tables come from SCHEMA and start empty; one section name per user (any case)."""
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_offer_sections_name ON offer_sections(user_id, name COLLATE NOCASE)")
+    con.execute("CREATE INDEX IF NOT EXISTS ix_offer_section_items_uid ON offer_section_items(uid)")
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []

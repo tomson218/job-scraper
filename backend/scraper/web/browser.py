@@ -63,7 +63,7 @@ class Browser:
         try:
             from playwright.sync_api import sync_playwright
         except ImportError as e:
-            raise RuntimeError("Playwright is missing – run scripts\\start.bat again (it installs it)") from e
+            raise RuntimeError("Playwright is missing – run the app with Docker (docker compose up -d --build) or scripts\\refresh.bat (it installs it)") from e
         self._pw = sync_playwright().start()
         self._browser = self._pw.chromium.launch(
             headless=self.headless, args=["--disable-blink-features=AutomationControlled"])

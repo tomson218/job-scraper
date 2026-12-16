@@ -4,6 +4,8 @@ import { Input } from '@/shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { CvFile } from '@/features/cv/components/CvFile';
 import { ListArea } from '@/features/cv/components/ListArea';
+import { RolePicker } from '@/features/cv/components/RolePicker';
+import type { RoleLimits } from '@/features/cv/model/roles';
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { Label } from '@/shared/components/ui/label';
@@ -13,12 +15,15 @@ interface Props {
 	profile: CvProfile;
 	/** position on the list, from 0 */
 	index: number;
+	/** job titles to tick (offered + used in any profile) */
+	roleChoices: CvProfile['roles'];
+	roleLimits: RoleLimits;
 	onChange: (patch: Partial<CvProfile> | ((p: CvProfile) => Partial<CvProfile>)) => void;
 	onRemove: () => void;
 }
 
 /** One CV profile: name, file, job titles, skills, years and level. */
-export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Props) {
+export function CvProfileCard({ profile: p, index: i, roleChoices, roleLimits, onChange, onRemove }: Props) {
 	return (
 		<fieldset className='grid content-start gap-2.5 rounded-xl border bg-muted/30 p-3'>
 			<legend className='sr-only'>{t('CV profile {number}: {name}', { number: i + 1, name: p.name })}</legend>
@@ -53,10 +58,10 @@ export function CvProfileCard({ profile: p, index: i, onChange, onRemove }: Prop
 				}
 				onDeleted={() => onChange({ file: null })}
 			/>
-			<ListArea
-				label={t('Job titles (one per line – matched against the offer title)')}
-				rows={3}
-				value={p.roles}
+			<RolePicker
+				roles={p.roles}
+				choices={roleChoices}
+				limits={roleLimits}
 				onChange={roles => onChange({ roles })}
 			/>
 			<ListArea

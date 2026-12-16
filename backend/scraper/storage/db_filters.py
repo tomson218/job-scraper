@@ -74,7 +74,7 @@ def build_query(*, q: str = "", sources: list[str] | None = None, status: str = 
                 max_level: int = 0, level_unknown: bool = True, hide_dead: bool = False,
                 hybrid: bool = False, no_abroad: bool = False, exp: str = "", group: list[str] | None = None,
                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0, reviewed: str = "",
-                hide_applied: bool = False) -> tuple[list[str], list, str]:
+                hide_applied: bool = False, section: int = 0) -> tuple[list[str], list, str]:
     where, args = ["dup_of IS NULL", f"NOT {OTHER_BOARD_COPY}"], []
     if status == "active":
         where.append("status NOT IN ('rejected','hidden')")
@@ -165,6 +165,9 @@ def build_query(*, q: str = "", sources: list[str] | None = None, status: str = 
         where.append("(" + " OR ".join(parts) + ")")
     if hide_dead:
         where.append("COALESCE(alive,'') != 'dead'")
+    if section:   # a section of the user (checked by the API) or -1 = a section that matches nothing
+        where.append("uid IN (SELECT uid FROM offer_section_items WHERE section_id=?)")
+        args.append(section)
     order = {
         "newest": "COALESCE(NULLIF(published_at,''), first_seen) DESC",
         "seen": "first_seen DESC",
