@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -105,6 +105,20 @@ CREATE TABLE IF NOT EXISTS user_settings (
     user_id INTEGER PRIMARY KEY,
     settings TEXT NOT NULL,                  -- JSON
     updated_at TEXT NOT NULL
+);
+
+-- each user's own named lists of offers ("sections", version 12); deleting a section never changes the offers
+CREATE TABLE IF NOT EXISTS offer_sections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS offer_section_items (
+    section_id INTEGER NOT NULL,
+    uid TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (section_id, uid)
 );
 """
 # columns added in version 2 (ALTER TABLE for existing databases)

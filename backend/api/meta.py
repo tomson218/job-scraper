@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify
 from api.common import current_user_id, followup_days, user_cfg
 from scraper.cv import cv_files, fit
 from scraper.storage import db
+from scraper.offers import skill_filter
 from scraper.parsing import employment, geo
 from scraper.rules import rules
 from scraper.settings.config import keyword_label
@@ -17,6 +18,7 @@ bp = Blueprint("meta", __name__)
 def meta():
     cfg = user_cfg()
     user_id = current_user_id()
+    profiles = fit.normalize_profiles(cfg.get("cv_profiles"))
     return jsonify({
         "sources": [{"key": c.key, "name": cfg["sources"].get(c.key, {}).get("name", c.name),
                      "enabled": cfg["sources"].get(c.key, {}).get("enabled", True)} for c in ALL],
@@ -26,7 +28,8 @@ def meta():
         "contracts": list(CONTRACT_LABELS.items()),
         "employment_types": list(employment.LABELS.items()),
         "cv_profiles": [{"id": p["id"], "name": p["name"], "file": cv_files.info(user_id, p["id"])}
-                        for p in fit.normalize_profiles(cfg.get("cv_profiles"))],
+                        for p in profiles],
+        "skill_options": skill_filter.unique_names([s for p in profiles for s in p["skills"]]),
         "stats": {**db.stats(user_id), "followup": db.followup_count(user_id, followup_days(cfg))},
         "title_groups": rules.group_counts(cfg, user_id),
         "followup_days": followup_days(cfg),

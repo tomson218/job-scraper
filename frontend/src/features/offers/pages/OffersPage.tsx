@@ -11,6 +11,7 @@ import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
 import { GroupBar } from '@/features/offers/components/GroupBar';
 import { SavedViews } from '@/features/offers/components/SavedViews';
+import { SectionBar } from '@/features/sections/components/SectionBar';
 import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
@@ -75,6 +76,7 @@ function OffersView() {
 			</header>
 			<SavedViews filters={filters} />
 			<GroupBar filters={filters} update={update} />
+			<SectionBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
 			<p className='text-hint hidden md:block'>
 				{t('Shortcuts:')} <kbd>j</kbd>/<kbd>k</kbd> {t('next/previous')} · <kbd>s</kbd> {t('star')} ·{' '}

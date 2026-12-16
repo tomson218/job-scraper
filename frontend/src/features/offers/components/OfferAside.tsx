@@ -20,6 +20,7 @@ import { MissingSkills } from '@/features/offers/components/MissingSkills';
 import { BlockCompanyButton } from '@/features/offers/components/BlockCompanyButton';
 import { SalaryComparison } from '@/features/offers/components/SalaryComparison';
 import { salaryLabel } from '@/features/offers/lib/format';
+import { shownFit } from '@/features/offers/lib/shownFit';
 import { ago, dateTime } from '@/shared/lib/format';
 import type { OfferAction } from '@/features/offers/types/actions';
 import type { CvMatch } from '@/features/offers/types/fit';
@@ -60,11 +61,14 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 	const showHistory = hasHistory(o);
 	const hasEmployerUrl = !!o.company_url;
 	const canSearchEmployer = hasCompany(o) && !hasEmployerUrl;
+	// without a chosen CV the badge shows the best profile – hovering it lists the missing skills of any offer
+	const fit = shownFit(o);
+	const isBestProfile = !o.fit;
 	return (
 		<aside
 			className='col-start-2 flex flex-col items-start gap-1.5 md:col-start-auto md:min-w-48 md:items-end'
 			aria-label={t('Details and actions')}>
-			{o.fit && <FitBadge fit={o.fit} showProfileName={showProfileName} />}
+			{fit && <FitBadge fit={fit} showProfileName={showProfileName || isBestProfile} />}
 			{o.fit && <MissingSkills fit={o.fit} />}
 			{sal.main ? (
 				<data

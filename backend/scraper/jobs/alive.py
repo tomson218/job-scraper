@@ -4,6 +4,7 @@ For every URL: a plain GET following redirects.
   404 / 410                                  -> dead  ("removed from the job board")
   redirect to the offer list / home page     -> dead  ("redirect to the list")
   200 + text like "oferta wygasła"           -> dead
+  (a dead offer leaves every account's starred / interesting lists: storage/db_watch.release_gone)
   200                                        -> ok    (+ as a bonus: required years and technologies from the content)
   403 / 429 / verification screen / no network -> unknown (we will try next time)
 
@@ -24,7 +25,7 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup
 
-from scraper.storage import cache, db
+from scraper.storage import cache, db, db_watch
 from scraper.parsing import employment, english, skills
 from scraper.parsing.textutil import canonical_url
 from scraper.web.net import BASE_HEADERS, looks_like_challenge
@@ -367,6 +368,7 @@ def save_result(offer: dict, res: dict) -> None:
         db.save_page_text(offer["uid"], res.get("text", ""))
     if is_dead(res):
         cache.get().mark_expired([offer["url"]])
+        db_watch.release_gone(offer["uid"])  # a gone offer leaves the starred / interesting lists
     if is_ok(res):
         cache.get().forget_expired(offer["url"])
 

@@ -4,7 +4,7 @@ import io
 from flask import Blueprint, jsonify, request, send_file
 
 from api.common import current_user_id, cv_profiles, user_cfg
-from scraper.cv import cv_details, cv_docx, cv_files, cv_tailor, fit
+from scraper.cv import cv_details, cv_docx, cv_files, cv_tailor, fit, roles
 from scraper.storage import db
 from scraper.settings import settings_store
 from scraper.common.predicates import is_list, is_none, is_present
@@ -12,6 +12,14 @@ from scraper.common.predicates import is_list, is_none, is_present
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 bp = Blueprint("cv", __name__)
+
+
+@bp.get("/cv/roles")
+def role_options():
+    """Job titles offered as checkboxes in the CV profiles: the search phrases and the titles already used."""
+    cfg = user_cfg()
+    return jsonify({"roles": roles.role_options(cfg.get("keywords") or [], cv_profiles()),
+                    "max_roles": roles.MAX_ROLES, "max_length": roles.MAX_ROLE_LENGTH})
 
 
 @bp.post("/cv/extract")

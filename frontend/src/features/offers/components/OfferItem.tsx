@@ -5,6 +5,9 @@ import { FollowupMenu } from '@/features/offers/components/FollowupMenu';
 import { OfferAside } from '@/features/offers/components/OfferAside';
 import { OfferJobBadges } from '@/features/offers/components/OfferJobBadges';
 import { OfferStateBadges } from '@/features/offers/components/OfferStateBadges';
+import { SkillHitsBadge } from '@/features/offers/components/SkillHitsBadge';
+import { SectionBadges } from '@/features/sections/components/SectionBadges';
+import type { SectionNames } from '@/features/sections/types/sectionNames';
 import type { CvMatch } from '@/features/offers/types/fit';
 import type { CvNames, LabelNames, OfferPickHandler, SourceNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
@@ -22,6 +25,8 @@ interface Props {
 	voiNames: LabelNames;
 	contractNames: LabelNames;
 	cvNames: CvNames;
+	/** the user's sections: id -> name */
+	sectionNames: SectionNames;
 	/** where the driving distance is measured from, e.g. "Jędrzejów" */
 	homeName: string;
 	onPick: OfferPickHandler;
@@ -89,6 +94,8 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 					</p>
 					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
 						<OfferStateBadges offer={o} isNew={isNew} sourceNames={p.sourceNames} cvNames={p.cvNames} />
+						<SectionBadges offer={o} names={p.sectionNames} />
+						<SkillHitsBadge offer={o} />
 						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
 					</ul>
 				</header>

@@ -23,6 +23,7 @@ from scraper.storage.db_migrations import (
     STATE_COLUMNS,
     _migrate_v10,
     _migrate_v11,
+    _migrate_v12,
     _migrate_v2,
     _migrate_v3,
     _migrate_v4,
@@ -196,6 +197,8 @@ def init() -> None:
             _migrate_v10(con)
         if version < 11:
             _migrate_v11(con)
+        if version < 12:
+            _migrate_v12(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))

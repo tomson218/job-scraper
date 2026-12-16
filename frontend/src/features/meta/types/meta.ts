@@ -31,6 +31,8 @@ export interface RulesBatch {
 export interface Meta {
 	sources: SourceInfo[];
 	keywords: string[];
+	/** the skills of the CV profiles (no repeats) – quick picks of the skills filter */
+	skill_options: string[];
 	voivodeships: LabeledKey[];
 	my_voivodeships: string[];
 	contracts: LabeledKey[];

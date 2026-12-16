@@ -1,5 +1,5 @@
 @echo off
-rem Shared setup for start.bat / refresh.bat / diagnostics.bat:
+rem Setup for refresh.bat (fetching without Docker, e.g. from Windows Task Scheduler):
 rem creates .venv, installs Python packages and Chromium (first run only).
 rem Usage: call scripts\setup-env.bat   (from the project root). Sets ERRORLEVEL 1 on failure.
 set PYTHONUTF8=1

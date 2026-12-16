@@ -44,6 +44,9 @@ describe('filters in the URL', () => {
 			reviewed: '0',
 			hideApplied: false,
 			sort: 'fit',
+			skills: ['Python', 'SQL', 'Docker'],
+			minSkills: 2,
+			section: 5,
 		};
 		const paging = { page: 3, size: 50 };
 		const url = searchFromFilters(filters, paging);
@@ -71,6 +74,13 @@ describe('filters in the URL', () => {
 			{ page: 2, size: 150 },
 		).toString();
 		const expected = 'sources=olx%2Clinkedin&hide_dead=0&page=2';
+
+		expect(result).toBe(expected);
+	});
+
+	it('"at least" above the number of skills is lowered to all of them', () => {
+		const result = filtersFromSearch('active', sp('skills=Python,SQL&min_skills=9')).minSkills;
+		const expected = 2;
 
 		expect(result).toBe(expected);
 	});
