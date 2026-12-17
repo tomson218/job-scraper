@@ -17,12 +17,14 @@ from scraper.settings.config import DATA_DIR
 from scraper.parsing import models
 from scraper.parsing import geo
 from scraper.offers import reposts
+from scraper.storage import db_pool
 from scraper.storage.db_filters import APPLIED_SQL, REMOTE_TAB, build_query
 from scraper.storage.db_migrations import (
     LEGACY_OWNER_ID,
     STATE_COLUMNS,
     _migrate_v10,
     _migrate_v11,
+    _migrate_v12,
     _migrate_v2,
     _migrate_v3,
     _migrate_v4,
@@ -73,21 +75,35 @@ def text_has(text: str, needle: str) -> bool:
     return bool(n) and f" {n}" in _pnorm(text)
 
 
-@contextmanager
-def connect() -> Iterator[sqlite3.Connection]:
-    """`with connect() as con:` – commit (or rollback on exception) and always close the connection.
-
-    A bare `with sqlite3.connect(...)` only commits – the connection stayed open until GC.
-    """
+def _open() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=30, check_same_thread=False)
     try:
         con.row_factory = sqlite3.Row
         con.create_function("pnorm", 1, _pnorm, deterministic=True)
         con.execute(f"PRAGMA journal_mode={JOURNAL_MODE}")
+    except sqlite3.Error:
+        con.close()
+        raise
+    return con
+
+
+@contextmanager
+def connect() -> Iterator[sqlite3.Connection]:
+    """`with connect() as con:` – commit (or rollback on exception), then close the connection – or, with
+    JOBS_SQLITE_KEEP_OPEN=1 (Docker), keep it open for the next request together with its page cache (db_pool).
+
+    A bare `with sqlite3.connect(...)` only commits – the connection stayed open until GC.
+    """
+    path, keep = DB_PATH, db_pool.is_enabled()
+    con = db_pool.take(path, _open) if keep else _open()
+    try:
         with con:
             yield con
     finally:
-        con.close()
+        if keep:
+            db_pool.give_back(path, con)
+        else:
+            con.close()
 
 
 @lru_cache(maxsize=1)
@@ -162,6 +178,7 @@ def _backup_before_v9(con: sqlite3.Connection) -> None:
 
 
 def init() -> None:
+    db_pool.close_all()  # the file may be renamed or migrated below
     _offer_columns.cache_clear()
     _rename_legacy_db()
     with _lock, connect() as con:
@@ -196,6 +213,8 @@ def init() -> None:
             _migrate_v10(con)
         if version < 11:
             _migrate_v11(con)
+        if version < 12:
+            _migrate_v12(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))

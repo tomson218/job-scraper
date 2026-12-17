@@ -6,6 +6,7 @@ import { useFreshCount } from '@/features/offers/api/queries/useFreshCount';
 import { offersPath } from '@/features/offers/filters/url';
 import type { Filters } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
+import { ScrollStrip } from '@/shared/components/ScrollStrip';
 import { cn } from '@/shared/lib/utils';
 import type { TextKey } from '@/shared/i18n/dictionary';
 import { t } from '@/shared/i18n/translate';
@@ -48,8 +49,8 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		all: st?.total,
 	};
 	return (
-		<nav aria-label={t('Offer sections')} className='border-b'>
-			<ul className='flex gap-1 overflow-x-auto'>
+		<nav aria-label={t('Offer sections')} className='w-full min-w-0 border-b md:w-auto'>
+			<ScrollStrip>
 				{TABS.map(([tab, label, icon]) => (
 					<li key={tab} className='flex-none'>
 						<NavLink
@@ -83,7 +84,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 						</NavLink>
 					</li>
 				))}
-			</ul>
+			</ScrollStrip>
 		</nav>
 	);
 }

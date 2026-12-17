@@ -31,6 +31,8 @@ tags:
     description: Background jobs – fetching offers and checking whether offers are still online
   - name: settings
     description: Settings of the logged-in account (personal ones per account; scraping settings shared, in data/config.json)
+  - name: sections
+    description: Your own named sections of offers – adding offers never changes their status, star or note
   - name: cv
     description: CV profiles' files (PDF / DOCX / TXT) and skill extraction
   - name: rules
@@ -234,6 +236,9 @@ paths:
         - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
+        - $ref: "#/components/parameters/skills"
+        - $ref: "#/components/parameters/min_skills"
+        - $ref: "#/components/parameters/section"
         - name: limit
           in: query
           description: Page size (1–1000)
@@ -290,6 +295,9 @@ paths:
         - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
+        - $ref: "#/components/parameters/skills"
+        - $ref: "#/components/parameters/min_skills"
+        - $ref: "#/components/parameters/section"
       responses:
         "200":
           description: All matching IDs
@@ -776,6 +784,129 @@ paths:
           description: Missing settings or the SMTP server refused (message in Polish)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  /sections:
+    get:
+      tags: [sections]
+      summary: Your offer sections with the number of offers in each
+      operationId: listSections
+      responses:
+        "200":
+          description: Sections in the order they were made
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { sections: { type: array, items: { $ref: "#/components/schemas/Section" } } }
+                required: [sections]
+              example: { sections: [{ id: 1, name: "To ask about", created_at: "2026-12-16T10:00:00+00:00", count: 4 }] }
+    post:
+      tags: [sections]
+      summary: Create an empty section
+      operationId: createSection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SectionName" }
+            example: { name: "Remote shortlist" }
+      responses:
+        "201":
+          description: The new section
+          content: { application/json: { schema: { $ref: "#/components/schemas/Section" } } }
+        "400":
+          description: Empty or already used name, or 50 sections already
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /sections/{section_id}:
+    parameters:
+      - { name: section_id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [sections]
+      summary: Rename a section
+      operationId: renameSection
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SectionName" } } }
+      responses:
+        "200":
+          description: The renamed section
+          content: { application/json: { schema: { $ref: "#/components/schemas/Section" } } }
+        "400":
+          description: Empty or already used name
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such section of yours
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    delete:
+      tags: [sections]
+      summary: Delete a section (its offers keep their status, star and note)
+      operationId: deleteSection
+      responses:
+        "200":
+          description: Deleted
+          content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+        "404":
+          description: No such section of yours
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /sections/{section_id}/offers:
+    parameters:
+      - { name: section_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [sections]
+      summary: Add offers to a section (ones already in it are skipped)
+      operationId: addSectionOffers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SectionOffers" }
+            example: { uids: ["a1b2c3d4e5f60718"] }
+      responses:
+        "200":
+          description: How many offers were added
+          content: { application/json: { schema: { $ref: "#/components/schemas/BulkUpdateResult" } } }
+        "400":
+          description: No uids list
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such section of yours
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /sections/{section_id}/offers/remove:
+    parameters:
+      - { name: section_id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [sections]
+      summary: Take offers out of a section
+      operationId: removeSectionOffers
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/SectionOffers" } } }
+      responses:
+        "200":
+          description: How many offers were taken out
+          content: { application/json: { schema: { $ref: "#/components/schemas/BulkUpdateResult" } } }
+        "400":
+          description: No uids list
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such section of yours
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /cv/roles:
+    get:
+      tags: [cv]
+      summary: Job titles offered as checkboxes in the CV profiles
+      operationId: cvRoleOptions
+      responses:
+        "200":
+          description: Options and the limits the backend applies when saving profiles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CvRoleOptions" }
+              example: { roles: ["Data Engineer", "Data Analyst", "Analityk danych"], max_roles: 40, max_length: 80 }
+
   /cv/extract:
     post:
       tags: [cv]
@@ -1047,6 +1178,9 @@ paths:
         - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
+        - $ref: "#/components/parameters/skills"
+        - $ref: "#/components/parameters/min_skills"
+        - $ref: "#/components/parameters/section"
       responses:
         "200":
           description: The CSV file (job_offers.csv)
@@ -1075,6 +1209,9 @@ paths:
         - $ref: "#/components/parameters/english"
         - $ref: "#/components/parameters/reviewed"
         - $ref: "#/components/parameters/hide_applied"
+        - $ref: "#/components/parameters/skills"
+        - $ref: "#/components/parameters/min_skills"
+        - $ref: "#/components/parameters/section"
       responses:
         "200":
           description: "job_offers.xlsx – columns: title, company, location, salary, contract, voivodeship, CV match, best CV, CV sent, status, note, link, ..."
@@ -1137,6 +1274,9 @@ components:
     followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
     reviewed: { name: reviewed, in: query, description: "1 = the note contains \"Reviewed\" or the older Polish \"Przejrzane\" (any case); 0 = it does not", schema: { type: string, enum: ["0", "1"] } }
     hide_applied: { name: hide_applied, in: query, description: "1 = leave out offers already applied to (status applied or interview) – the Remote tab sends it by default", schema: { type: string, enum: ["0", "1"] } }
+    skills: { name: skills, in: query, description: "Skills, comma separated – only offers asking for at least `min_skills` of them (tags, title and the offer page; \"reactjs\" = React). At most 30", schema: { type: string }, example: "Python,SQL,Docker,Airflow,Spark,dbt,AWS,Kafka" }
+    min_skills: { name: min_skills, in: query, description: "With `skills`: how many of them an offer must ask for (1 = any, capped at the number of skills)", schema: { type: integer, minimum: 1, default: 1 }, example: 3 }
+    section: { name: section, in: query, description: "Only the offers of this section of yours (GET /sections); an unknown id matches nothing", schema: { type: integer, minimum: 1 }, example: 2 }
     max_min: { name: max_min, in: query, description: "Driving time from home at most N minutes (offers without a computed route are left out)", schema: { type: integer, minimum: 1 }, example: 45 }
     english: { name: english, in: query, description: "Required English, comma separated: a (A1–A2), b (B1–B2), c (C1–C2), none (not stated / page not read). E.g. b,c = B1–C2", schema: { type: string }, example: "b,c" }
     max_km: { name: max_km, in: query, description: "Driving distance from home (Settings → home) at most N km", schema: { type: integer, minimum: 1 }, example: 80 }
@@ -1280,6 +1420,8 @@ components:
         followup_due: { type: integer, nullable: true, description: "Days without a reply (only for applied offers past followup_days)" }
         has_text: { type: boolean, description: "The offer page text is saved (GET /offers/{uid}/text)" }
         page_text_at: { type: string, nullable: true, description: When the offer page text was saved }
+        sections: { type: array, items: { type: integer }, description: "Ids of your sections the offer is in (GET /sections)" }
+        skill_hits: { type: array, nullable: true, items: { type: string }, description: "With the `skills` filter: the chosen skills this offer asks for; null without the filter" }
         req_issues: { type: array, items: { type: string }, description: "Requirements (settings → requirements) the offer clearly breaks, in English; unknown offer data is never a mismatch" }
         travel_km: { type: number, nullable: true, description: Driving distance from home to the nearest workplace of the offer }
         travel_min: { type: number, nullable: true, description: Driving time in minutes }
@@ -1418,6 +1560,29 @@ components:
         note_append: { type: string, maxLength: 500, example: Przejrzane }
       required: [uids]
       additionalProperties: false
+    Section:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, maxLength: 60 }
+        created_at: { type: string, format: date-time }
+        count: { type: integer, description: Offers in the section }
+      required: [id, name, created_at, count]
+    SectionName:
+      type: object
+      properties: { name: { type: string, maxLength: 60, description: "Spaces are collapsed; unique per account (case ignored)" } }
+      required: [name]
+    SectionOffers:
+      type: object
+      properties: { uids: { type: array, items: { type: string } } }
+      required: [uids]
+    CvRoleOptions:
+      type: object
+      properties:
+        roles: { type: array, items: { type: string }, description: "First variant of every search phrase, then the job titles already in your CV profiles" }
+        max_roles: { type: integer, description: Job titles kept per CV profile }
+        max_length: { type: integer, description: Characters kept per job title }
+      required: [roles, max_roles, max_length]
     BulkUpdateResult:
       type: object
       properties: { updated: { type: integer } }
@@ -1632,6 +1797,7 @@ components:
           type: array
           items: { type: object, properties: { key: { type: string }, name: { type: string }, enabled: { type: boolean } }, required: [key, name, enabled] }
         keywords: { type: array, items: { type: string }, description: Phrase labels (first variant) }
+        skill_options: { type: array, items: { type: string }, description: "Skills of your CV profiles (no repeats) – quick picks of the skills filter" }
         voivodeships: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
         my_voivodeships: { type: array, items: { type: string } }
         contracts: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }

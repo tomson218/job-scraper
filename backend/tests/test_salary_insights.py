@@ -63,3 +63,33 @@ def test_list_and_report_show_the_comparison(client, seed):
     result = [offers[0]["salary_compare"]["verdict"], [(r["region"], r["typical"]) for r in report["rows"]]]
     expected = ["typical", [("all Poland", 10000), ("małopolskie", 10000)]]
     assert result == expected
+
+
+def salaried(n: int, title: str = "Data Analyst") -> list[Offer]:
+    return [Offer("pracuj", title, f"https://p/s{n}-{i}", company=f"C{i}", location="Kraków",
+                  salary_min=10000, salary_max=10000, salary_currency="PLN", salary_period="month")
+            for i in range(n)]
+
+
+def test_typical_pay_is_reused_while_the_offers_stay_the_same(seed, monkeypatch):
+    seed(*salaried(5))
+    salary_insights.load(GROUPS)
+    built = []
+    monkeypatch.setattr(salary_insights, "table", lambda *a: built.append(a) or {})
+
+    salary_insights.load(GROUPS)
+
+    result = len(built)
+    expected = 0
+    assert result == expected
+
+
+def test_typical_pay_is_counted_again_after_new_offers(seed):
+    seed(*salaried(4))
+    salary_insights.load(GROUPS)
+    seed(*salaried(1, title="Data Engineer"))
+
+    result = salary_insights.load(GROUPS).get(("Data", None))
+
+    expected = {"typical": 10000, "count": 5}
+    assert result == expected

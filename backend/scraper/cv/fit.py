@@ -9,6 +9,7 @@ Components (only those with data are counted – the rest does not lower the sco
 """
 from __future__ import annotations
 
+from scraper.cv import roles as cv_roles
 from scraper.parsing import skills
 from scraper.parsing.detect import match_keywords, detect_level
 
@@ -30,7 +31,7 @@ def normalize_profiles(raw) -> list[dict]:
                 c = skills.canonical(s) or s
                 if c not in prof_skills:
                     prof_skills.append(c)
-        roles = [str(r).strip() for r in p.get("roles") or [] if str(r).strip()]
+        roles = cv_roles.normalize_roles(p.get("roles"))
         try:
             years = max(0.0, float(p.get("years") or 0))
         except (TypeError, ValueError):

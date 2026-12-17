@@ -3,6 +3,9 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { useUploadCvFile } from '@/features/cv/api/mutations/useUploadCvFile';
 import { MAX_CV_PROFILES } from '@/features/cv/model/limits';
+import { useCvRoles } from '@/features/cv/api/queries/useCvRoles';
+import { DEFAULT_ROLE_LIMITS, roleChoices } from '@/features/cv/model/roles';
+import type { RoleLimits } from '@/features/cv/model/roles';
 import { blankProfile } from '@/features/cv/model/profile';
 import type { ProfilesUpdate } from '@/features/cv/model/profile';
 import { FilePickButton } from '@/features/cv/components/CvFile';
@@ -15,7 +18,14 @@ import { t } from '@/shared/i18n/translate';
 
 export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: ProfilesUpdate }) {
 	const uploadNew = useUploadCvFile();
+	const { data: roleOptions } = useCvRoles();
 	const full = profiles.length >= MAX_CV_PROFILES;
+	// a title added in one profile can be ticked in the others too
+	const choices = roleChoices(
+		roleOptions?.roles ?? [],
+		profiles.flatMap(p => p.roles),
+	);
+	const limits: RoleLimits = roleOptions ?? DEFAULT_ROLE_LIMITS;
 	const upd = (id: CvProfile['id'], patch: Partial<CvProfile> | ((p: CvProfile) => Partial<CvProfile>)) =>
 		update(prev =>
 			prev.map(p => (p.id === id ? { ...p, ...(typeof patch === 'function' ? patch(p) : patch) } : p)),
@@ -50,6 +60,8 @@ export function CvEditor({ profiles, update }: { profiles: CvProfile[]; update: 
 						<CvProfileCard
 							profile={p}
 							index={i}
+							roleChoices={choices}
+							roleLimits={limits}
 							onChange={patch => upd(p.id, patch)}
 							onRemove={() => update(prev => prev.filter(x => x.id !== p.id))}
 						/>

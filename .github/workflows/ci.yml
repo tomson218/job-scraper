@@ -34,7 +34,7 @@ jobs:
       - name: Dependencies
         run: pip install -r requirements-dev.txt # no Chromium needed – the tests do not start a browser
       - name: Tests
-        run: pytest --cov=scraper --cov=app --cov-report=term --cov-report=xml
+        run: pytest --cov --cov-report=term --cov-report=xml # sources and the 80% minimum: backend/.coveragerc
       - uses: actions/upload-artifact@v4
         with:
           name: backend-coverage

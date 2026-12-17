@@ -5,6 +5,8 @@ import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import { useKeepOfferText } from '@/features/offers/hooks/useKeepOfferText';
 import { useOpenSelected } from '@/features/offers/hooks/useOpenSelected';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
+import { useAddToSection } from '@/features/sections/api/mutations/useAddToSection';
+import { useRemoveFromSection } from '@/features/sections/api/mutations/useRemoveFromSection';
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferSelection } from '@/features/offers/types/ui';
@@ -27,15 +29,33 @@ interface Options {
 	clearSelection: () => void;
 	/** opens the "add note" dialog for these offers */
 	setNoteForMany: (uids: Offer['uid'][]) => void;
+	/** opens the "new section" dialog for these offers */
+	setNewSectionFor: (uids: Offer['uid'][]) => void;
 }
 
 /** Actions of the selected offers bar. */
-export function useBulkActions({ offers, selected, allMatching, clearSelection, setNoteForMany }: Options) {
+export function useBulkActions({
+	offers,
+	selected,
+	allMatching,
+	clearSelection,
+	setNoteForMany,
+	setNewSectionFor,
+}: Options) {
 	const confirm = useConfirm();
 	const bulk = useBulkUpdate();
 	const alive = useStartAlive();
 	const keepText = useKeepOfferText();
 	const openSelected = useOpenSelected();
+	const addToSection = useAddToSection();
+	const removeFromSection = useRemoveFromSection();
+	const sectionDone = (message: (count: number) => string) => ({
+		onSuccess: (r: { updated: number }) => {
+			toast.success(message(r.updated));
+			clearSelection();
+		},
+		onError: (e: Error) => toast.error(e.message),
+	});
 
 	const onBulk = async (a: BulkAction) => {
 		const uids = [...selected];
@@ -43,6 +63,23 @@ export function useBulkActions({ offers, selected, allMatching, clearSelection, 
 		if (!uids.length) return;
 		if (a.type === 'open') return openSelected(offers, selected);
 		if (a.type === 'note') return setNoteForMany(uids);
+		if (a.type === 'new_section') return setNewSectionFor(uids);
+		if (a.type === 'section') {
+			return addToSection.mutate(
+				{ sectionId: a.sectionId, uids },
+				sectionDone(count =>
+					t('Added {count} offer to the section|Added {count} offers to the section', { count }),
+				),
+			);
+		}
+		if (a.type === 'unsection') {
+			return removeFromSection.mutate(
+				{ sectionId: a.sectionId, uids },
+				sectionDone(count =>
+					t('Took {count} offer out of the section|Took {count} offers out of the section', { count }),
+				),
+			);
+		}
 		if (a.type === 'alive') {
 			return alive.mutate(uids, {
 				onSuccess: r => {
@@ -82,5 +119,6 @@ export function useBulkActions({ offers, selected, allMatching, clearSelection, 
 		);
 	};
 
-	return { onBulk, busy: bulk.isPending };
+	const busy = bulk.isPending || addToSection.isPending || removeFromSection.isPending;
+	return { onBulk, busy };
 }

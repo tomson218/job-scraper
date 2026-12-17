@@ -2,6 +2,8 @@
 
     python -m scraper.jobs.check_offers starred
     python -m scraper.jobs.check_offers interesting
+
+A gone offer is removed from the starred / interesting lists by the check itself (storage/db_watch.release_gone).
 """
 from __future__ import annotations
 
@@ -15,6 +17,8 @@ from scraper.jobs.runner import RUNNER
 
 #: what the user sees for each result of the check
 VERDICT = {"ok": "online", "dead": "GONE", "unknown": "could not check"}
+#: closes the report when something is gone
+GONE_FOOTER = "Gone offers were removed from your starred and interesting lists (the note says why)."
 TITLE = {"starred": "starred (favourite)", "interesting": "interesting"}
 
 
@@ -49,6 +53,8 @@ def report(group: str, offers: list[dict], started: str) -> str:
     lines = [f"\nResult – {TITLE[group]} offers: {len(offers)} checked, {fine} online, {len(gone)} gone, "
              f"{len(unchecked)} could not be checked."]
     lines += [describe(o, started) for o in gone + unchecked]
+    if is_present(gone):
+        lines.append(GONE_FOOTER)
     return "\n".join(lines)
 
 

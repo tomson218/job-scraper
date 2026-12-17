@@ -32,7 +32,15 @@ export const DEFAULT_FILTERS: Filters = {
 	salary: false,
 	days: 0,
 	sort: 'newest',
+	skills: [],
+	minSkills: 1,
+	section: 0,
 };
+
+/** "At least N of the skills": 1 up to the number of chosen skills (1 when none are chosen). */
+export function minSkillsFor(skills: string[], minSkills: number): number {
+	return Math.max(1, Math.min(minSkills, skills.length));
+}
 
 /** Sorting by fit needs a chosen CV and vice versa – keep the two consistent. */
 export function normalize(next: Filters, prev: Filters): Filters {
@@ -42,7 +50,19 @@ export function normalize(next: Filters, prev: Filters): Filters {
 	} else if (next.sort !== prev.sort && next.sort === 'fit' && !next.cv) {
 		next.cv = 'best';
 	}
+	next.minSkills = minSkillsFor(next.skills, next.minSkills);
 	return next;
+}
+
+/** Filters shown outside the filter panel: the tab, the search box, the job title group and the section. */
+const OUTSIDE_PANEL: (keyof Filters)[] = ['status', 'q', 'group', 'section'];
+const isPanelFilter = (key: keyof Filters) => !OUTSIDE_PANEL.includes(key);
+const isChanged = (f: Filters, key: keyof Filters) => JSON.stringify(f[key]) !== JSON.stringify(DEFAULT_FILTERS[key]);
+
+/** How many filters of the filter panel differ from the defaults (the badge on the mobile "Filters" button). */
+export function countActiveFilters(f: Filters): number {
+	const keys = Object.keys(DEFAULT_FILTERS) as (keyof Filters)[];
+	return keys.filter(isPanelFilter).filter(key => isChanged(f, key)).length;
 }
 
 /** Query parameters of GET /api/offers and /api/export.xlsx. */
@@ -77,6 +97,11 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	if (f.followup && f.status === 'applied') p.set('followup', '1');
 	if (f.salary) p.set('salary', '1');
 	if (f.days) p.set('days', String(f.days));
+	if (f.skills.length) {
+		p.set('skills', f.skills.join(','));
+		p.set('min_skills', String(f.minSkills));
+	}
+	if (f.section) p.set('section', String(f.section));
 	p.set('sort', f.sort === 'fit' && !f.cv ? 'newest' : f.sort);
 	for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
 	return p;

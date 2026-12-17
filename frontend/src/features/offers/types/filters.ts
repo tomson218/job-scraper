@@ -53,6 +53,12 @@ export interface Filters {
 	salary: boolean;
 	days: number;
 	sort: Sort;
+	/** skills the offer should ask for (empty = no skills filter) */
+	skills: string[];
+	/** with `skills`: how many of them at least (1 = any) */
+	minSkills: number;
+	/** id of one of the user's sections (0 = all offers) */
+	section: number;
 }
 
 /** List paging (also in the URL: ?page=2&size=150). */

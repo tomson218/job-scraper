@@ -7,8 +7,8 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 from datetime import datetime, timezone
 
 from scraper.cv import cv_files, fit
-from scraper.storage import db
-from scraper.offers import requirements
+from scraper.storage import db, db_sections
+from scraper.offers import requirements, skill_filter
 from scraper.rules import rules, rules_match
 from scraper.insights import salary_insights
 from scraper.settings import settings_store
@@ -89,7 +89,18 @@ def filters_from_request() -> dict:
                 exp=a.get("exp", ""), group=group, followup_days=followup_days(cfg),
                 followup_only=is_flag_on(a.get("followup")), max_km=to_int(a.get("max_km")),
                 reviewed=a.get("reviewed", "") if is_reviewed_value(a.get("reviewed")) else "",
-                hide_applied=is_flag_on(a.get("hide_applied")))
+                hide_applied=is_flag_on(a.get("hide_applied")),
+                section=db_sections.filter_id(current_user_id(), a.get("section")))
+
+
+def split_param(name: str) -> list[str]:
+    return [x for x in request.args.get(name, "").split(",") if is_present(x.strip())]
+
+
+def skills_from_request() -> tuple[list[str], int]:
+    """The skills filter (?skills=Python,SQL,...&min_skills=3): the chosen skills and how many an offer needs."""
+    chosen = skill_filter.wanted(split_param("skills"))
+    return chosen, skill_filter.needed(to_int(request.args.get("min_skills"), 1), chosen)
 
 
 def followup_days(cfg: dict | None = None) -> int:
@@ -141,6 +152,8 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
     with_file = {p["id"] for p in profiles if is_present(cv_files.get(current_user_id(), p["id"]))} if ranking else set()
     groups = rules.normalize_groups(cfg.get("title_groups")) if ranking else []
     typical_pay = salary_insights.load(groups) if ranking else {}
+    sections = db_sections.of_offers(current_user_id(), [r["uid"] for r in rows]) if ranking else {}
+    chosen_skills, _ = skills_from_request()
     for r in rows:
         r["fit"] = fit.best(r, profiles, which) if is_present(which) and is_present(profiles) else None
         if ranking:
@@ -157,6 +170,8 @@ def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
                              else None)
         r["has_text"] = bool(r.pop("page_text", None))  # the text itself: GET /api/offers/<uid>/text
         r["req_issues"] = requirements.check(r, req)  # broken "Requirements" – only marked, never auto-rejected
+        r["sections"] = sections.get(r["uid"], [])
+        r["skill_hits"] = skill_filter.hits(r, chosen_skills) if is_present(chosen_skills) else None
     return rows
 
 
@@ -167,23 +182,35 @@ def is_within_fit(offer: dict, min_fit: int) -> bool:
 def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[list[dict], int]:
     """Offers for the filters of the current request.
 
-    Plain pagination in SQL; when sorting / filtering by CV match we score all matching offers
-    (the match is computed in Python, not SQL) and only then cut out the page.
+    Plain pagination in SQL; when filtering by skills or sorting / filtering by CV match we go through all matching
+    offers (both are computed in Python, not SQL) and only then cut out the page.
     """
     min_fit = to_int(request.args.get("min_fit"))
     by_fit = is_fit_sort(request.args.get("sort"))
     has_cv = is_present(request.args.get("cv"))
-    needs_scoring = by_fit or is_present(min_fit)
-    if is_present(needs_scoring) and has_cv:
-        rows, _ = db.query_offers(current_user_id(), **filters_from_request(), limit=ALL_ROWS, offset=0)
-        rows = with_fit(rows)
-        if is_present(min_fit):
-            rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
-        if by_fit:
-            rows.sort(key=lambda r: -(r["fit"]["score"] if is_present(r["fit"]) else -1))
-        page = rows[offset:offset + limit]
-        if ranking:
-            with_fit(page, ranking=True)
-        return page, len(rows)
-    rows, total = db.query_offers(current_user_id(), **filters_from_request(), limit=limit, offset=offset)
-    return with_fit(rows, ranking=ranking), total
+    needs_scoring = (by_fit or is_present(min_fit)) and has_cv
+    chosen_skills, needed_skills = skills_from_request()
+    by_skills = is_present(chosen_skills)
+    if not (needs_scoring or by_skills):
+        rows, total = db.query_offers(current_user_id(), **filters_from_request(), limit=limit, offset=offset)
+        return with_fit(rows, ranking=ranking), total
+    rows, _ = db.query_offers(current_user_id(), **filters_from_request(), limit=ALL_ROWS, offset=0)
+    if by_skills:
+        rows = [r for r in rows if skill_filter.has_enough(r, chosen_skills, needed_skills)]
+    if not needs_scoring:
+        return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
+    rows = _with_score(rows)
+    if is_present(min_fit):
+        rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
+    if by_fit:
+        rows.sort(key=lambda r: -(r["fit"]["score"] if is_present(r["fit"]) else -1))
+    return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
+
+
+def _with_score(rows: list[dict]) -> list[dict]:
+    """Only the CV match (`fit`) – enough to filter and sort every matching offer; the page gets the rest later."""
+    which = request.args.get("cv", "")
+    profiles = cv_profiles()
+    for r in rows:
+        r["fit"] = fit.best(r, profiles, which) if is_present(profiles) else None
+    return rows

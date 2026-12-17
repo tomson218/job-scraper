@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper.jobs import check_offers
-from scraper.storage import db
+from scraper.jobs import alive, check_offers
+from scraper.storage import db, db_watch
 from scraper.parsing.models import Offer
 
 
@@ -56,6 +56,7 @@ def test_report_lists_gone_offers_first_with_the_reason(seed):
         "      https://example.com/1",
         "  [could not check] Data Analyst 2 – Firm 2",
         "      https://example.com/2",
+        check_offers.GONE_FOOTER,
     ]
     assert result == expected
 
@@ -85,3 +86,70 @@ def test_an_old_result_is_not_trusted_when_the_check_crashed(seed):
         "  [not checked] Data Analyst 1 – Firm 1",
     ]
     assert result == expected
+
+
+def test_a_gone_starred_offer_loses_its_star_and_gets_a_note(seed):
+    uid, = seed(offer(1))
+    db.update_offer(USER, uid, starred=1, note="call Monday")
+
+    db_watch.release_gone(uid)
+
+    saved = db.get_offer(USER, uid)
+    result = (saved["starred"], saved["status"], saved["note"])
+    expected = (0, "new", f"call Monday\n{db_watch.gone_note_line()}")
+    assert result == expected
+
+
+def test_a_gone_interesting_offer_becomes_rejected(seed):
+    uid, = seed(offer(1))
+    db.update_offer(USER, uid, status="interesting")
+
+    db_watch.release_gone(uid)
+
+    saved = db.get_offer(USER, uid)
+    result = (saved["status"], saved["note"])
+    expected = ("rejected", db_watch.gone_note_line())
+    assert result == expected
+
+
+def test_a_gone_applied_offer_keeps_its_status_and_note(seed):
+    uid, = seed(offer(1))
+    db.update_offer(USER, uid, status="applied", note="CV sent")
+
+    result = (db_watch.release_gone(uid), db.get_offer(USER, uid)["status"], db.get_offer(USER, uid)["note"])
+
+    expected = (0, "applied", "CV sent")
+    assert result == expected
+
+
+def test_the_online_check_releases_a_dead_offer(seed, monkeypatch):
+    uid, = seed(offer(1))
+    db.update_offer(USER, uid, starred=1, status="interesting")
+    monkeypatch.setattr(alive.cache, "get", lambda: FakeCache())
+
+    alive.save_result({"uid": uid, "url": "https://example.com/1"}, {"state": "dead", "note": "HTTP 404"})
+
+    saved = db.get_offer(USER, uid)
+    result = (saved["starred"], saved["status"], saved["alive"])
+    expected = (0, "rejected", "dead")
+    assert result == expected
+
+
+def test_an_offer_still_online_stays_starred(seed, monkeypatch):
+    uid, = seed(offer(1))
+    db.update_offer(USER, uid, starred=1)
+    monkeypatch.setattr(alive.cache, "get", lambda: FakeCache())
+
+    alive.save_result({"uid": uid, "url": "https://example.com/1"}, {"state": "ok", "note": ""})
+
+    result = db.get_offer(USER, uid)["starred"]
+    expected = 1
+    assert result == expected
+
+
+class FakeCache:
+    """The Redis cache of expired offers, doing nothing."""
+
+    def mark_expired(self, _urls): pass
+
+    def forget_expired(self, _url): pass

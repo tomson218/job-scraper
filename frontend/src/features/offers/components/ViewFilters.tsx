@@ -66,7 +66,7 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 	const handleSortChange = (value: string) => update({ sort: value as Sort });
 
 	return (
-		<FilterRow aria-label={t('Other filters and sorting')}>
+		<FilterRow legend={t('Other filters and sorting')} legendOnDesktop={false} collapse={false}>
 			<CheckField label={t('Remote')} checked={f.remote} onChange={handleRemoteChange} />
 			<CheckField
 				label={t('Hybrid')}

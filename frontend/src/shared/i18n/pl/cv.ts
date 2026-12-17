@@ -31,8 +31,6 @@ export const cvPl = {
 	'Delete profile {name}': 'Usuń profil {name}',
 	'Delete the profile (its CV file is removed when you save)':
 		'Usuń profil (jego plik CV zostanie usunięty po zapisaniu)',
-	'Job titles (one per line – matched against the offer title)':
-		'Stanowiska (jedno w wierszu – porównywane z tytułem oferty)',
 	'Skills / technologies (one per line or comma-separated)':
 		'Umiejętności / technologie (jedna w wierszu lub po przecinku)',
 	'Years of experience': 'Lata doświadczenia',
@@ -93,4 +91,14 @@ export const cvPl = {
 	'Also add the ticked skills to the profile “{name}”': 'Dodaj też zaznaczone umiejętności do profilu „{name}”',
 	'Your match scores will count them from now on': 'Od teraz będą liczone w Twoich dopasowaniach',
 	'Download CV (.docx)': 'Pobierz CV (.docx)',
+	'Job titles (matched against the offer title)': 'Stanowiska (porównywane z tytułem oferty)',
+	'Job titles to choose from': 'Stanowiska do wyboru',
+	'Chosen job titles': 'Wybrane stanowiska',
+	'Remove {title}': 'Usuń {title}',
+	'Choose job titles…': 'Wybierz stanowiska…',
+	'Search or type a new title': 'Szukaj lub wpisz nowe stanowisko',
+	'Search job titles': 'Szukaj stanowisk',
+	'Add "{title}"': 'Dodaj „{title}”',
+	'No job title matches': 'Żadne stanowisko nie pasuje',
+	'The profile has the most titles it can keep ({max}).': 'Profil ma już najwięcej stanowisk, ile może mieć ({max}).',
 } as const satisfies Record<string, string>;

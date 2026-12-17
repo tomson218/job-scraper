@@ -29,7 +29,7 @@ export function useFilters() {
 		[status, setSearchParams],
 	);
 
-	/** Clears the filters but keeps the CV, sorting, hiding dead offers and the page size. */
+	/** Clears the filters but keeps the CV, sorting, hiding dead offers, the section and the page size. */
 	const clear = useCallback(() => {
 		setSearchParams(
 			sp => {
@@ -41,6 +41,7 @@ export function useFilters() {
 					sort: prev.sort,
 					hideDead: prev.hideDead,
 					voiRemote: prev.voiRemote,
+					section: prev.section,
 				};
 				return searchFromFilters(next, { page: 1, size: pagingFromSearch(sp).size });
 			},

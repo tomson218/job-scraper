@@ -87,5 +87,9 @@ export interface Offer {
 	req_issues?: string[];
 	/** the offer page text is saved (kept for applied offers – GET /api/offers/<uid>/text) */
 	has_text?: boolean;
+	/** ids of the user's sections the offer is in */
+	sections?: number[];
+	/** with the skills filter: the chosen skills this offer asks for (null without the filter) */
+	skill_hits?: string[] | null;
 	page_text_at?: string | null;
 }

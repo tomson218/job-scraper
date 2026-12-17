@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { ExternalLink, FolderInput, NotebookPen, ShieldCheck, Star, X } from 'lucide-react';
+import { ExternalLink, FolderInput, FolderMinus, NotebookPen, ShieldCheck, Star, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
+import { AddToSectionSelect } from '@/features/sections/components/AddToSectionSelect';
+import type { Section } from '@/features/sections/types/section';
 import type { TextKey } from '@/shared/i18n/dictionary';
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { OfferSelection } from '@/features/offers/types/ui';
@@ -23,11 +25,15 @@ interface Props {
 	/** all offers matching the filters are selected (including the ones not loaded) */
 	allMatching: boolean;
 	busy: boolean;
+	/** the user's sections (the "Add to section" list) */
+	sections: Section[];
+	/** the section being shown – its offers can be taken out of it */
+	currentSection: Section | null;
 	onAction: (a: BulkAction) => void;
 }
 
 /** Action bar for the selected offers (sticky at the bottom of the screen). */
-export function BulkBar({ count, allMatching, busy, onAction }: Props) {
+export function BulkBar({ count, allMatching, busy, sections, currentSection, onAction }: Props) {
 	const [target, setTarget] = useState<OfferStatus | ''>('');
 
 	return (
@@ -70,6 +76,28 @@ export function BulkBar({ count, allMatching, busy, onAction }: Props) {
 						{t('Move')}
 					</Button>
 				</li>
+				<li>
+					<AddToSectionSelect
+						sections={sections}
+						disabled={busy}
+						onAdd={sectionId => onAction({ type: 'section', sectionId })}
+						onNew={() => onAction({ type: 'new_section' })}
+					/>
+				</li>
+				{currentSection && (
+					<li>
+						<Button
+							variant='outline'
+							size='sm'
+							disabled={busy}
+							title={t('Take the selected offers out of "{name}" (nothing else changes)', {
+								name: currentSection.name,
+							})}
+							onClick={() => onAction({ type: 'unsection', sectionId: currentSection.id })}>
+							<FolderMinus /> {t('Remove from section')}
+						</Button>
+					</li>
+				)}
 				<li>
 					<Button
 						variant='outline'

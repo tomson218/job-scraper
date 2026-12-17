@@ -11,6 +11,7 @@ import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
 import { GroupBar } from '@/features/offers/components/GroupBar';
 import { SavedViews } from '@/features/offers/components/SavedViews';
+import { SectionBar } from '@/features/sections/components/SectionBar';
 import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
@@ -32,11 +33,11 @@ function OffersView() {
 	useEffect(() => rememberOffersPath(location.pathname + location.search), [location.pathname, location.search]);
 
 	return (
-		<main className='mx-auto grid max-w-6xl gap-1 px-4 pb-24 sm:px-7'>
+		<main className='mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-1 px-4 pb-24 sm:px-7'>
 			<h2 className='sr-only'>{t('Offers')}</h2>
 			<header className='flex flex-wrap items-end justify-between gap-2'>
 				<OfferTabs filters={filters} />
-				<menu className='flex gap-2 pb-1.5' aria-label={t('List actions')}>
+				<menu className='cluster w-full min-w-0 pb-1.5 md:w-auto' aria-label={t('List actions')}>
 					<RulesButton />
 					<li>
 						<CheckShownButton filters={filters} />
@@ -75,8 +76,9 @@ function OffersView() {
 			</header>
 			<SavedViews filters={filters} />
 			<GroupBar filters={filters} update={update} />
+			<SectionBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
-			<p className='text-hint'>
+			<p className='text-hint hidden md:block'>
 				{t('Shortcuts:')} <kbd>j</kbd>/<kbd>k</kbd> {t('next/previous')} · <kbd>s</kbd> {t('star')} ·{' '}
 				<kbd>i</kbd> {t('interesting')} · <kbd>r</kbd> {t('reject')} · <kbd>h</kbd> {t('hide')} · <kbd>a</kbd>{' '}
 				{t('applied')} · <kbd>o</kbd> {t('open')} · <kbd>x</kbd> {t('select')}

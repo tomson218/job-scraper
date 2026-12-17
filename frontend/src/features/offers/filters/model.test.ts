@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
-import { DEFAULT_FILTERS, fitsTab, normalize, toParams } from '@/features/offers/filters/model';
+import {
+	countActiveFilters,
+	DEFAULT_FILTERS,
+	fitsTab,
+	minSkillsFor,
+	normalize,
+	toParams,
+} from '@/features/offers/filters/model';
 import type { Filters } from '@/features/offers/types/filters';
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
@@ -36,6 +43,9 @@ describe('toParams', () => {
 			days: 7,
 			reviewed: '1',
 			sort: 'fit',
+			skills: ['Python', 'SQL', 'Docker'],
+			minSkills: 2,
+			section: 4,
 		});
 
 		const result = Object.fromEntries(toParams(filters));
@@ -60,6 +70,9 @@ describe('toParams', () => {
 			days: '7',
 			reviewed: '1',
 			sort: 'fit',
+			skills: 'Python,SQL,Docker',
+			min_skills: '2',
+			section: '4',
 		};
 
 		expect(result).toEqual(expected);
@@ -72,6 +85,13 @@ describe('toParams', () => {
 		const expected = { voiRemote: false, minFit: false };
 
 		expect(result).toEqual(expected);
+	});
+
+	it('sends min_skills only with skills chosen', () => {
+		const result = toParams(f({ minSkills: 3 })).has('min_skills');
+		const expected = false;
+
+		expect(result).toBe(expected);
 	});
 
 	it('replaces sorting by fit without a CV with newest', () => {
@@ -179,6 +199,60 @@ describe('normalize (keeps CV and sorting consistent)', () => {
 
 		const result = normalize({ ...prev, cv: 'cv1' }, prev).sort;
 		const expected = 'salary';
+
+		expect(result).toBe(expected);
+	});
+});
+
+describe('countActiveFilters', () => {
+	it('default filters -> 0', () => {
+		const result = countActiveFilters(f());
+		const expected = 0;
+
+		expect(result).toBe(expected);
+	});
+
+	it('counts every changed panel filter once, whatever its type', () => {
+		const result = countActiveFilters(
+			f({ sources: ['justjoin', 'pracuj'], remote: true, maxKm: 40, keyword: 'SQL' }),
+		);
+		const expected = 4;
+
+		expect(result).toBe(expected);
+	});
+
+	it('leaves out the tab, the search box and the job group (they are outside the panel)', () => {
+		const result = countActiveFilters(f({ status: 'applied', q: 'python', group: 'Data / BI' }));
+		const expected = 0;
+
+		expect(result).toBe(expected);
+	});
+});
+
+describe('minSkillsFor', () => {
+	it.each([
+		{ skills: ['a', 'b', 'c'], minSkills: 2, expected: 2 },
+		{ skills: ['a', 'b'], minSkills: 5, expected: 2 },
+		{ skills: ['a'], minSkills: 0, expected: 1 },
+		{ skills: [], minSkills: 3, expected: 1 },
+	])('$minSkills of $skills.length skills -> $expected', ({ skills, minSkills, expected }) => {
+		const result = minSkillsFor(skills, minSkills);
+
+		expect(result).toBe(expected);
+	});
+
+	it('removing skills lowers "at least" so it stays reachable', () => {
+		const prev = f({ skills: ['a', 'b', 'c'], minSkills: 3 });
+
+		const result = normalize({ ...prev, skills: ['a'] }, prev).minSkills;
+		const expected = 1;
+
+		expect(result).toBe(expected);
+	});
+
+	it('the section is not counted as a panel filter (it has its own bar)', () => {
+		const result = countActiveFilters(f({ section: 3 }));
+		const expected = 0;
 
 		expect(result).toBe(expected);
 	});

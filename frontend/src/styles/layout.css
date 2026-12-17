@@ -34,6 +34,38 @@
 		@apply flex flex-wrap items-center gap-2;
 	}
 
+	/*
+	 * chip-row: chips / controls side by side, wrapping onto the next line – nothing runs off a narrow screen.
+	 * <ChipRow> shows only its first lines on a phone, with a "+N more" button (it needs position: relative to measure).
+	 */
+	.chip-row {
+		@apply relative flex min-w-0 flex-wrap items-center gap-2;
+	}
+
+	/*
+	 * scroll-strip: one line swiped sideways (the offer tabs) – no scrollbar; <ScrollStrip> adds arrow buttons and
+	 * fades the side that has more.
+	 */
+	.scroll-strip {
+		@apply relative flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain scroll-smooth;
+		scrollbar-width: none;
+	}
+	.scroll-strip::-webkit-scrollbar {
+		display: none;
+	}
+	.scroll-strip > * {
+		@apply shrink-0;
+	}
+	.scroll-strip[data-more-right='true'] {
+		mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+	}
+	.scroll-strip[data-more-left='true'] {
+		mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+	}
+	.scroll-strip[data-more-left='true'][data-more-right='true'] {
+		mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+	}
+
 	/* ---------- field row: several labelled fields in one line (a <fieldset> without its frame) ---------- */
 	.field-row {
 		@apply m-0 flex min-w-0 flex-wrap items-end gap-4 border-0 p-0;

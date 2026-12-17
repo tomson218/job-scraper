@@ -13,8 +13,8 @@ export const commonPl = {
 	'{count} min ago': '{count} min temu',
 	'{count} h ago': '{count} godz. temu',
 	'The server did not answer in time': 'Serwer nie odpowiedział na czas',
-	'No connection to the server – is start.bat running?':
-		'Brak połączenia z serwerem – czy start.bat jest uruchomiony?',
+	'No connection to the server – is the app running (docker compose up -d)?':
+		'Brak połączenia z serwerem – czy aplikacja działa (docker compose up -d)?',
 	'No connection to the server': 'Brak połączenia z serwerem',
 	'The database is empty – start by fetching offers': 'Baza jest pusta – zacznij od pobrania ofert',
 	' (+{count} collapsed duplicates)':
@@ -26,6 +26,8 @@ export const commonPl = {
 	'last fetch {when}': 'ostatnie pobranie {when}',
 	'Job offers': 'Oferty pracy',
 	Views: 'Widoki',
+	'Open menu': 'Otwórz menu',
+	'Close menu': 'Zamknij menu',
 	Offers: 'Oferty',
 	'My CVs': 'Moje CV',
 	Requirements: 'Wymagania',
@@ -51,4 +53,7 @@ export const commonPl = {
 	Undo: 'Cofnij',
 	'Another task is running – try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
 	any: 'dowolnie',
+	'Show less': 'Pokaż mniej',
+	'Scroll left': 'Przewiń w lewo',
+	'Scroll right': 'Przewiń w prawo',
 } as const satisfies Record<string, string>;

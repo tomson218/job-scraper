@@ -1,0 +1,186 @@
+"""The README screenshots: file name -> what to do in the panel before taking it (made-up demo data, dark theme)."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Callable
+from urllib.parse import quote
+
+from playwright.sync_api import Page
+
+from browser import fake_online_check, open_view, scroll_to, settle
+from scraper.demo import catalog
+
+Shot = Callable[[Page, Path], None]
+
+SKILLS = "Python,SQL,Docker,Airflow,Spark,Power BI,dbt,Pandas"
+
+
+def _list(page: Page):
+    return page.get_by_role("button", name=re.compile(r"^Select all matching"))
+
+
+def _viewport(page: Page, out: Path) -> None:
+    page.screenshot(path=out)
+
+
+def _full(page: Page, out: Path) -> None:
+    page.screenshot(path=out, full_page=True)
+
+
+def _list_of(path: str) -> Shot:
+    def shot(page: Page, out: Path) -> None:
+        open_view(page, path)
+        scroll_to(page, _list(page))
+        _viewport(page, out)
+    return shot
+
+
+def register(page: Page, out: Path) -> None:
+    open_view(page, "/register")
+    _viewport(page, out)
+
+
+def login(page: Page, out: Path) -> None:
+    open_view(page, "/login")
+    _viewport(page, out)
+
+
+def filters(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?employment=full&english=b,none&max_min=60")
+    scroll_to(page, page.get_by_role("group", name="Contract"))
+    _viewport(page, out)
+
+
+def one_card(page: Page, out: Path) -> None:
+    first = catalog.offers()[0]
+    open_view(page, f"/offers/all?q={quote(first.company)}")
+    scroll_to(page, _list(page))
+    _viewport(page, out)
+
+
+def check_tab(page: Page, out: Path) -> None:
+    fake_online_check(page)
+    open_view(page, "/offers/remote")
+    page.get_by_role("button", name="Check this tab").click()
+    settle(page, 900)
+    _viewport(page, out)
+
+
+def bulk(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?cv=best")
+    scroll_to(page, _list(page))
+    for box in page.get_by_label("Select offer").all()[:3]:
+        box.click()
+    settle(page)
+    _viewport(page, out)
+
+
+def history(page: Page, out: Path) -> None:
+    open_view(page, "/offers/applied")
+    page.get_by_role("button", name="History").first.click()
+    settle(page)
+    _viewport(page, out)
+
+
+def interview_date(page: Page, out: Path) -> None:
+    open_view(page, "/offers/interview")
+    page.get_by_role("button", name="Interview date").first.click()
+    settle(page)
+    _viewport(page, out)
+
+
+def statistics(page: Page, out: Path) -> None:
+    open_view(page, "/statistics")
+    _full(page, out)
+
+
+def market(page: Page, out: Path) -> None:
+    open_view(page, "/market")
+    _full(page, out)
+
+
+def rules(page: Page, out: Path) -> None:
+    open_view(page, "/settings")
+    page.add_style_tag(content=".sticky-bar { display: none !important }")  # the save bar would cover the rules
+    section = page.locator("section", has=page.get_by_role("heading", name="Automatic rules")).last
+    section.scroll_into_view_if_needed()
+    section.screenshot(path=out)
+
+
+def skills_filter(page: Page, out: Path) -> None:
+    open_view(page, f"/offers/active?skills={quote(SKILLS)}&min_skills=3")
+    scroll_to(page, page.get_by_role("group", name="Skills"))
+    _viewport(page, out)
+
+
+def missing_skills(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?cv=best")
+    scroll_to(page, _list(page))
+    page.locator("article", has_text="Missing:").first.locator("[data-slot=tooltip-trigger]").first.hover()
+    settle(page, 700)
+    _viewport(page, out)
+
+
+def sections(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active")
+    page.get_by_role("navigation", name="My sections").get_by_role("button", name=re.compile("Remote shortlist")).click()
+    settle(page)
+    page.get_by_label("Select offer").first.click()
+    scroll_to(page, page.get_by_role("navigation", name="My sections"))
+    _viewport(page, out)
+
+
+def cv_job_titles(page: Page, out: Path) -> None:
+    open_view(page, "/cv")
+    page.get_by_label("Choose job titles…").first.click()
+    settle(page)
+    _viewport(page, out)
+
+
+def phone_list(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?cv=best")
+    _viewport(page, out)
+
+
+def phone_menu(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active")
+    page.get_by_role("button", name="Open menu").click()
+    settle(page)
+    _viewport(page, out)
+
+
+def phone_filters(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active")
+    page.get_by_role("button", name=re.compile("^Filters")).click()
+    scroll_to(page, page.get_by_role("group", name="Job boards"), offset=120)
+    _viewport(page, out)
+
+
+#: screenshots of the login pages (no account in the browser)
+LOGGED_OUT: dict[str, Shot] = {"01-register.png": register, "02-login.png": login}
+
+DESKTOP: dict[str, Shot] = {
+    "03-offers.png": _list_of("/offers/active?cv=best"),
+    "04-filters.png": filters,
+    "05-one-card-per-offer.png": one_card,
+    "06-check-tab.png": check_tab,
+    "07-starred.png": _list_of("/offers/starred?cv=best"),
+    "08-interesting.png": _list_of("/offers/interesting?cv=best"),
+    "09-remote.png": _list_of("/offers/remote?cv=best"),
+    "10-bulk-actions.png": bulk,
+    "11-applied.png": _list_of("/offers/applied"),
+    "12-history.png": history,
+    "13-interview.png": interview_date,
+    "14-interview-reminder.png": _list_of("/offers/interview"),
+    "15-statistics.png": statistics,
+    "16-market.png": market,
+    "17-settings-rules.png": rules,
+    "21-skills-filter.png": skills_filter,
+    "22-missing-skills.png": missing_skills,
+    "23-sections.png": sections,
+    "24-cv-job-titles.png": cv_job_titles,
+}
+
+PHONE: dict[str, Shot] = {"18-mobile.png": phone_list, "19-mobile-menu.png": phone_menu,
+                          "20-mobile-filters.png": phone_filters}

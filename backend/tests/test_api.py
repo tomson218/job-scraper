@@ -273,6 +273,21 @@ def test_fit_scores_with_cv_profile(client, sample_offers):
     assert result == expected
 
 
+@pytest.mark.parametrize("params", [{"sort": "fit"}, {"min_fit": "10"}, {"sort": "fit", "min_fit": "10"}])
+def test_fit_sort_and_minimum_work_for_an_offer_with_a_working_time(client, seed, params):
+    """Regression: scoring the whole list and then the page unpacked `employment` twice -> 500."""
+    from scraper.parsing.models import Offer
+    seed(Offer("pracuj", "Data Analyst", "https://p/9", company="Delta", tags=["SQL"], employment=["full"]))
+    client.put("/api/config", json={"cv_profiles": [
+        {"name": "Data", "skills": ["SQL"], "roles": ["Data Analyst"], "years": 1, "level": "junior"}]})
+
+    r = client.get("/api/offers", query_string={"status": "all", "cv": "best", **params})
+
+    result = (r.status_code, [o["employment"] for o in r.get_json()["offers"]])
+    expected = (200, [["full"]])
+    assert result == expected
+
+
 # ------------------------------------------------------------------ export and background jobs
 
 def test_export_xlsx(client, sample_offers):
