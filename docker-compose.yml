@@ -1,7 +1,10 @@
 # Job offers in Docker:  docker compose up -d --build   ->  http://127.0.0.1:8080
 #
 #   frontend (nginx)  --/api-->  backend (Flask + scraper)  -->  redis (cache, backend/scraper/storage/cache.py)
-#   ports on this computer (127.0.0.1 only):  panel 8080, API 5055, Redis 6379 – change with PANEL_PORT, API_PORT, REDIS_PORT
+#   ports on this computer (127.0.0.1 only):  panel 8080, API 5055 – change with PANEL_PORT, API_PORT
+#   networks:  web   – frontend <-> backend (and the internet, for fetching offers)
+#              cache – backend / scheduler <-> redis only; internal (no internet) and no port on this computer, so
+#                      nothing but the backend reaches Redis. Inspect it with:  docker compose exec redis redis-cli
 #   data: the ./data folder of your computer (offers.db, config.json, cv/)
 #   scripts\check-starred.bat, check-interesting.bat and diagnostics.bat run inside the backend container
 
@@ -34,6 +37,7 @@ services:
       - ./data:/data
     # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"
+    networks: [web, cache]
     # The panel calls the API through the frontend's nginx; this port is for calling it directly
     # (Swagger UI at /api/docs, curl, scripts). Local only, like the panel.
     ports:
@@ -47,6 +51,8 @@ services:
     restart: unless-stopped
     environment:
       API_UPSTREAM: http://backend:5055
+    # only the API – the frontend never sees Redis
+    networks: [web]
     depends_on:
       backend:
         condition: service_healthy
@@ -72,6 +78,7 @@ services:
     volumes:
       - ./data:/data
     shm_size: "1gb"
+    networks: [web, cache]
     depends_on:
       backend:
         condition: service_healthy
@@ -94,14 +101,18 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
     volumes:
       - redis-data:/data
-    # for redis-cli / a GUI on this computer; local only – this Redis has no password
-    ports:
-      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    # no `ports:` on purpose – Redis has no password, so only the backend (network `cache`) may reach it
+    networks: [cache]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+networks:
+  web:
+  cache:
+    internal: true
 
 volumes:
   redis-data:

@@ -434,17 +434,21 @@ Ports on your computer – all bound to `127.0.0.1` only:
 |---|---|---|
 | **8080** | the panel – **http://127.0.0.1:8080** | `PANEL_PORT` |
 | 5055 | the API directly – e.g. Swagger UI at http://127.0.0.1:5055/api/docs | `API_PORT` |
-| 6379 | Redis – e.g. `redis-cli -p 6379` | `REDIS_PORT` |
 
-E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken (6379 may be taken by a Redis you
-already run). The `scheduler` has no port – it only runs the fetch.
+E.g. `PANEL_PORT=9000 API_PORT=5056 docker compose up -d` when a port is taken. The `scheduler` has no port – it only
+runs the fetch, and neither has `redis`: see below.
+
+**Only the backend reaches Redis.** Redis has no port on your computer and lives on its own internal Docker network,
+`cache`, shared only with `backend` and `scheduler` (the same backend code). The `frontend` is only on the `web` network
+with the backend, so neither the panel's nginx, other programs on your computer nor your local network can talk to Redis
+(it has no password, so it must not be reachable). To look inside: `docker compose exec redis redis-cli`.
 
 | Container | What it does |
 |---|---|
 | `frontend` | nginx: the built React panel + proxying `/api` to the backend (`frontend/Dockerfile`, `frontend/nginx.conf.template`) |
 | `backend` | Flask (gunicorn, 1 process) + scraper with headless Chromium (`backend/Dockerfile`); API on port 5055 |
 | `scheduler` | optional: fetches offers every `SCRAPE_INTERVAL_HOURS` hours (default 8): `docker compose --profile scheduler up -d` |
-| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume; port 6379 |
+| `redis` | cache of search results and expired offers (see below); `redis:7-alpine`, kept in the `redis-data` volume; no port – reachable only from the backend |
 
 - **Your data stays on your disk.** The database is SQLite – a single file, so there is no separate database
   container. `docker-compose.yml` mounts your **`./data` folder** into the containers as `/data` (`offers.db`,

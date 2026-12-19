@@ -110,6 +110,13 @@ jobs:
           curl -fsS http://127.0.0.1:8080/ | grep -q 'id="root"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"ok"'
           curl -fsS http://127.0.0.1:8080/api/health | grep -q '"cache":"redis"'   # the backend reached Redis
+          # only the backend reaches Redis: no port on this machine, nothing on the frontend's network gets through
+          if (exec 3<>/dev/tcp/127.0.0.1/6379) 2>/dev/null; then echo "Redis is reachable from the host"; exit 1; fi
+          docker compose exec -T backend python -c "import socket; socket.create_connection(('redis', 6379), 2)"
+          if docker run --rm --network job-offers_web --entrypoint python job-offers-backend:ci \
+               -c "import socket; socket.create_connection(('redis', 6379), 2)"; then
+            echo "Redis is reachable from the frontend's network"; exit 1
+          fi
           # the API needs a login: a guest gets 401, a fresh CI account (cookie jar) gets the list
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8080/api/offers?limit=1')" = 401
           curl -fsS -c cookies.txt -H 'Content-Type: application/json' \
