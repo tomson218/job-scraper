@@ -1,0 +1,156 @@
+%% Class diagram – scraping core (scraper/jobs, scraper/sources, scraper/web, scraper/storage/cache)
+classDiagram
+    direction TB
+
+    class Runner {
+        -_thread: Thread
+        -_stop: Event
+        +log_lines: deque~str~
+        +state: dict
+        +start(only) bool
+        +start_alive(uids) bool
+        +start_travel(user_id, uids) bool
+        +stop()
+        +running: bool
+        +status() dict
+        +run(only, check_alive) dict
+        +run_alive(uids) dict
+        +run_travel(user_id, uids) dict
+        -_run_source(cls, ctx, cfg) dict
+        -_after_fetch(user_id, started)
+        -_alive(cfg, uids) dict
+        -_travel(cfg, user_id, uids) dict
+        -_rules(cfg, user_id) dict
+        -_notify(cfg, user_id, since) dict
+        -_backup()
+    }
+    note for Runner "Singleton RUNNER – one job at a time,<br/>the panel polls status() every second"
+
+    class Context {
+        +cfg: dict
+        +log: Callable
+        +should_stop: Callable
+        +http: Http
+        +cache: OfferCache
+        -_browser: Browser
+        +browser: Browser «lazy»
+        +close()
+    }
+
+    class Source {
+        <<abstract>>
+        +key: str$
+        +name: str$
+        +local_filter: bool$
+        +ctx: Context
+        +cfg: dict
+        +max_pages: int
+        +keywords: list~str~
+        +fetch() list~Offer~
+        +search(term) list~Offer~*
+        +tag(offers, entry) list~Offer~
+        +log(msg)
+        +search_term(entry)$ str
+        +label(entry)$ str
+    }
+
+    class ListingSource {
+        +local_filter = True
+        +fetch() list~Offer~
+    }
+
+    class JustJoin
+    class NoFluffJobs
+    class Pracuj
+    class TheProtocol
+    class Olx
+    class LinkedIn
+    class Remotive {
+        +fetch() list~Offer~
+    }
+    class Cbop
+    class PracaPl
+    class InfoPraca
+    class Aplikuj
+    class SolidJobs
+    class InHire
+
+    Source <|-- JustJoin
+    Source <|-- NoFluffJobs
+    Source <|-- Pracuj
+    Source <|-- TheProtocol
+    Source <|-- Olx
+    Source <|-- LinkedIn
+    Source <|-- Remotive
+    Source <|-- Cbop
+    Source <|-- PracaPl
+    Source <|-- InfoPraca
+    Source <|-- Aplikuj
+    Source <|-- ListingSource
+    ListingSource <|-- SolidJobs
+    ListingSource <|-- InHire
+
+    class Offer {
+        <<dataclass>>
+        +source: str
+        +title: str
+        +url: str
+        +company: str
+        +location: str
+        +remote: bool
+        +salary_min / salary_max: float
+        +salary_currency / period / text: str
+        +level: str
+        +published_at: str
+        +tags: list~str~
+        +keywords: list~str~
+        +contracts: list~str~
+        +employment: list~str~
+        +work_mode: str
+        +company_url: str
+        +uid: str «property»
+        +dup_key: str «property»
+        +finalize() Offer
+        +monthly_range() tuple
+        +to_row() dict
+    }
+
+    class Http {
+        +get(url, params, headers, timeout) Response
+        +post_json(url, body, ...) Response
+        -_wait()
+        -_check(r)$
+    }
+    class Browser {
+        +headless: bool
+        +render(url, scrolls, wait_ms, click_more) dict
+        +close()
+        -_dismiss_popups(page)$
+    }
+    class OfferCache {
+        +is_on: bool
+        +search(source, term, pages, run) tuple
+        +cached_search(...) list~Offer~
+        +save_search(...)
+        +mark_expired(urls)
+        +forget_expired(url)
+        +expired_urls(urls) set~str~
+        +warm_expired(load_urls) int
+    }
+    class FatalSourceError {
+        +fatal = True
+    }
+    class Blocked
+    Exception <|-- FatalSourceError
+    Exception <|-- Blocked
+
+    Runner ..> Context : creates per run
+    Runner ..> Source : instantiates each enabled adapter
+    Runner ..> Offer : filters, dedups, db.upsert()
+    Context *-- Http
+    Context o-- Browser
+    Context o-- OfferCache
+    Source --> Context
+    Source ..> Offer : produces
+    Source ..> FatalSourceError : raises
+    Http ..> Blocked : raises

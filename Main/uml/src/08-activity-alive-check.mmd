@@ -1,0 +1,21 @@
+%% Activity diagram – "is the offer still online?" check (scraper/jobs/alive.py)
+flowchart TD
+    s((start)) --> load["load offers to check<br/>(all or selected uids)"]
+    load --> group["group by job board host"]
+    group --> fork{{"fork: one thread per host"}}
+    fork --> next{"next offer on this host?<br/>and not stopped"}
+    next -- no --> join{{"join threads"}}
+    next -- yes --> get["GET url (follow redirects),<br/>pause between requests"]
+    get --> code{"response"}
+    code -- "404 / 410" --> dead["dead: removed from the job board"]
+    code -- "redirect to list / home" --> dead2["dead: redirect to the list"]
+    code -- "403 / 429 / challenge / no network" --> unk["unknown: try next time"]
+    code -- "200" --> text{"page text contains an<br/>expired-offer phrase?"}
+    text -- yes --> dead3["dead: offer expired"]
+    text -- no --> okk["ok + extract required years,<br/>skills, English level, employer URL"]
+    dead & dead2 & dead3 --> gone["mark expired in Redis,<br/>release from starred / interesting lists"]
+    gone --> saveR["save_result()"]
+    okk --> saveR
+    unk --> saveR
+    saveR --> next
+    join --> e((end: counts ok / dead / unknown))

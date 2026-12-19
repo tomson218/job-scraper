@@ -1,0 +1,25 @@
+%% Activity diagram – one job board inside Runner._run_source() and Source.fetch()
+flowchart TD
+    start((start)) --> inst["src = cls(ctx)"]
+    inst --> kw{"next keyword phrase?<br/>and not stop requested"}
+    kw -- no --> collected["all offers collected"]
+    kw -- yes --> cache{"result in Redis<br/>cache?"}
+    cache -- yes --> tag
+    cache -- no --> fetch["search(term):<br/>HTTP / Playwright → parse → Offer.finalize()"]
+    fetch --> ok{"error?"}
+    ok -- no --> save["save to cache"] --> tag["tag offers with the phrase,<br/>errors_in_row = 0"] --> kw
+    ok -- yes --> cnt["log short_error,<br/>errors_in_row += 1"]
+    cnt --> fatal{"fatal error, or 3 errors<br/>in a row with nothing found?"}
+    fatal -- no --> kw
+    fatal -- yes --> raise["raise FatalSourceError"] --> err["stats: found 0, error msg"] --> stop((end))
+
+    collected --> exp["drop URLs known to be expired (cache)"]
+    exp --> each{"next offer?"}
+    each -- no --> up["db.upsert(kept)<br/>new offers / variants (dup_of)"] --> st["stats: found, new, secs"] --> stop
+    each -- yes --> valid{"has title and URL,<br/>not excluded phrase?"}
+    valid -- no --> each
+    valid -- yes --> strict{"strict_title_match and<br/>no keyword in title/tags?"}
+    strict -- yes --> each
+    strict -- no --> dup{"uid already kept?"}
+    dup -- yes --> merge["merge keywords into kept offer"] --> each
+    dup -- no --> keep["keep offer"] --> each

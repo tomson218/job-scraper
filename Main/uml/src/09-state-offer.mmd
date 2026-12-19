@@ -1,0 +1,30 @@
+%% State diagram – an offer's per-user status (offer_state.status) and its online state (offers.alive)
+stateDiagram-v2
+    direction LR
+    state "Per-user status" as Status {
+        [*] --> new : first seen by a scrape
+        new --> interesting : user / rule
+        new --> hidden : user / rule / blacklist
+        new --> rejected : user / rule
+        interesting --> applied : "Apply with CV"
+        applied --> interview : interview date set
+        applied --> rejected : employer said no
+        interview --> rejected
+        interesting --> hidden
+        hidden --> new : undo rules / manual
+        rejected --> new : manual
+        note right of applied
+            each change is written to offer_events
+            (timeline); a follow-up reminder can be logged
+        end note
+    }
+    state "Online state" as Alive {
+        [*] --> not_checked
+        not_checked --> ok : 200
+        not_checked --> dead : 404 / redirect / expired text
+        not_checked --> unknown : blocked / no network
+        unknown --> ok
+        unknown --> dead
+        ok --> dead : later check
+        dead --> [*] : leaves starred / interesting lists
+    }
