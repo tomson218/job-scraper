@@ -23,48 +23,78 @@ def _activity(r) -> tuple:
     return (-(st + 3 * (r["starred"] or 0) + 2 * bool(r["note"])), r["first_seen"] or "")
 
 
+def _merge_olx_copies(con: sqlite3.Connection, r, other, new_uid: str, new_url: str) -> None:
+    """Two copies of the same ad – keep the one with your status / note."""
+    keep, drop = sorted([r, other], key=_activity)
+    con.execute("DELETE FROM offers WHERE uid=?", (drop["uid"],))
+    if keep["uid"] != new_uid:
+        con.execute("UPDATE offers SET uid=?, url=?, first_seen=MIN(first_seen, ?) WHERE uid=?",
+                    (new_uid, new_url, drop["first_seen"], keep["uid"]))
+
+
+def _normalize_olx_url(con: sqlite3.Connection, r) -> None:
+    new_url = canonical_url(r["url"])
+    new_uid = _uid("olx", new_url)
+    if new_uid == r["uid"]:
+        return
+    other = con.execute("SELECT * FROM offers WHERE uid=?", (new_uid,)).fetchone()
+    if other is None:
+        con.execute("UPDATE offers SET uid=?, url=? WHERE uid=?", (new_uid, new_url, r["uid"]))
+    else:
+        _merge_olx_copies(con, r, other, new_uid, new_url)
+
+
+def is_misplaced_location(source: str, loc: str) -> bool:
+    """solid.jobs / inhire put a technology into the location field."""
+    return source in ("solidjobs", "inhire") and bool(loc) and not geo.looks_like_location(loc, models.EXTRA_CITIES)
+
+
+def _text(r, column: str) -> str:
+    return r[column] or ""
+
+
+def _with_tag(tags: str, tag: str) -> str:
+    return ", ".join(dict.fromkeys([*(t for t in tags.split(", ") if t), tag]))
+
+
+def _fix_listing_fields(con: sqlite3.Connection, r) -> None:
+    loc, tags = _text(r, "location"), _text(r, "tags")
+    if is_misplaced_location(r["source"], loc):
+        tags, loc = _with_tag(tags, loc), ""
+    contracts = detect_contracts(" | ".join([_text(r, "title"), _text(r, "salary_text"), tags]))
+    con.execute("UPDATE offers SET location=?, tags=?, contract=?, voivodeship=? WHERE uid=?",
+                (loc, tags, pack(contracts), pack(geo.voivodeships(loc, models.EXTRA_CITIES)), r["uid"]))
+
+
+def _row_keywords(rows) -> list[str]:
+    return sorted({k for r in rows for k in (r["keywords"] or "").split(", ") if k})
+
+
+def _collapse_variants(con: sqlite3.Connection, g) -> None:
+    """The most important copy stays the main offer; the rest become its variants (dup_of)."""
+    rows = con.execute("SELECT * FROM offers WHERE source=? AND dup_key=? AND dup_of IS NULL",
+                       (g["source"], g["dup_key"])).fetchall()
+    rows = sorted(rows, key=_activity)
+    main, rest = rows[0], rows[1:]
+    loc = merge_locations([main["location"], *(r["location"] for r in rest)])
+    con.execute("UPDATE offers SET location=?, voivodeship=?, keywords=?, last_seen=? WHERE uid=?",
+                (loc, pack(geo.voivodeships(loc, models.EXTRA_CITIES)), ", ".join(_row_keywords(rows)),
+                 max(r["last_seen"] for r in rows), main["uid"]))
+    con.executemany("UPDATE offers SET dup_of=? WHERE uid=?", [(main["uid"], r["uid"]) for r in rest])
+
+
 def _migrate_v2(con: sqlite3.Connection) -> None:
     # 1) OLX: normalised URLs (previously the same ad came back as "new")
-    olx = con.execute("SELECT * FROM offers WHERE source='olx'").fetchall()
-    for r in olx:
-        new_url = canonical_url(r["url"])
-        new_uid = _uid("olx", new_url)
-        if new_uid == r["uid"]:
-            continue
-        other = con.execute("SELECT * FROM offers WHERE uid=?", (new_uid,)).fetchone()
-        if other is None:
-            con.execute("UPDATE offers SET uid=?, url=? WHERE uid=?", (new_uid, new_url, r["uid"]))
-        else:  # two copies of the same ad – keep the one with your status / note
-            keep, drop = sorted([r, other], key=_activity)
-            con.execute("DELETE FROM offers WHERE uid=?", (drop["uid"],))
-            if keep["uid"] != new_uid:
-                con.execute("UPDATE offers SET uid=?, url=?, first_seen=MIN(first_seen, ?) WHERE uid=?",
-                            (new_uid, new_url, drop["first_seen"], keep["uid"]))
-
+    for r in con.execute("SELECT * FROM offers WHERE source='olx'").fetchall():
+        _normalize_olx_url(con, r)
     # 2) contract, voivodeship, location fix from solid.jobs / inhire
     for r in con.execute("SELECT uid, source, title, location, tags, salary_text FROM offers").fetchall():
-        loc, tags = r["location"] or "", r["tags"] or ""
-        if r["source"] in ("solidjobs", "inhire") and loc and not geo.looks_like_location(loc, models.EXTRA_CITIES):
-            tags = ", ".join(dict.fromkeys([*(t for t in tags.split(", ") if t), loc]))
-            loc = ""
-        contracts = detect_contracts(" | ".join([r["title"] or "", r["salary_text"] or "", tags]))
-        con.execute("UPDATE offers SET location=?, tags=?, contract=?, voivodeship=? WHERE uid=?",
-                    (loc, tags, pack(contracts), pack(geo.voivodeships(loc, models.EXTRA_CITIES)), r["uid"]))
-
+        _fix_listing_fields(con, r)
     # 3) variants of the same offer on one board (e.g. justjoin: a separate entry for every city)
     groups = con.execute("SELECT source, dup_key FROM offers WHERE COALESCE(dup_key,'')!='' AND dup_of IS NULL "
                          "GROUP BY source, dup_key HAVING COUNT(*) > 1").fetchall()
     for g in groups:
-        rows = con.execute("SELECT * FROM offers WHERE source=? AND dup_key=? AND dup_of IS NULL",
-                           (g["source"], g["dup_key"])).fetchall()
-        rows = sorted(rows, key=_activity)
-        main, rest = rows[0], rows[1:]
-        loc = merge_locations([main["location"], *(r["location"] for r in rest)])
-        kws = sorted({k for r in rows for k in (r["keywords"] or "").split(", ") if k})
-        con.execute("UPDATE offers SET location=?, voivodeship=?, keywords=?, last_seen=? WHERE uid=?",
-                    (loc, pack(geo.voivodeships(loc, models.EXTRA_CITIES)), ", ".join(kws),
-                     max(r["last_seen"] for r in rows), main["uid"]))
-        con.executemany("UPDATE offers SET dup_of=? WHERE uid=?", [(main["uid"], r["uid"]) for r in rest])
+        _collapse_variants(con, g)
 
 
 def _migrate_v3(con: sqlite3.Connection) -> None:
@@ -230,15 +260,21 @@ def _migrate_v13(con: sqlite3.Connection) -> None:
     con.execute("UPDATE users SET role='admin' WHERE id=(SELECT MIN(id) FROM users)")
 
 
+def _location_parts(locs: Iterable[str]) -> list[str]:
+    return [p.strip() for loc in locs for p in (loc or "").split(",") if p.strip()]
+
+
+def is_remote_place(place: str) -> bool:
+    return place.lower().startswith("zdaln")
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []
     seen = set()
-    for loc in locs:
-        for p in (loc or "").split(","):
-            p = p.strip()
-            if p and geo.norm(p) not in seen:
-                seen.add(geo.norm(p))
-                parts.append(p)
-    parts.sort(key=lambda p: 0 if p.lower().startswith("zdaln") else 1)
+    for p in _location_parts(locs):
+        if geo.norm(p) not in seen:
+            seen.add(geo.norm(p))
+            parts.append(p)
+    parts.sort(key=lambda p: 0 if is_remote_place(p) else 1)
     return ", ".join(parts)[:limit]

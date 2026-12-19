@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Callable, Optional
 
+import requests
+
 from scraper.storage import cache
 from scraper.settings.config import keyword_variants, keyword_label
 from scraper.parsing.models import Offer
@@ -76,19 +78,26 @@ class Source:
             if self.ctx.should_stop():
                 break
             try:
-                term = self.search_term(entry)
-                got, is_cached = self.ctx.cache.search(self.key, term, self.max_pages, lambda: self.search(term))
-                self.tag(got, entry)
-                self.log(f"\"{term}\": {len(got)} offers" + (" (from the cache)" if is_cached else ""))
-                out.extend(got)
+                out.extend(self._search_entry(entry))
                 errors_in_row = 0
             except Exception as e:  # one bad result does not spoil the whole board
-                msg = short_error(e)
-                self.log(f"\"{self.search_term(entry)}\": error – {msg}")
                 errors_in_row += 1
-                if getattr(e, "fatal", False) or (errors_in_row >= 3 and not out):
-                    raise FatalSourceError(msg) from e
+                self._on_error(e, entry, errors_in_row, out)
         return out
+
+    def _search_entry(self, entry: str) -> list[Offer]:
+        term = self.search_term(entry)
+        got, is_cached = self.ctx.cache.search(self.key, term, self.max_pages, lambda: self.search(term))
+        self.tag(got, entry)
+        self.log(f"\"{term}\": {len(got)} offers" + (" (from the cache)" if is_cached else ""))
+        return got
+
+    def _on_error(self, e: Exception, entry: str, errors_in_row: int, out: list[Offer]) -> None:
+        """Logs a phrase that failed; raises when there is no point in asking about further phrases."""
+        msg = short_error(e)
+        self.log(f"\"{self.search_term(entry)}\": error – {msg}")
+        if is_fatal(e, errors_in_row, out):
+            raise FatalSourceError(msg) from e
 
     def search(self, term: str) -> list[Offer]:
         raise NotImplementedError
@@ -99,20 +108,56 @@ class FatalSourceError(Exception):
     fatal = True
 
 
+def is_fatal(e: Exception, errors_in_row: int, out: list[Offer]) -> bool:
+    """A permanent block, or three errors in a row before anything was found."""
+    return getattr(e, "fatal", False) or (errors_in_row >= 3 and not out)
+
+
+def _host(e: Exception) -> str:
+    url = getattr(getattr(e, "request", None), "url", "") or ""
+    return url.split("/")[2] if url.count("/") >= 2 else "serwerem"
+
+
+def is_connection_error(e: Exception) -> bool:
+    return isinstance(e, requests.exceptions.ConnectionError)
+
+
+def is_timeout(e: Exception) -> bool:
+    return isinstance(e, requests.exceptions.Timeout)
+
+
+def is_http_error(e: Exception) -> bool:
+    return isinstance(e, requests.exceptions.HTTPError) and e.response is not None
+
+
+def is_not_json(e: Exception) -> bool:
+    return isinstance(e, ValueError) and "JSON" in str(e)
+
+
+#: (kind of error, its short description) – the first match decides
+_ERROR_TEXTS: tuple[tuple[Callable[[Exception], bool], Callable[[Exception], str]], ...] = (
+    (is_connection_error, lambda e: f"no connection to {_host(e)} (internet / firewall / proxy?)"),
+    (is_timeout, lambda e: "przekroczony czas odpowiedzi"),
+    (is_http_error, lambda e: f"HTTP {e.response.status_code}"),
+    (is_not_json, lambda e: "the answer is not JSON (did the job board change its API?)"),
+)
+
+
 def short_error(e: Exception) -> str:
     """Readable, short error description instead of a requests exception stack."""
-    import requests
-    if isinstance(e, requests.exceptions.ConnectionError):
-        host = getattr(getattr(e, "request", None), "url", "") or ""
-        host = host.split("/")[2] if host.count("/") >= 2 else "serwerem"
-        return f"no connection to {host} (internet / firewall / proxy?)"
-    if isinstance(e, requests.exceptions.Timeout):
-        return "przekroczony czas odpowiedzi"
-    if isinstance(e, requests.exceptions.HTTPError) and e.response is not None:
-        return f"HTTP {e.response.status_code}"
-    if isinstance(e, ValueError) and "JSON" in str(e):
-        return "the answer is not JSON (did the job board change its API?)"
+    for matches, describe in _ERROR_TEXTS:
+        if matches(e):
+            return describe(e)
     return str(e)[:200] or type(e).__name__
+
+
+def has_href(link) -> bool:
+    """A link element with a target."""
+    return link is not None and bool(link.get("href"))
+
+
+def absolute(href: str, base: str) -> str:
+    return href if href.startswith("http") else base + href
 
 
 def first(*vals) -> Optional[str]:

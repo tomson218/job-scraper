@@ -157,47 +157,65 @@ def _extra(cfg_extra: dict | None) -> dict:
     return {norm(k): v for k, v in (cfg_extra or {}).items() if v in VOIVODESHIPS}
 
 
-def voivodeships(text: str, extra_cities: dict | None = None) -> list[str]:
-    """Returns the list of voivodeship slugs in order of appearance (no repeats)."""
-    if not text:
-        return []
+def _index(extra_cities: dict | None) -> tuple[dict, list[str]]:
+    """(place -> voivodeship, places longest first), with the user's extra cities."""
     idx, names = _city_index()
     extra = _extra(extra_cities)
-    if extra:
-        idx = {**idx, **extra}
-        names = sorted(idx, key=len, reverse=True)
-    t = " " + norm(text) + " "
-    found: list[tuple[int, str]] = []
+    if not extra:
+        return idx, names
+    idx = {**idx, **extra}
+    return idx, sorted(idx, key=len, reverse=True)
 
-    # 1) cities (longest first; matches are cut out so "Tomaszów Mazowiecki" does not yield mazowieckie)
-    for name in names:
+
+def _cut_names(t: str, pairs, found: list[tuple[int, str]]) -> str:
+    """Records every (position, voivodeship) of the names (longest first) and blanks the match out, so
+    "Tomaszów Mazowiecki" does not also yield mazowieckie."""
+    for name, voi in pairs:
         needle = f" {name} "
         while needle in t:
             pos = t.index(needle)
-            found.append((pos, idx[name]))
-            t = t[:pos] + " " + "_" * (len(name)) + " " + t[pos + len(needle):]
+            found.append((pos, voi))
+            t = t[:pos] + " " + "_" * len(name) + " " + t[pos + len(needle):]
+    return t
 
-    # 2) counties: "powiat jędrzejowski", "pow. kielecki"
+
+def _cut_counties(t: str, idx: dict, found: list[tuple[int, str]]) -> str:
+    """Counties: "powiat jędrzejowski", "pow. kielecki"."""
     for m in re.finditer(r"\bpow(?:iat)?\s+([a-z]+)", t):
         voi = _powiat(m.group(1), idx)
         if voi:
             found.append((m.start(), voi))
         t = t[:m.start()] + "_" * (m.end() - m.start()) + t[m.end():]
+    return t
 
-    # 3) voivodeship / region names
-    pairs = sorted(((n, v) for v, ns in _REGION_NAMES.items() for n in ns), key=lambda p: -len(p[0]))
-    for n, voi in pairs:
-        needle = f" {n} "
-        while needle in t:
-            pos = t.index(needle)
-            found.append((pos, voi))
-            t = t[:pos] + " " + "_" * len(n) + " " + t[pos + len(needle):]
 
+def _region_pairs() -> list[tuple[str, str]]:
+    return sorted(((n, v) for v, ns in _REGION_NAMES.items() for n in ns), key=lambda p: -len(p[0]))
+
+
+def _unique_in_order(found: list[tuple[int, str]]) -> list[str]:
     out: list[str] = []
     for _pos, v in sorted(found):
         if v and v not in out:
             out.append(v)
     return out
+
+
+def voivodeships(text: str, extra_cities: dict | None = None) -> list[str]:
+    """Returns the list of voivodeship slugs in order of appearance (no repeats)."""
+    if not text:
+        return []
+    idx, names = _index(extra_cities)
+    found: list[tuple[int, str]] = []
+    t = " " + norm(text) + " "
+    t = _cut_names(t, [(name, idx[name]) for name in names], found)   # 1) cities
+    t = _cut_counties(t, idx, found)                                   # 2) counties
+    _cut_names(t, _region_pairs(), found)                              # 3) voivodeship / region names
+    return _unique_in_order(found)
+
+
+def _stem_hits(stem: str, idx: dict) -> set[str]:
+    return {v for name, v in idx.items() if name.replace(" ", "").startswith(stem)}
 
 
 def _powiat(adj: str, idx: dict) -> str:
@@ -206,7 +224,7 @@ def _powiat(adj: str, idx: dict) -> str:
     stem = re.sub(r"(owski|ewski|inski|ynski|cki|dzki|ski|ny)$", "", adj)
     # "kielecki" -> "kiele" -> "kiel" (Kielce); shorten until there is a unique match
     while len(stem) >= 4:
-        hits = {v for name, v in idx.items() if name.replace(" ", "").startswith(stem)}
+        hits = _stem_hits(stem, idx)
         if len(hits) == 1:
             return hits.pop()
         if len(hits) > 1:

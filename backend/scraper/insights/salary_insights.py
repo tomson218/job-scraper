@@ -47,18 +47,26 @@ def _group_of(offer: dict, groups: list[dict]) -> str | None:
     return next((g["name"] for g in groups if _matches(offer.get("title") or "", g)), None)
 
 
+def has_pay_and_group(pay, group) -> bool:
+    return is_present(pay) and is_present(group)
+
+
+def _typical(pays: dict[tuple, list[float]]) -> dict:
+    return {key: {"typical": round(median(values)), "count": len(values)}
+            for key, values in pays.items() if len(values) >= MIN_OFFERS}
+
+
 def table(offers: list[dict], groups: list[dict]) -> dict:
     """{(group, region slug or None = everywhere): {"typical", "count"}} – only with enough offers."""
     pays: dict[tuple, list[float]] = {}
     for offer in offers:
         pay = _pay(offer)
         group = _group_of(offer, groups)
-        if not (is_present(pay) and is_present(group)):
+        if not has_pay_and_group(pay, group):
             continue
         for region in (None, *unpack(offer.get("voivodeship"))):
             pays.setdefault((group, region), []).append(pay)
-    return {key: {"typical": round(median(values)), "count": len(values)}
-            for key, values in pays.items() if len(values) >= MIN_OFFERS}
+    return _typical(pays)
 
 
 #: what the table was last built from -> the table (rebuilding it on every page of offers cost most of the request)
@@ -91,14 +99,19 @@ def _region_name(region: str | None) -> str:
     return geo.VOIVODESHIPS.get(region, "all Poland")
 
 
+def _typical_key(offer: dict, group: str, typical_pay: dict) -> tuple | None:
+    """(group, region) of the offer's own region when it has enough offers, else (group, None) = all Poland."""
+    keys = [(group, region) for region in (*unpack(offer.get("voivodeship")), None)]
+    return next((k for k in keys if k in typical_pay), None)
+
+
 def compare(offer: dict, groups: list[dict], typical_pay: dict) -> dict | None:
     """The offer against its group in its own region, or in all Poland when the region has too few offers."""
     pay = _pay(offer)
     group = _group_of(offer, groups)
-    if not (is_present(pay) and is_present(group)):
+    if not has_pay_and_group(pay, group):
         return None
-    keys = [(group, region) for region in (*unpack(offer.get("voivodeship")), None)]
-    key = next((k for k in keys if k in typical_pay), None)
+    key = _typical_key(offer, group, typical_pay)
     if not key:
         return None
     found = typical_pay[key]

@@ -612,7 +612,7 @@ backend/                  Python (Flask) – API + scraper
     sources/              job board adapters (one file = one board, common Source class)
     common/               small helpers shared by the packages
   tests/                  pytest (offline, never touches data/)
-  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest, pytest-cov + pyyaml
+  requirements.txt        runtime dependencies; requirements-dev.txt adds pytest, pytest-cov, pyyaml + radon
   .coveragerc             what backend coverage measures (api/, scraper/, app.py) and its 80% minimum
   config.default.json     default settings
 frontend/                 React + TypeScript + Vite + React Router + TanStack Query + axios + shadcn/ui (Tailwind CSS v4)
@@ -673,6 +673,7 @@ cd frontend && npm install && npm run dev
 
 ```
 cd backend  && pytest                      # API, docs ↔ code, parsers, database, CV files – offline, isolated temp data
+                                           # (also: no function more complex than 6 – tests/test_complexity.py)
 cd frontend && npm test                    # Vitest + Testing Library + MSW: API hooks (TanStack Query), views with the router
 cd backend  && pytest --cov                # the same + coverage report; fails below 80%
 cd frontend && npm run test:coverage       # coverage report in frontend/coverage/; fails below 80%

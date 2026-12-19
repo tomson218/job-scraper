@@ -82,30 +82,52 @@ def city_of(part: str, extra_cities: dict | None = None) -> str:
     return names[max(found, key=len)] if found else ""
 
 
+def _raw_parts(location: str) -> list[str]:
+    return [_clean(x) for x in re.split(r"[,;|/]", location or "")]
+
+
+def is_place_part(part: str) -> bool:
+    return bool(part) and not is_skipped_part(part)
+
+
+def _parts(location: str) -> list[str]:
+    return [p for p in _raw_parts(location) if is_place_part(p)]
+
+
+def _unknown_town_places(location: str, parts: list[str]) -> list[Place]:
+    """A small town missing from the dictionary – with its county when the offer gives it: "Oksa, powiat jędrzejowski"."""
+    powiat = _POWIAT.search(location or "")
+    suffix = f", powiat {powiat.group(1)}" if powiat else ""
+    return [Place(f"{p}{suffix}", p) for p in parts[:3]]
+
+
+def _with_part(out: list[Place], pending: list[str], part: str, city: str) -> list[str]:
+    """Adds one fragment to `out`; returns the fragments still waiting for a city (e.g. a street before it)."""
+    if city:
+        out.append(Place(", ".join([*pending, part]), city))
+        return []
+    if out:
+        last = out[-1]
+        out[-1] = Place(f"{part}, {last.query}", last.city)
+        return pending
+    pending.append(part)
+    return pending
+
+
 def places(location: str, extra_cities: dict | None = None) -> list[Place]:
     """'Warszawa, Wola, Zdalnie, Kraków' -> [Place('Wola, Warszawa', 'Warszawa'), Place('Kraków', 'Kraków')].
 
     Fragments that are not a city (district, street) are attached to the neighbouring city – a more precise address.
     When no city is recognized, the fragments themselves are queried (a small town missing from the dictionary).
     """
-    powiat = _POWIAT.search(location or "")
-    parts = [p for p in (_clean(x) for x in re.split(r"[,;|/]", location or "")) if p and not is_skipped_part(p)]
+    parts = _parts(location)
     cities = [city_of(p, extra_cities) for p in parts]
     if not any(cities):
-        # a small town missing from the dictionary – with its county when the offer gives it: "Oksa, powiat jędrzejowski"
-        suffix = f", powiat {powiat.group(1)}" if powiat else ""
-        return [Place(f"{p}{suffix}", p) for p in parts[:3]]
+        return _unknown_town_places(location, parts)
     out: list[Place] = []
-    pending: list[str] = []            # fragments before the first city (e.g. a street)
+    pending: list[str] = []
     for part, city in zip(parts, cities):
-        if city:
-            out.append(Place(", ".join([*pending, part]), city))
-            pending = []
-        elif out:
-            last = out[-1]
-            out[-1] = Place(f"{part}, {last.query}", last.city)
-        else:
-            pending.append(part)
+        pending = _with_part(out, pending, part, city)
     unique = list(dict.fromkeys(out))
     return unique[:MAX_PLACES_PER_OFFER]
 
@@ -172,8 +194,8 @@ class Geocoder:
         return point
 
 
-def routes(session: requests.Session, home: Point, dests: list[Point]) -> dict[str, tuple[float, float]]:
-    """{point key: (km, minutes)} – from the cache, missing ones from OSRM (table: from home to many places at once)."""
+def _split_cached(home: Point, dests: list[Point]) -> tuple[dict[str, tuple[float, float]], list[Point]]:
+    """(routes found in the cache, places still to ask OSRM about)."""
     out: dict[str, tuple[float, float]] = {}
     missing: list[Point] = []
     for d in dict.fromkeys(dests):
@@ -182,18 +204,31 @@ def routes(session: requests.Session, home: Point, dests: list[Point]) -> dict[s
             out[d.key] = cached
         else:
             missing.append(d)
+    return out, missing
+
+
+def is_route_found(dist: float | None, dur: float | None) -> bool:
+    return dist is not None and dur is not None
+
+
+def _ask_osrm(session: requests.Session, home: Point, batch: list[Point], out: dict[str, tuple[float, float]]) -> None:
+    coords = ";".join(f"{p.lon},{p.lat}" for p in [home, *batch])
+    r = session.get(OSRM_TABLE + coords, params={"sources": "0", "annotations": "distance,duration"}, timeout=30)
+    r.raise_for_status()
+    data = r.json()
+    for p, dist, dur in zip(batch, data["distances"][0][1:], data["durations"][0][1:]):
+        if not is_route_found(dist, dur):
+            continue
+        km, minutes = round(dist / 1000, 1), round(dur / 60)
+        _save_route(home, p, km, minutes)
+        out[p.key] = (km, minutes)
+
+
+def routes(session: requests.Session, home: Point, dests: list[Point]) -> dict[str, tuple[float, float]]:
+    """{point key: (km, minutes)} – from the cache, missing ones from OSRM (table: from home to many places at once)."""
+    out, missing = _split_cached(home, dests)
     for i in range(0, len(missing), OSRM_BATCH):
-        batch = missing[i:i + OSRM_BATCH]
-        coords = ";".join(f"{p.lon},{p.lat}" for p in [home, *batch])
-        r = session.get(OSRM_TABLE + coords, params={"sources": "0", "annotations": "distance,duration"}, timeout=30)
-        r.raise_for_status()
-        data = r.json()
-        for p, dist, dur in zip(batch, data["distances"][0][1:], data["durations"][0][1:]):
-            if dist is None or dur is None:
-                continue
-            km, minutes = round(dist / 1000, 1), round(dur / 60)
-            _save_route(home, p, km, minutes)
-            out[p.key] = (km, minutes)
+        _ask_osrm(session, home, missing[i:i + OSRM_BATCH], out)
     return out
 
 
@@ -217,6 +252,63 @@ def _nearest(points: list[tuple[Place, Point]], found: dict[str, tuple[float, fl
     return min(options, key=lambda x: x[0][0]) if options else None
 
 
+def _home(cfg: dict, geocoder: Geocoder, log: Callable[[str], None]) -> Point | None:
+    """The start point, or None (logged) when OpenStreetMap is unreachable or does not know the place."""
+    try:
+        home = home_point(cfg, geocoder)
+    except requests.RequestException as e:
+        log(f"Commute: no connection to OpenStreetMap ({type(e).__name__}) – will try next time")
+        return None
+    if home is None:
+        log(f"Commute: starting place \"{(cfg.get('home') or {}).get('name')}\" not found – fix it in Settings")
+    return home
+
+
+def _locate(located: dict[str, list[tuple[Place, Point]]], offers: list[dict], geocoder: Geocoder, extra: dict,
+            should_stop: Callable[[], bool]) -> None:
+    """Fills `located` offer by offer (what is done stays there when the network fails half-way)."""
+    for o in offers:
+        if should_stop():
+            break
+        located[o["uid"]] = [(p, pt) for p in places(o["location"], extra) if (pt := geocoder.place(p))]
+
+
+def _all_points(located: dict[str, list[tuple[Place, Point]]]) -> list[Point]:
+    return [pt for pts in located.values() for _, pt in pts]
+
+
+def _without_points(located: dict[str, list[tuple[Place, Point]]]) -> dict[str, list[tuple[Place, Point]]]:
+    """Offers with no place to route to – the only ones still final when the routes could not be fetched."""
+    return {uid: pts for uid, pts in located.items() if not pts}
+
+
+def _located_routes(session: requests.Session, geocoder: Geocoder, home: Point, offers: list[dict], extra: dict,
+                    should_stop: Callable[[], bool], log: Callable[[str], None], stats: dict):
+    """(places of every offer, {point key: (km, minutes)})."""
+    located: dict[str, list[tuple[Place, Point]]] = {}
+    try:
+        _locate(located, offers, geocoder, extra, should_stop)
+        return located, routes(session, home, _all_points(located))
+    except requests.RequestException as e:
+        log(f"Commute: interrupted – {type(e).__name__} (the rest next time)")
+        stats["errors"] += 1
+        return _without_points(located), {}
+
+
+def _route_of(best) -> tuple[float | None, float | None, str]:
+    return (best[0][0], best[0][1], best[1].query) if best else (None, None, "")
+
+
+def _save_routes(user_id: int, home: Point, located: dict[str, list[tuple[Place, Point]]],
+                 found: dict[str, tuple[float, float]], stats: dict) -> None:
+    for uid, pts in located.items():
+        best = _nearest(pts, found)
+        km, minutes, label = _route_of(best)
+        db.save_travel(user_id, uid, home.key, km, minutes, label)
+        stats["checked"] += 1
+        stats["with_route"] += int(best is not None)
+
+
 def run(cfg: dict, user_id: int, log: Callable[[str], None], should_stop: Callable[[], bool],
         uids: list[str] | None = None, session: requests.Session | None = None,
         sleep: Callable[[float], None] = time.sleep) -> dict:
@@ -225,37 +317,16 @@ def run(cfg: dict, user_id: int, log: Callable[[str], None], should_stop: Callab
     session = session or new_session()
     geocoder = Geocoder(session, sleep)
     stats = {"checked": 0, "with_route": 0, "errors": 0}
-    try:
-        home = home_point(cfg, geocoder)
-    except requests.RequestException as e:
-        log(f"Commute: no connection to OpenStreetMap ({type(e).__name__}) – will try next time")
-        return {**stats, "errors": 1}
+    home = _home(cfg, geocoder, log)
     if home is None:
-        log(f"Commute: starting place \"{(cfg.get('home') or {}).get('name')}\" not found – fix it in Settings")
         return {**stats, "errors": 1}
     offers = db.offers_for_travel(user_id, home.key, int(tc.get("max_per_run", 500)), uids)
     if not offers:
         log("Commute: everything computed")
         return stats
     log(f"Commute: computing for {len(offers)} offers…")
-    extra = cfg.get("extra_cities") or {}
-    try:
-        located: dict[str, list[tuple[Place, Point]]] = {}
-        for o in offers:
-            if should_stop():
-                break
-            located[o["uid"]] = [(p, pt) for p in places(o["location"], extra) if (pt := geocoder.place(p))]
-        found = routes(session, home, [pt for pts in located.values() for _, pt in pts])
-    except requests.RequestException as e:
-        log(f"Commute: interrupted – {type(e).__name__} (the rest next time)")
-        stats["errors"] += 1
-        found = {}
-        located = {uid: pts for uid, pts in located.items() if all(pt.key in found for _, pt in pts)}
-    for uid, pts in located.items():
-        best = _nearest(pts, found)
-        km, minutes, label = (best[0][0], best[0][1], best[1].query) if best else (None, None, "")
-        db.save_travel(user_id, uid, home.key, km, minutes, label)
-        stats["checked"] += 1
-        stats["with_route"] += int(best is not None)
+    located, found = _located_routes(session, geocoder, home, offers, cfg.get("extra_cities") or {}, should_stop,
+                                     log, stats)
+    _save_routes(user_id, home, located, found, stats)
     log(f"Commute: computed {stats['checked']} offers ({stats['with_route']} with a route)")
     return stats

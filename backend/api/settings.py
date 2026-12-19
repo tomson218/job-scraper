@@ -61,18 +61,118 @@ def is_editable_source_field(field: str) -> bool:
     return field in ("enabled", "list_urls", "link_pattern")
 
 
+def has_coordinates(home: dict) -> bool:
+    return not (is_blank_coordinate(home.get("lat")) or is_blank_coordinate(home.get("lon")))
+
+
+def is_owner(user_id: int) -> bool:
+    return user_id == db.LEGACY_OWNER_ID
+
+
+def _clamped(value: object, limit: float) -> float:
+    return max(-limit, min(limit, float(value)))
+
+
+def _kept_coordinates(name: str, old: dict) -> dict:
+    """The saved coordinates, as long as the home keeps its name (a new name = geocode again)."""
+    if is_same_name(name, old) and is_present(old.get("lat")):
+        return {"lat": old.get("lat"), "lon": old.get("lon")}
+    return {}
+
+
 def normalize_home(new: dict, old: dict) -> dict:
     """Home (commute origin): name + optional coordinates. A new name without coordinates = geocode again."""
     name = str(new.get("name") or "").strip()[:120] or "Jędrzejów"
-    lat, lon = new.get("lat"), new.get("lon")
-    if is_blank_coordinate(lat) or is_blank_coordinate(lon):
-        same = is_same_name(name, old)
-        kept = {"lat": old.get("lat"), "lon": old.get("lon")}
-        return {"name": name, **(kept if same and is_present(old.get("lat")) else {})}
+    if not has_coordinates(new):
+        return {"name": name, **_kept_coordinates(name, old)}
     try:
-        return {"name": name, "lat": max(-90.0, min(90.0, float(lat))), "lon": max(-180.0, min(180.0, float(lon)))}
+        return {"name": name, "lat": _clamped(new["lat"], 90.0), "lon": _clamped(new["lon"], 180.0)}
     except (TypeError, ValueError):
         return {"name": name}
+
+
+def _phrases(values: list) -> list[str]:
+    return [str(x).strip() for x in values if is_present(str(x).strip())]
+
+
+def _known_voivodeships(values: list) -> list[str]:
+    return [v for v in values if is_known_voivodeship(v)]
+
+
+def _followup_days(value: object) -> int:
+    return min(365, max(1, to_int(value, 14)))
+
+
+#: list fields: saved when the body has a list, through their check
+_LIST_FIELDS = {"keywords": _phrases, "exclude_keywords": _phrases, "cv_profiles": fit.normalize_profiles,
+                "my_voivodeships": _known_voivodeships}
+#: fields saved whenever they are sent, through their check
+_SENT_FIELDS = {"max_pages": int, "headless": bool, "location": str, "rules": rules.normalize_rules,
+                "blacklist": rules.normalize_blacklist, "title_groups": rules.normalize_groups, "rules_auto": bool,
+                "followup_days": _followup_days, "requirements": requirements.normalize,
+                "saved_views": views.normalize, "cv_details": cv_details.normalize}
+
+
+def _save_lists(new: dict, cfg: dict) -> None:
+    for key, check in _LIST_FIELDS.items():
+        if is_list(new.get(key)):
+            cfg[key] = check(new[key])
+
+
+def _save_sent(new: dict, cfg: dict) -> None:
+    for key, check in _SENT_FIELDS.items():
+        if is_sent(key, new):
+            cfg[key] = check(new[key])
+
+
+def _save_alive_check(new: dict, cfg: dict) -> None:
+    sent = new.get("alive_check")
+    if not is_dict(sent):
+        return
+    saved = cfg.setdefault("alive_check", {})
+    if is_sent("after_scrape", sent):
+        saved["after_scrape"] = bool(sent["after_scrape"])
+    if is_sent("hours", sent):
+        saved["hours"] = max(1, to_int(sent["hours"], 24))
+
+
+def _save_home(new: dict, cfg: dict) -> None:
+    if is_dict(new.get("home")):
+        cfg["home"] = normalize_home(new["home"], cfg.get("home") or {})
+    travel = new.get("travel")
+    if is_dict(travel) and is_sent("after_scrape", travel):
+        cfg.setdefault("travel", {})["after_scrape"] = bool(travel["after_scrape"])
+
+
+def _editable(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if is_editable_source_field(k)}
+
+
+def _save_sources(new: dict, cfg: dict) -> None:
+    """Only enabled / list_urls / link_pattern of the known job boards – their names cannot be changed."""
+    for name, fields in (new.get("sources") or {}).items():
+        if is_known_source(name, cfg) and is_dict(fields):
+            cfg["sources"][name].update(_editable(fields))
+
+
+def _save_personal(new: dict, cfg: dict) -> None:
+    if is_sent("daily_goal", new):
+        cfg["daily_goal"] = pace.goal_of(new)
+    if is_dict(new.get("notify")):
+        cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
+    if is_known_ui_language(new.get("ui_language")):
+        cfg["ui_language"] = new["ui_language"]
+
+
+_SAVERS = (_save_lists, _save_sent, _save_alive_check, _save_home, _save_sources, _save_personal)
+
+
+def _after_save(new: dict, cfg: dict, user_id: int) -> None:
+    if is_sent("requirements", new) and is_owner(user_id):
+        # the Markdown copy that AI agents read (data/requirements.md) – user 1's, like config.json
+        requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
+    if is_list(new.get("cv_profiles")):  # files of this account's deleted profiles
+        cv_files.cleanup(user_id, {p["id"] for p in cfg["cv_profiles"]})
 
 
 @bp.get("/config")
@@ -85,56 +185,9 @@ def put_config():
     """Saves only known fields (unknown ones are ignored); job board names cannot be changed via the API."""
     new = request.get_json(force=True) or {}
     cfg = user_cfg()
-    for key in ("keywords", "exclude_keywords"):
-        if is_list(new.get(key)):
-            cfg[key] = [str(x).strip() for x in new[key] if is_present(str(x).strip())]
-    for key, typ in (("max_pages", int), ("headless", bool), ("location", str)):
-        if is_sent(key, new):
-            cfg[key] = typ(new[key])
-    if is_list(new.get("cv_profiles")):
-        cfg["cv_profiles"] = fit.normalize_profiles(new["cv_profiles"])
-    if is_list(new.get("my_voivodeships")):
-        cfg["my_voivodeships"] = [v for v in new["my_voivodeships"] if is_known_voivodeship(v)]
-    if is_dict(new.get("alive_check")):
-        ac = cfg.setdefault("alive_check", {})
-        if is_sent("after_scrape", new["alive_check"]):
-            ac["after_scrape"] = bool(new["alive_check"]["after_scrape"])
-        if is_sent("hours", new["alive_check"]):
-            ac["hours"] = max(1, to_int(new["alive_check"]["hours"], 24))
-    if is_sent("rules", new):
-        cfg["rules"] = rules.normalize_rules(new["rules"])
-    if is_sent("blacklist", new):
-        cfg["blacklist"] = rules.normalize_blacklist(new["blacklist"])
-    if is_sent("title_groups", new):
-        cfg["title_groups"] = rules.normalize_groups(new["title_groups"])
-    if is_sent("rules_auto", new):
-        cfg["rules_auto"] = bool(new["rules_auto"])
-    if is_dict(new.get("home")):
-        cfg["home"] = normalize_home(new["home"], cfg.get("home") or {})
-    if is_dict(new.get("travel")) and is_sent("after_scrape", new["travel"]):
-        cfg.setdefault("travel", {})["after_scrape"] = bool(new["travel"]["after_scrape"])
-    if is_sent("followup_days", new):
-        cfg["followup_days"] = min(365, max(1, to_int(new["followup_days"], 14)))
-    if is_sent("daily_goal", new):
-        cfg["daily_goal"] = pace.goal_of(new)
-    for k, v in (new.get("sources") or {}).items():
-        if is_known_source(k, cfg) and is_dict(v):
-            cfg["sources"][k].update({kk: vv for kk, vv in v.items() if is_editable_source_field(kk)})
-    if is_sent("requirements", new):
-        cfg["requirements"] = requirements.normalize(new["requirements"])
-    if is_dict(new.get("notify")):
-        cfg["notify"] = notify.normalize(new["notify"], cfg.get("notify"))
-    if is_sent("saved_views", new):
-        cfg["saved_views"] = views.normalize(new["saved_views"])
-    if is_known_ui_language(new.get("ui_language")):
-        cfg["ui_language"] = new["ui_language"]
-    if is_sent("cv_details", new):
-        cfg["cv_details"] = cv_details.normalize(new["cv_details"])
+    for save in _SAVERS:
+        save(new, cfg)
     user_id = current_user_id()
     settings_store.save(user_id, cfg)
-    if is_sent("requirements", new) and user_id == db.LEGACY_OWNER_ID:
-        # the Markdown copy that AI agents read (data/requirements.md) – user 1's, like config.json
-        requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
-    if is_list(new.get("cv_profiles")):  # files of this account's deleted profiles
-        cv_files.cleanup(user_id, {p["id"] for p in cfg["cv_profiles"]})
+    _after_save(new, cfg, user_id)
     return jsonify(config_with_files(cfg))

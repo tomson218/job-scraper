@@ -36,32 +36,37 @@ def _is_old_rejection(row: dict) -> bool:
     return _is_rejection(row["event"]) and _has_sent_cv(row)
 
 
-def application_of(rows: list[dict]) -> dict | None:
-    """The history of ONE offer (oldest first) -> its application, or None when nothing was sent."""
-    after: set[str] = set()
-    applied = False
-    cv = None
-    for row in rows:
-        event = row["event"]
-        if _is_restore(event):
-            applied, cv, after = False, None, set()
-            continue
-        if _is_application_event(event) or _is_old_rejection(row):
-            applied = True
-        if applied:
-            after.add(event)
-            cv = row["cv"] or cv
-    if not applied:
-        return None
+def _next_state(applied: bool, cv: str | None, after: set[str], row: dict) -> tuple[bool, str | None, set[str]]:
+    """One history event: a restore starts over; from the application on, events and the CV sent are collected."""
+    event = row["event"]
+    if _is_restore(event):
+        return False, None, set()
+    applied = applied or _is_application_event(event) or _is_old_rejection(row)
+    if applied:
+        after.add(event)
+        cv = row["cv"] or cv
+    return applied, cv, after
+
+
+def _application(rows: list[dict], cv: str | None, after: set[str]) -> dict:
+    replied = any(e in after for e in REPLY_EVENTS)
     return {
         "source": rows[0]["source"],
         "cv": cv or rows[0]["applied_cv"],
         "applications": True,
-        "replies": any(e in after for e in REPLY_EVENTS),
+        "replies": replied,
         "interviews": "interview" in after,
         "rejections": "rejected" in after,
-        "waiting": not any(e in after for e in REPLY_EVENTS),
+        "waiting": not replied,
     }
+
+
+def application_of(rows: list[dict]) -> dict | None:
+    """The history of ONE offer (oldest first) -> its application, or None when nothing was sent."""
+    applied, cv, after = False, None, set()
+    for row in rows:
+        applied, cv, after = _next_state(applied, cv, after, row)
+    return _application(rows, cv, after) if applied else None
 
 
 def _count(applications: list[dict]) -> dict:

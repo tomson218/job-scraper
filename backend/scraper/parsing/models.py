@@ -48,11 +48,8 @@ class Offer:
         """Key for detecting the same offer on several boards."""
         return f"{norm(self.title)}|{norm(company_core(self.company))}" if self.company else ""
 
-    def finalize(self) -> "Offer":
-        self.title = clean(self.title)
-        self.company = clean(self.company)
-        self.location = clean(self.location)
-        self.url = canonical_url(self.url)
+    def _fill_detected(self) -> None:
+        """What the board left empty, read from the title and location."""
         if not self.level:
             self.level = detect_level(self.title)
         if not self.remote:
@@ -61,6 +58,13 @@ class Offer:
             self.work_mode = detect_work_mode(bool(self.remote), f"{self.title} {self.location}")
         if not self.salary_text and self.salary_min:
             self.salary_text = format_salary(self)
+
+    def finalize(self) -> "Offer":
+        self.title = clean(self.title)
+        self.company = clean(self.company)
+        self.location = clean(self.location)
+        self.url = canonical_url(self.url)
+        self._fill_detected()
         self.tags = list(dict.fromkeys(t.strip() for t in self.tags if t and t.strip()))[:15]
         self.contracts = sorted({*self.contracts, *detect_contracts(" | ".join([self.title, self.salary_text, *self.tags]))},
                                 key=CONTRACT_ORDER.index)

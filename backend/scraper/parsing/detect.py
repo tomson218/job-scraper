@@ -10,25 +10,26 @@ _SENIOR = re.compile(r"\b(senior|sr\.?|starsz\w*|lead|principal|staff|head of|ek
 _MID = re.compile(r"\b(mid|regular|średni\w*)\b", re.I)
 
 
+#: checked in this order – "Senior Junior Mentor" is junior
+_LEVEL_PATTERNS = (("junior", _JUNIOR), ("senior", _SENIOR), ("mid", _MID))
+
+
 def detect_level(title: str) -> str:
-    if _JUNIOR.search(title or ""):
-        return "junior"
-    if _SENIOR.search(title or ""):
-        return "senior"
-    if _MID.search(title or ""):
-        return "mid"
-    return ""
+    return next((level for level, rx in _LEVEL_PATTERNS if rx.search(title or "")), "")
+
+
+#: words of a board's level field -> our level, checked in this order
+_LEVEL_WORDS = (("junior", ("junior", "trainee", "intern", "entry")), ("mid", ("mid", "regular")),
+                ("senior", ("senior", "lead", "expert", "manager", "head", "c_level")))
+
+
+def is_any_in(words: tuple[str, ...], text: str) -> bool:
+    return any(x in text for x in words)
 
 
 def normalize_level(raw: str) -> str:
     r = (raw or "").lower()
-    if any(x in r for x in ("junior", "trainee", "intern", "entry")):
-        return "junior"
-    if any(x in r for x in ("mid", "regular")):
-        return "mid"
-    if any(x in r for x in ("senior", "lead", "expert", "manager", "head", "c_level")):
-        return "senior"
-    return ""
+    return next((level for level, words in _LEVEL_WORDS if is_any_in(words, r)), "")
 
 
 def detect_work_mode(remote: bool, text: str) -> str:
@@ -57,23 +58,26 @@ def detect_remote(text: str) -> bool:
     return bool(re.search(r"\b(zdaln\w*|remote|home office|praca z domu|100% remote)\b", text or "", re.I))
 
 
+def is_word_phrase(phrase: str) -> bool:
+    """Short / single-word phrases are matched as a whole "word"."""
+    return len(phrase) <= 4 or re.fullmatch(r"[\w#+.]+", phrase) is not None
+
+
+def is_variant_in(text: str, variant: str) -> bool:
+    phrase = variant.lower()
+    if is_word_phrase(phrase):
+        return re.search(r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9#+])", text) is not None
+    return phrase in text
+
+
+def is_entry_in(text: str, entry: str) -> bool:
+    return any(is_variant_in(text, v) for v in keyword_variants(entry))
+
+
 def match_keywords(text: str, keyword_entries: list[str]) -> list[str]:
     """Returns labels of config phrases that match the text (title + tags)."""
     t = " " + (text or "").lower() + " "
-    found = []
-    for entry in keyword_entries:
-        for v in keyword_variants(entry):
-            vl = v.lower()
-            # short / single-word phrases are matched as a whole "word"
-            if len(vl) <= 4 or re.fullmatch(r"[\w#+.]+", vl):
-                pat = r"(?<![a-z0-9])" + re.escape(vl) + r"(?![a-z0-9#+])"
-                if re.search(pat, t):
-                    found.append(keyword_label(entry))
-                    break
-            elif vl in t:
-                found.append(keyword_label(entry))
-                break
-    return found
+    return [keyword_label(entry) for entry in keyword_entries if is_entry_in(t, entry)]
 CONTRACT_ORDER = ["uop", "b2b", "zlecenie", "dzielo", "staz"]
 CONTRACT_LABELS = {"uop": "UoP", "b2b": "B2B", "zlecenie": "Mandate", "dzielo": "Specific-task", "staz": "Internship"}
 _CONTRACT_RX = [

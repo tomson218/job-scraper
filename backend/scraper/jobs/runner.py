@@ -75,16 +75,29 @@ class Runner:
         cfg = config.load()
         models.EXTRA_CITIES = cfg.get("extra_cities") or {}
         db.init()
-        enabled = [c for c in ALL if cfg["sources"].get(c.key, {}).get("enabled", True)
-                   and (not only or c.key in only)]
+        enabled = _enabled_sources(cfg, only)
         started = db.now()
         self.state.update(running=True, done=0, total=len(enabled), started=started, finished="", stats={},
                           alive={}, phase="scrape")
         self.log(f"Start: {len(enabled)} job boards, {len(cfg.get('keywords', []))} phrases")
         ctx = Context(cfg, self.log, self._stop.is_set)
+        self._warm_cache(ctx)
+        stats = self._fetch_all(enabled, ctx, cfg, started)
+        if _is_alive_check_wanted(cfg, check_alive) and not self._stop.is_set():
+            self._alive(_alive_config(), None)
+        self.state.update(travel={}, rules={}, notify={})
+        self._after_fetch_all(started)
+        self.state.update(current="", finished=db.now(), phase="")
+        self.log("Done.")
+        return stats
+
+    def _warm_cache(self, ctx: Context) -> None:
         warmed = ctx.cache.warm_expired(db.dead_urls)
         if warmed:
             self.log(f"Cache: {warmed} expired offers copied from the database to Redis")
+
+    def _fetch_all(self, enabled: list, ctx: Context, cfg: dict, started: str) -> dict:
+        """Every enabled job board one after another; the run is saved even when one of them blows up."""
         stats: dict = {}
         try:
             for cls in enabled:
@@ -98,20 +111,14 @@ class Runner:
         finally:
             ctx.close()
             db.save_run(started, stats)
-            new_total = sum(s.get("new", 0) for s in stats.values())
-            self.log(f"Fetching finished. New offers: {new_total}")
-        if check_alive is None:
-            check_alive = (cfg.get("alive_check") or {}).get("after_scrape", True)
-        if check_alive and not self._stop.is_set():
-            self._alive(_alive_config(), None)
-        self.state.update(travel={}, rules={}, notify={})
+            self.log(f"Fetching finished. New offers: {_new_total(stats)}")
+        return stats
+
+    def _after_fetch_all(self, started: str) -> None:
         for user_id in users.all_ids():
             if self._stop.is_set():
                 break
             self._after_fetch(user_id, started)
-        self.state.update(current="", finished=db.now(), phase="")
-        self.log("Done.")
-        return stats
 
     def _after_fetch(self, user_id: int, started: str) -> None:
         """One account's part after a fetch: commute from their home, their rules, their e-mail."""
@@ -218,40 +225,89 @@ class Runner:
 
     def _run_source(self, cls, ctx: Context, cfg: dict) -> dict:
         t0 = time.time()
-        src = cls(ctx)
+        offers, failure = self._fetch_source(cls(ctx), cls, t0)
+        if failure:
+            return failure
+        expired = self._expired(ctx, cls, offers)
+        source_cfg = cfg["sources"].get(cls.key, {})
+        kept = _kept_offers(offers, expired, cfg.get("keywords", []), source_cfg.get("strict_title_match", False),
+                            cfg.get("exclude_keywords", []))
+        new = db.upsert(kept)
+        self.log(f"[{cls.name}] found {len(kept)}, new {new} ({time.time() - t0:.0f} s)")
+        return {"found": len(kept), "new": new, "error": "", "secs": round(time.time() - t0)}
+
+    def _fetch_source(self, src, cls, t0: float) -> tuple[list, dict | None]:
+        """(offers, None), or ([], the error statistics) when the job board failed."""
         try:
-            offers = src.fetch()
+            return src.fetch(), None
         except Exception as e:
             from scraper.sources.base import short_error
             msg = short_error(e)
             self.log(f"[{cls.name}] ERROR: {msg}")
             if not str(e):
                 self.log(traceback.format_exc(limit=3))
-            return {"found": 0, "new": 0, "error": msg, "secs": round(time.time() - t0)}
+            return [], {"found": 0, "new": 0, "error": msg, "secs": round(time.time() - t0)}
 
+    def _expired(self, ctx: Context, cls, offers: list) -> set[str]:
         expired = ctx.cache.expired_urls([o.url for o in offers])
         if expired:
             self.log(f"[{cls.name}] skipped {len(expired)} offers known to be expired")
-        kws = cfg.get("keywords", [])
-        strict = cfg["sources"].get(cls.key, {}).get("strict_title_match", False)
-        exclude = cfg.get("exclude_keywords", [])
-        kept, unique = [], {}
-        for o in offers:
-            if not o.title or not o.url or o.url in expired or is_excluded(o.title, exclude):
-                continue
-            extra = match_keywords(f"{o.title} {' '.join(o.tags)}", kws)
-            if strict and not extra:
-                continue  # e.g. OLX: the search returns many irrelevant ads
-            o.keywords = sorted({*o.keywords, *extra})
-            prev = unique.get(o.uid)
-            if prev:
-                prev.keywords = sorted({*prev.keywords, *o.keywords})
-            else:
-                unique[o.uid] = o
-                kept.append(o)
-        new = db.upsert(kept)
-        self.log(f"[{cls.name}] found {len(kept)}, new {new} ({time.time() - t0:.0f} s)")
-        return {"found": len(kept), "new": new, "error": "", "secs": round(time.time() - t0)}
+        return expired
+
+
+def is_source_enabled(cfg: dict, cls, only: list[str] | None) -> bool:
+    """Switched on in the settings and, when the run names job boards, one of them."""
+    return cfg["sources"].get(cls.key, {}).get("enabled", True) and (not only or cls.key in only)
+
+
+def _enabled_sources(cfg: dict, only: list[str] | None) -> list:
+    return [cls for cls in ALL if is_source_enabled(cfg, cls, only)]
+
+
+def _is_alive_check_wanted(cfg: dict, check_alive: bool | None) -> bool:
+    """The caller decides; when it does not, the settings do (on by default)."""
+    if check_alive is None:
+        return (cfg.get("alive_check") or {}).get("after_scrape", True)
+    return check_alive
+
+
+def _new_total(stats: dict) -> int:
+    return sum(s.get("new", 0) for s in stats.values())
+
+
+def is_fetchable(o: models.Offer, expired: set[str], exclude: list[str]) -> bool:
+    """Has a title and a link, is not known to be expired and has no excluded word in the title."""
+    return bool(o.title) and bool(o.url) and o.url not in expired and not is_excluded(o.title, exclude)
+
+
+def is_title_match_ok(strict: bool, extra: list[str]) -> bool:
+    """A board with a strict title match keeps only offers whose title has one of the phrases (e.g. OLX: the
+    search returns many irrelevant ads)."""
+    return not strict or bool(extra)
+
+
+def _add_unique(unique: dict, kept: list, o: models.Offer) -> None:
+    """The first copy of an offer is kept; a repeat only adds its phrases to it."""
+    prev = unique.get(o.uid)
+    if prev:
+        prev.keywords = sorted({*prev.keywords, *o.keywords})
+        return
+    unique[o.uid] = o
+    kept.append(o)
+
+
+def _kept_offers(offers: list, expired: set[str], kws: list, strict: bool, exclude: list[str]) -> list:
+    kept: list = []
+    unique: dict = {}
+    for o in offers:
+        if not is_fetchable(o, expired, exclude):
+            continue
+        extra = match_keywords(f"{o.title} {' '.join(o.tags)}", kws)
+        if not is_title_match_ok(strict, extra):
+            continue
+        o.keywords = sorted({*o.keywords, *extra})
+        _add_unique(unique, kept, o)
+    return kept
 
 
 def is_travel_after_fetch(cfg: dict) -> bool:

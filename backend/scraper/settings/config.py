@@ -103,6 +103,18 @@ def _migrate_user(user: dict, default: dict) -> bool:
     return changed
 
 
+def _lower_variants(entries: list[str]) -> set[str]:
+    return {v.lower() for e in entries for v in keyword_variants(e)}
+
+
+def _merged_entry(existing: str, entry: str) -> str:
+    """`existing` with the variants of `entry` it does not have yet."""
+    have = keyword_variants(existing)
+    known = {h.lower() for h in have}
+    extra = [v for v in keyword_variants(entry) if v.lower() not in known]
+    return "|".join(have + extra) if extra else existing
+
+
 def merge_keywords(current: list[str], additions: list[str]) -> list[str]:
     """Appends new phrases; if a phrase with the same label already exists, merges the variants."""
     out = list(current)
@@ -110,16 +122,8 @@ def merge_keywords(current: list[str], additions: list[str]) -> list[str]:
     for entry in additions:
         lab = keyword_label(entry).lower()
         if lab in labels:
-            i = labels[lab]
-            have = keyword_variants(out[i])
-            extra = [v for v in keyword_variants(entry) if v.lower() not in {h.lower() for h in have}]
-            if extra:
-                out[i] = "|".join(have + extra)
-        else:
-            # do not duplicate if any variant already exists as a separate phrase
-            all_variants = {v.lower() for e in out for v in keyword_variants(e)}
-            if keyword_label(entry).lower() in all_variants:
-                continue
+            out[labels[lab]] = _merged_entry(out[labels[lab]], entry)
+        elif lab not in _lower_variants(out):   # do not duplicate a phrase that exists as a variant of another
             labels[lab] = len(out)
             out.append(entry)
     return out

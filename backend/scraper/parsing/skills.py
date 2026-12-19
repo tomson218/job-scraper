@@ -186,15 +186,22 @@ _YEARS_RX = [
 ]
 
 
+def _number(m: re.Match) -> int | None:
+    try:
+        return int(m.group(1))
+    except (TypeError, ValueError):
+        return None
+
+
+def is_plausible_years(v: int | None) -> bool:
+    return v is not None and 0 < v <= 15
+
+
+def _years_found(text: str) -> list[int | None]:
+    return [_number(m) for rx in _YEARS_RX for m in rx.finditer(text)]
+
+
 def required_years(text: str) -> float | None:
     """The smallest "X lat doświadczenia" value in the offer text (None = not stated)."""
-    vals = []
-    for rx in _YEARS_RX:
-        for m in rx.finditer(text or ""):
-            try:
-                v = int(m.group(1))
-            except (TypeError, ValueError):
-                continue
-            if 0 < v <= 15:
-                vals.append(v)
+    vals = [v for v in _years_found(text or "") if is_plausible_years(v)]
     return float(min(vals)) if vals else None

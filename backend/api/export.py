@@ -32,34 +32,6 @@ ALIVE_LABEL = {"ok": "online", "dead": "expired?", "unknown": "not checked"}
 FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 
-def is_remote_column(key: str) -> bool:
-    return key == "remote"
-
-
-def is_status_column(key: str) -> bool:
-    return key == "status"
-
-
-def is_date_column(key: str) -> bool:
-    return key in ("published_at", "first_seen")
-
-
-def is_contracts_column(key: str) -> bool:
-    return key == "contracts"
-
-
-def is_region_column(key: str) -> bool:
-    return key == "voivodeships"
-
-
-def is_fit_column(key: str) -> bool:
-    return key == "fit"
-
-
-def is_alive_column(key: str) -> bool:
-    return key == "alive"
-
-
 def is_formula_like(text: str) -> bool:
     return text[:1] in FORMULA_STARTS
 
@@ -70,22 +42,55 @@ def _csv_cell(value) -> str:
     return "'" + text if is_formula_like(text) else text
 
 
-def _cell(key: str, v):
-    if is_remote_column(key):
-        return "yes" if is_present(v) else ""
-    if is_status_column(key):
-        return STATUS_LABEL.get(v, v)
-    if is_date_column(key) and is_present(v):
-        return v[:16].replace("T", " ")
-    if is_contracts_column(key):
-        return ", ".join(CONTRACT_LABELS.get(c, c) for c in v or [])
-    if is_region_column(key):
-        return ", ".join(geo.label(x) for x in v or [])
-    if is_fit_column(key):
-        return f"{v['score']}% ({v['profile_name']})" if is_present(v) else ""
-    if is_alive_column(key):
-        return ALIVE_LABEL.get(v or "", "")
+def _yes(v) -> str:
+    return "yes" if is_present(v) else ""
+
+
+def _status(v):
+    return STATUS_LABEL.get(v, v)
+
+
+def _date(v):
+    return v[:16].replace("T", " ") if is_present(v) else v
+
+
+def _contracts(v) -> str:
+    return ", ".join(CONTRACT_LABELS.get(c, c) for c in v or [])
+
+
+def _regions(v) -> str:
+    return ", ".join(geo.label(x) for x in v or [])
+
+
+def _fit(v) -> str:
+    return f"{v['score']}% ({v['profile_name']})" if is_present(v) else ""
+
+
+def _alive(v) -> str:
+    return ALIVE_LABEL.get(v or "", "")
+
+
+def _as_is(v):
     return v
+
+
+#: column -> how its value is shown (the rest as they are)
+_FORMATS = {"remote": _yes, "status": _status, "published_at": _date, "first_seen": _date,
+            "contracts": _contracts, "voivodeships": _regions, "fit": _fit, "alive": _alive}
+
+
+def _cell(key: str, v):
+    return _FORMATS.get(key, _as_is)(v)
+
+
+def _best_cv(r: dict, profiles: list[dict]) -> str:
+    best = fit.best(r, profiles) if is_present(profiles) else None
+    return f"{best['profile_name']} ({best['score']}%)" if is_present(best) else ""
+
+
+def _applied_cv_name(r: dict, names: dict) -> str:
+    sent = r.get("applied_cv") or ""
+    return names.get(sent, sent)
 
 
 def _export_rows() -> list[dict]:
@@ -94,9 +99,8 @@ def _export_rows() -> list[dict]:
     profiles = cv_profiles()
     names = {p["id"]: p["name"] for p in profiles}
     for r in rows:
-        best = fit.best(r, profiles) if is_present(profiles) else None
-        r["best_cv"] = f"{best['profile_name']} ({best['score']}%)" if is_present(best) else ""
-        r["applied_cv_name"] = names.get(r.get("applied_cv") or "", r.get("applied_cv") or "")
+        r["best_cv"] = _best_cv(r, profiles)
+        r["applied_cv_name"] = _applied_cv_name(r, names)
     return rows
 
 

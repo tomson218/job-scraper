@@ -92,15 +92,23 @@ def _section(heading: str, body: list[str]) -> list[str]:
     return [_p(heading, "Heading1"), *body] if is_present(body) else []
 
 
+def _joined(items: list[str]) -> list[str]:
+    return [_p(" · ".join(items))] if is_present(items) else []
+
+
+def _paragraph(text: str) -> list[str]:
+    return [_p(text)] if is_present(text) else []
+
+
 def body(cv: dict) -> list[str]:
     h = cv["headings"]
     out = [_p(cv["name"], "Title"), _p(cv["headline"], "Subtitle")]
     if is_present(cv["contact"]):
         out.append(_p("  |  ".join(cv["contact"])))
-    out += _section(h["summary"], [_p(cv["summary"])] if is_present(cv["summary"]) else [])
-    out += _section(h["key_skills"], [_p(" · ".join(cv["key_skills"]))] if is_present(cv["key_skills"]) else [])
+    out += _section(h["summary"], _paragraph(cv["summary"]))
+    out += _section(h["key_skills"], _joined(cv["key_skills"]))
     out += _section(h["experience"], _blocks(cv["experience"]))
-    out += _section(h["other_skills"], [_p(" · ".join(cv["other_skills"]))] if is_present(cv["other_skills"]) else [])
+    out += _section(h["other_skills"], _joined(cv["other_skills"]))
     out += _section(h["education"], _blocks(cv["education"]))
     out += _section(h["languages"], [_bullet(lang) for lang in cv["languages"]])
     if is_present(cv["clause"]):

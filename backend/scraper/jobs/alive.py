@@ -148,57 +148,97 @@ def find_expired_marker(text: str, extra_markers: list[str]) -> str:
     return ""
 
 
+#: (check of the HTTP status, state, note) – the first match decides
+_STATUS_PROBLEMS = (
+    (is_missing, "dead", "HTTP {} – offer removed from the job board"),
+    (is_refused, "unknown", "HTTP {} – the job board refused, will try later"),
+    (is_error_status, "unknown", "HTTP {}"),
+)
+
+
+def _get(session: requests.Session, url: str) -> tuple[requests.Response | None, dict | None]:
+    """(response, None), or (None, an "unknown" result) when the board did not answer."""
+    try:
+        return session.get(url, timeout=20, allow_redirects=True), None
+    except requests.exceptions.Timeout:
+        return None, make_result("unknown", "no answer in time")
+    except requests.exceptions.RequestException as error:
+        return None, make_result("unknown", f"no connection ({type(error).__name__})")
+
+
+def _status_problem(status_code: int) -> dict | None:
+    for is_problem, state, note in _STATUS_PROBLEMS:
+        if is_problem(status_code):
+            return make_result(state, note.format(status_code))
+    return None
+
+
+def is_redirected_away(response: requests.Response, source: str, url: str, final_url: str) -> bool:
+    return bool(response.history) and _redirected_away(source, url, final_url)
+
+
+def _redirect_problem(response: requests.Response, source: str, url: str, final_url: str) -> dict | None:
+    if is_redirected_away(response, source, url, final_url):
+        return make_result("dead", f"redirect to {urlparse(final_url).path or '/'} – offer taken down")
+    return None
+
+
+def is_challenge(text: str) -> bool:
+    return bool(text) and looks_like_challenge(text)
+
+
+def _content_problem(text: str, extra_markers: list[str]) -> dict | None:
+    if is_challenge(text):
+        return make_result("unknown", "anti-bot verification screen")
+    marker = find_expired_marker(text, extra_markers)
+    if marker:
+        return make_result("dead", f'the page says: "{marker.strip(chr(34))}"')
+    return None
+
+
+def _problem(response: requests.Response, source: str, url: str, final_url: str, text: str,
+             extra_markers: list[str]) -> dict | None:
+    """Why the offer is dead or could not be checked – None when the page looks like a live offer."""
+    return (_status_problem(response.status_code)
+            or _redirect_problem(response, source, url, final_url)
+            or _content_problem(text, extra_markers))
+
+
+def _page_text(response: requests.Response) -> str:
+    content_type = response.headers.get("content-type", "")
+    return response.text[:MAX_HTML_CHARS] if is_text_response(content_type) else ""
+
+
+def _flags(plain_text: str, phrases: list[str]) -> list[str]:
+    return [phrase for phrase in phrases if db.text_has(plain_text, phrase)]
+
+
+def _ok_result(text: str, final_url: str, phrases: list[str]) -> dict:
+    plain_text = _plain_text(text, keep_json=True)
+    result = make_result("ok", "")
+    result["text"] = readable_text(text)
+    result["req_years"] = skills.required_years(plain_text)
+    result["skills"] = skills.extract(plain_text)[:MAX_SKILLS]
+    result["flags"] = _flags(plain_text, phrases)
+    result["company_url"] = find_employer_url(text, final_url)
+    result["english"] = english.detect(plain_text)
+    result["employment"] = employment.detect(plain_text)
+    return result
+
+
 def check_one(session: requests.Session, source: str, url: str, extra_markers: list[str] | None = None,
               phrases: list[str] | None = None) -> dict:
     """Returns {'state': ok|dead|unknown, 'note': str, 'req_years': float|None, 'skills': [...],
     'flags': [excluding phrases from the content], 'company_url': link to apply at the employer or '',
     'english': required English level a / b / c or '' (scraper/parsing/english.py),
     'employment': working time named on the page, e.g. ['full'] (scraper/parsing/employment.py)}"""
-    extra_markers = extra_markers or []
-    phrases = phrases or []
-
-    try:
-        response = session.get(url, timeout=20, allow_redirects=True)
-    except requests.exceptions.Timeout:
-        return make_result("unknown", "no answer in time")
-    except requests.exceptions.RequestException as error:
-        return make_result("unknown", f"no connection ({type(error).__name__})")
-
-    status_code = response.status_code
-    if is_missing(status_code):
-        return make_result("dead", f"HTTP {status_code} – offer removed from the job board")
-    if is_refused(status_code):
-        return make_result("unknown", f"HTTP {status_code} – the job board refused, will try later")
-    if is_error_status(status_code):
-        return make_result("unknown", f"HTTP {status_code}")
-
+    response, failure = _get(session, url)
+    if failure:
+        return failure
     final_url = response.url or url
-    was_redirected = bool(response.history)
-    if was_redirected and _redirected_away(source, url, final_url):
-        return make_result("dead", f"redirect to {urlparse(final_url).path or '/'} – offer taken down")
-
-    content_type = response.headers.get("content-type", "")
-    text = ""
-    if is_text_response(content_type):
-        text = response.text[:MAX_HTML_CHARS]
-
-    if text and looks_like_challenge(text):
-        return make_result("unknown", "anti-bot verification screen")
-
-    marker = find_expired_marker(text, extra_markers)
-    if marker:
-        return make_result("dead", f'the page says: "{marker.strip(chr(34))}"')
-
-    plain_text = _plain_text(text, keep_json=True)
-    result = make_result("ok", "")
-    result["text"] = readable_text(text)
-    result["req_years"] = skills.required_years(plain_text)
-    result["skills"] = skills.extract(plain_text)[:MAX_SKILLS]
-    result["flags"] = [phrase for phrase in phrases if db.text_has(plain_text, phrase)]
-    result["company_url"] = find_employer_url(text, final_url)
-    result["english"] = english.detect(plain_text)
-    result["employment"] = employment.detect(plain_text)
-    return result
+    text = _page_text(response)
+    problem = _problem(response, source, url, final_url, text, extra_markers or [])
+    return problem or _ok_result(text, final_url, phrases or [])
 
 
 # ---------------------------------------------------------------------------
@@ -255,14 +295,17 @@ def _find_employer_url_in_json(html: str, board_domain: str) -> str:
     return ""
 
 
+def _link_text(link) -> str:
+    return " ".join([link.get_text(" ", strip=True), link.get("title") or "", link.get("aria-label") or ""])
+
+
 def _find_employer_url_in_links(html: str, board_domain: str) -> str:
     try:
         soup = BeautifulSoup(html, "html.parser")
     except Exception:
         return ""
     for link in soup.find_all("a", href=True):
-        link_text = " ".join([link.get_text(" ", strip=True), link.get("title") or "", link.get("aria-label") or ""])
-        if _APPLY_TEXT.search(link_text) and _is_employer_url(link["href"], board_domain):
+        if _APPLY_TEXT.search(_link_text(link)) and _is_employer_url(link["href"], board_domain):
             return link["href"][:MAX_URL_LENGTH]
     return ""
 
@@ -361,12 +404,17 @@ def group_by_host(offers: list[dict]) -> dict[str, list[dict]]:
     return by_host
 
 
+def is_text_to_save(offer: dict, res: dict) -> bool:
+    """A live offer someone applied to whose page text is not saved yet."""
+    return is_ok(res) and is_text_kept(offer) and not has_saved_text(offer)
+
+
 def save_result(offer: dict, res: dict) -> None:
     """Writes the check result (and the page text of offers we keep) to the database."""
     flags = res.get("flags") if is_ok(res) else None
     db.save_alive(offer["uid"], res["state"], res.get("note", ""), res.get("req_years"), res.get("skills"),
                   flags, res.get("company_url", ""), res.get("english"), res.get("employment"))
-    if is_ok(res) and is_text_kept(offer) and not has_saved_text(offer):
+    if is_text_to_save(offer, res):
         db.save_page_text(offer["uid"], res.get("text", ""))
     if is_dead(res):
         cache.get().mark_expired([offer["url"]])
@@ -392,6 +440,16 @@ class _Counter:
                 self.progress(self.stats["checked"], self.total)
 
 
+def _pause_before(index: int, min_pause: float, max_pause: float) -> None:
+    """A pause between requests to one board (none before the first)."""
+    if index > 0:
+        time.sleep(random.uniform(min_pause, max_pause))
+
+
+def _blocked_in_row(res: dict, blocked_so_far: int) -> int:
+    return blocked_so_far + 1 if is_blocked(res) else 0
+
+
 def _check_host(host: str, offers: list[dict], settings: dict, counter: _Counter,
                 log: Callable[[str], None], should_stop: Callable[[], bool]) -> None:
     """Checks the offers of one job board one by one, with pauses."""
@@ -403,8 +461,7 @@ def _check_host(host: str, offers: list[dict], settings: dict, counter: _Counter
     for index, offer in enumerate(offers):
         if should_stop():
             return
-        if index > 0:
-            time.sleep(random.uniform(min_pause, max_pause))
+        _pause_before(index, min_pause, max_pause)
 
         res = check_one(session, offer["source"], offer["url"], settings["markers"], settings["phrases"])
         save_result(offer, res)
@@ -413,13 +470,31 @@ def _check_host(host: str, offers: list[dict], settings: dict, counter: _Counter
         if is_dead(res):
             log(f"  ✕ {offer['title'][:60]} – {res['note']}")
 
-        if is_blocked(res):
-            blocked_in_row += 1
-        else:
-            blocked_in_row = 0
+        blocked_in_row = _blocked_in_row(res, blocked_in_row)
         if blocked_in_row >= MAX_BLOCKED_IN_ROW:
             log(f"  {host}: blocked {MAX_BLOCKED_IN_ROW} times in a row – the rest will be checked next time")
             return
+
+
+def _check_settings(cfg: dict, alive_config: dict) -> dict:
+    return {
+        "delay": tuple(alive_config.get("delay_seconds", (1.0, 2.5))),
+        "markers": alive_config.get("expired_markers") or [],
+        "phrases": (cfg.get("blacklist") or {}).get("phrases") or [],
+    }
+
+
+def _check_hosts(by_host: dict[str, list[dict]], settings: dict, counter: _Counter,
+                 log: Callable[[str], None], should_stop: Callable[[], bool]) -> None:
+    """Every board in its own thread."""
+    with ThreadPoolExecutor(max_workers=min(MAX_THREADS, len(by_host))) as executor:
+        futures = [executor.submit(_check_host, host, host_offers, settings, counter, log, should_stop)
+                   for host, host_offers in by_host.items()]
+        for future in futures:
+            try:
+                future.result()
+            except Exception as error:  # an error in one site does not stop the rest
+                log(f"  check error: {error}")
 
 
 def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], bool],
@@ -434,11 +509,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
         log("Online check: nothing to check (everything was checked recently)")
         return {"checked": 0, "ok": 0, "dead": 0, "unknown": 0}
 
-    settings = {
-        "delay": tuple(alive_config.get("delay_seconds", (1.0, 2.5))),
-        "markers": alive_config.get("expired_markers") or [],
-        "phrases": (cfg.get("blacklist") or {}).get("phrases") or [],
-    }
+    settings = _check_settings(cfg, alive_config)
     by_host = group_by_host(offers)
     counter = _Counter(len(offers), progress)
 
@@ -446,15 +517,7 @@ def run_check(cfg: dict, log: Callable[[str], None], should_stop: Callable[[], b
     if progress:
         progress(0, len(offers))
 
-    with ThreadPoolExecutor(max_workers=min(MAX_THREADS, len(by_host))) as executor:
-        futures = []
-        for host, host_offers in by_host.items():
-            futures.append(executor.submit(_check_host, host, host_offers, settings, counter, log, should_stop))
-        for future in futures:
-            try:
-                future.result()
-            except Exception as error:  # an error in one site does not stop the rest
-                log(f"  check error: {error}")
+    _check_hosts(by_host, settings, counter, log, should_stop)
 
     stats = counter.stats
     log(f"Online check: checked {stats['checked']}, expired {stats['dead']}, could not check {stats['unknown']}")

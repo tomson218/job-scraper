@@ -16,16 +16,20 @@ def is_new_name(name: str, seen: set[str]) -> bool:
     return name.lower() not in seen
 
 
+def _view(view: dict) -> dict:
+    return {"name": str(view.get("name") or "").strip()[:MAX_NAME], "path": str(view.get("path") or "")[:MAX_PATH]}
+
+
+def is_usable(view: dict, seen: set[str]) -> bool:
+    return is_present(view["name"]) and is_offers_path(view["path"]) and is_new_name(view["name"], seen)
+
+
 def normalize(views: object) -> list[dict]:
     """[{"name", "path"}] – only offer list addresses, unique names (ignoring case), at most MAX_VIEWS."""
     out: list[dict] = []
     seen: set[str] = set()
-    for view in views if is_list(views) else []:
-        if not is_dict(view):
-            continue
-        name = str(view.get("name") or "").strip()[:MAX_NAME]
-        path = str(view.get("path") or "")[:MAX_PATH]
-        if is_present(name) and is_offers_path(path) and is_new_name(name, seen):
-            seen.add(name.lower())
-            out.append({"name": name, "path": path})
+    for view in [_view(v) for v in (views if is_list(views) else []) if is_dict(v)]:
+        if is_usable(view, seen):
+            seen.add(view["name"].lower())
+            out.append(view)
     return out[:MAX_VIEWS]
