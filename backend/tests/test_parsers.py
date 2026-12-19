@@ -503,6 +503,12 @@ if __name__ == "__main__":
     ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/praca/analityk", True),
     ("aplikuj", "https://www.aplikuj.pl/oferta/3400001/analityk", "https://www.aplikuj.pl/oferta/3400001/analityk-x",
      False),
+    ("gowork", "https://www.gowork.pl/oferta/analityk,7J8fRskKA4BqO3j4yELy8m,warszawa",
+     "https://www.gowork.pl/praca/analityk;st", True),
+    ("gowork", "https://www.gowork.pl/oferta/analityk,7J8fRskKA4BqO3j4yELy8m,warszawa",
+     "https://www.gowork.pl/oferta/analityk-2,7J8fRskKA4BqO3j4yELy8m,warszawa", False),
+    ("jooble", "https://pl.jooble.org/desc/-100", "https://pl.jooble.org/SearchResult?ukw=analityk", True),
+    ("jooble", "https://pl.jooble.org/desc/-100", "https://pl.jooble.org/desc/-100?ckey=x", False),
 ])
 def test_a_redirect_from_an_offer_to_a_list_means_it_was_taken_down(source, start, final, expected):
     result = alive._redirected_away(source, start, final)

@@ -44,6 +44,8 @@ OFFER_URL = {
     "pracapl": r"_\d{5,}\.html",
     "infopraca": r"/praca/[^/]+/[^/]+/\d+",
     "aplikuj": r"/oferta/\d+/",
+    "jooble": r"/desc/",
+    "gowork": r"/oferta/[^/]+,[A-Za-z0-9]+",
 }
 
 EXPIRED_MARKERS = [

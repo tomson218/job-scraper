@@ -9,3 +9,4 @@ frontend/dist/
 .coverage
 coverage.xml
 screenshots/*.webm
+.env

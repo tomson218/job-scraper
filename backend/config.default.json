@@ -95,6 +95,16 @@
       "enabled": true,
       "name": "aplikuj.pl",
       "strict_title_match": true
+    },
+    "jooble": {
+      "enabled": true,
+      "name": "Jooble",
+      "strict_title_match": true
+    },
+    "gowork": {
+      "enabled": true,
+      "name": "GoWork.pl",
+      "strict_title_match": true
     }
   },
   "my_voivodeships": [
