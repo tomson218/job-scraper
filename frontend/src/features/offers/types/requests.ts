@@ -21,6 +21,30 @@ export type OfferPatch = Partial<
 	Pick<Offer, 'status' | 'starred' | 'note' | 'applied_cv' | 'company_url' | 'interview_at'>
 >;
 
+/** Pay period an admin can choose for a salary ('' = not stated). */
+export type SalaryPeriod = 'month' | 'hour' | 'day' | 'year' | '';
+
+/**
+ * An admin's correction of the shared fields (PATCH /api/admin/offers/<uid>) – only the fields sent change, and the
+ * next fetch from the job board keeps them.
+ */
+export interface OfferEdit {
+	title?: Offer['title'];
+	company?: string;
+	location?: string;
+	level?: NonNullable<Offer['level']> | '';
+	salary_min?: number | null;
+	salary_max?: number | null;
+	salary_currency?: string;
+	salary_period?: SalaryPeriod;
+}
+
+/** Response of PATCH /api/admin/offers/<uid>: every column written (the changes plus the computed ones). */
+export interface EditOfferResult {
+	ok: boolean;
+	changed: Record<string, unknown>;
+}
+
 /** POST /api/offers/<uid>/followup */
 export type FollowupAction = 'reminded' | 'replied' | 'declined' | 'interview';
 

@@ -1,6 +1,7 @@
 """GET /api/meta – filter dictionaries, CV profiles, database stats, recent runs."""
 from flask import Blueprint, jsonify
 
+from api.caching import cached_read
 from api.common import current_user_id, followup_days, user_cfg
 from scraper.cv import cv_files, fit
 from scraper.storage import db
@@ -15,6 +16,7 @@ bp = Blueprint("meta", __name__)
 
 
 @bp.get("/meta")
+@cached_read
 def meta():
     cfg = user_cfg()
     user_id = current_user_id()

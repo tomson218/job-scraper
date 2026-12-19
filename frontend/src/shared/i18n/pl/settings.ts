@@ -241,4 +241,8 @@ export const settingsPl = {
 	'nothing selected = any mode': 'nic nie zaznaczono = dowolny tryb',
 	'Technologies I avoid': 'Technologie, których unikam',
 	'one per line or comma-separated, e.g. PHP, WordPress': 'jedna w wierszu lub po przecinku, np. PHP, WordPress',
+	'Role:': 'Rola:',
+	'Admin – you can fetch, check and correct the offers every account shares':
+		'Administrator – pobierasz, sprawdzasz i poprawiasz oferty wspólne dla wszystkich kont',
+	'User – you change your own statuses, stars and notes': 'Użytkownik – zmieniasz własne statusy, gwiazdki i notatki',
 } as const satisfies Record<string, string>;

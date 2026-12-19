@@ -4,7 +4,9 @@ from datetime import datetime
 
 from flask import Blueprint, Response, jsonify, request
 
-from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, current_user_id, query_offers, to_int
+from api.common import (ADMIN_ONLY, ALL_ROWS, MAX_PAGE_SIZE, STATUSES, current_user_id, is_current_admin,
+                        query_offers, to_int)
+from api.caching import cached_read
 from scraper.storage import db, db_history
 from scraper.offers import ics
 from scraper.common.predicates import is_none, is_present, is_string
@@ -13,6 +15,7 @@ bp = Blueprint("offers", __name__)
 
 
 @bp.get("/offers")
+@cached_read
 def list_offers():
     """Page of offers for the filters from URL parameters (limit/offset) + total number of matches."""
     limit = max(1, min(to_int(request.args.get("limit"), 200), MAX_PAGE_SIZE))
@@ -22,6 +25,7 @@ def list_offers():
 
 
 @bp.get("/offers/uids")
+@cached_read
 def matching_uids():
     """Ids of ALL offers matching the filters (for "select all matching")."""
     rows, total = query_offers(ALL_ROWS, 0)
@@ -81,6 +85,8 @@ def patch_offer(uid):
         return jsonify({"error": "invalid CV profile"}), 400
     if has_interview_at(body) and not (is_none(body["interview_at"]) or is_date_time(body["interview_at"])):
         return jsonify({"error": "the interview date must look like 2026-12-31T14:30"}), 400
+    if has_company_url(body) and not is_current_admin():  # shared by every account
+        return jsonify({"error": ADMIN_ONLY}), 403
     if has_company_url(body):
         u = body["company_url"] or ""
         if not is_string(u) or is_too_long_url(u) or (is_present(u) and not is_web_link(u)):

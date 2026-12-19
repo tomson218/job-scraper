@@ -11,7 +11,7 @@ import type { CvDetailsField } from '@/features/cv/types/cvDetails';
 import type { TailoredCvRequest } from '@/features/cv/types/tailoredCv';
 import type { Salaries } from '@/features/market/types/salaries';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
-import type { BulkUpdate, FollowupAction, OfferPatch } from '@/features/offers/types/requests';
+import type { BulkUpdate, FollowupAction, OfferEdit, OfferPatch } from '@/features/offers/types/requests';
 import type { OfferEvent } from '@/features/offers/types/history';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferText } from '@/features/offers/types/offerText';
@@ -331,6 +331,15 @@ export const handlers = [
 		if (!o) return HttpResponse.json({ ok: false });
 		Object.assign(o, (await request.json()) as OfferPatch);
 		return HttpResponse.json({ ok: true });
+	}),
+	http.patch(api('/admin/offers/:uid'), async ({ params, request }) => {
+		if (db.user?.role !== 'admin')
+			return HttpResponse.json({ error: 'only an admin can change the shared offers' }, { status: 403 });
+		const o = db.offers.find(x => x.uid === params.uid);
+		if (!o) return HttpResponse.json({ error: 'no such offer' }, { status: 404 });
+		const changed = (await request.json()) as OfferEdit;
+		Object.assign(o, changed);
+		return HttpResponse.json({ ok: true, changed });
 	}),
 	http.post(api('/offers/bulk'), async ({ request }) => {
 		const body = (await request.json()) as BulkUpdate;

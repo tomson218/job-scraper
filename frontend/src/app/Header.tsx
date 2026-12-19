@@ -5,6 +5,7 @@ import { Button } from '@/shared/components/ui/button';
 import { LanguageToggle } from '@/app/LanguageToggle';
 import { MainNav } from '@/app/MainNav';
 import { UserMenu } from '@/features/auth/components/UserMenu';
+import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { useStartScrape } from '@/features/jobs/api/mutations/useStartScrape';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
@@ -36,7 +37,10 @@ const collapsedClass = (open: boolean) =>
 
 const isEscape = (e: KeyboardEvent) => e.key === 'Escape';
 
-/** App header: name + stats, view menu, background jobs (scraping, liveness check); a hamburger menu on small screens. */
+/**
+ * App header: name + stats, view menu, background jobs (scraping, liveness check – admins only, they change the offers
+ * every account shares); a hamburger menu on small screens.
+ */
 export function Header() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const menuId = useId();
@@ -47,6 +51,7 @@ export function Header() {
 	const running = !!useJobStatus().data?.running;
 	const scrape = useStartScrape();
 	const alive = useStartAlive();
+	const admin = useIsAdmin();
 
 	const st = meta?.stats;
 	const run = meta?.runs?.[0];
@@ -92,43 +97,47 @@ export function Header() {
 			<MainNav id={navId} className={collapsed} onNavigate={closeMenu} />
 
 			<menu id={tasksId} className={cn('flex-wrap gap-2', collapsed)} aria-label={t('Background tasks')}>
-				<li>
-					<Button
-						variant='outline'
-						disabled={running || alive.isPending}
-						title={t(
-							'Checks on the job boards whether saved offers are still listed (404 / redirect / "offer expired")',
-						)}
-						onClick={() =>
-							alive.mutate(undefined, {
-								onSuccess: r => {
-									if (!r.started)
-										toast.warning(
-											r.running
-												? t('A fetch is already running – the check will run after it')
-												: t('Could not start'),
-										);
-								},
-								onError: e => toast.error(e.message),
-							})
-						}>
-						<ShieldCheck /> {t('Check if still online')}
-					</Button>
-				</li>
-				<li>
-					<Button
-						disabled={running || scrape.isPending}
-						onClick={() =>
-							scrape.mutate(undefined, {
-								onSuccess: r => {
-									if (!r.started && !r.running) toast.error(t('Could not start'));
-								},
-								onError: e => toast.error(e.message),
-							})
-						}>
-						<RefreshCw className={running ? 'animate-spin' : ''} /> {t('Fetch new offers')}
-					</Button>
-				</li>
+				{admin && (
+					<li>
+						<Button
+							variant='outline'
+							disabled={running || alive.isPending}
+							title={t(
+								'Checks on the job boards whether saved offers are still listed (404 / redirect / "offer expired")',
+							)}
+							onClick={() =>
+								alive.mutate(undefined, {
+									onSuccess: r => {
+										if (!r.started)
+											toast.warning(
+												r.running
+													? t('A fetch is already running – the check will run after it')
+													: t('Could not start'),
+											);
+									},
+									onError: e => toast.error(e.message),
+								})
+							}>
+							<ShieldCheck /> {t('Check if still online')}
+						</Button>
+					</li>
+				)}
+				{admin && (
+					<li>
+						<Button
+							disabled={running || scrape.isPending}
+							onClick={() =>
+								scrape.mutate(undefined, {
+									onSuccess: r => {
+										if (!r.started && !r.running) toast.error(t('Could not start'));
+									},
+									onError: e => toast.error(e.message),
+								})
+							}>
+							<RefreshCw className={running ? 'animate-spin' : ''} /> {t('Fetch new offers')}
+						</Button>
+					</li>
+				)}
 				<LanguageToggle />
 				<UserMenu />
 			</menu>

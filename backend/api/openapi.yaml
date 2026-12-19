@@ -45,6 +45,8 @@ tags:
     description: Excel export
   - name: auth
     description: Panel accounts – register, log in, refresh, log out (JWTs in HttpOnly cookies)
+  - name: admin
+    description: Admins only – account roles and corrections of the shared offers (anyone else gets 403)
   - name: system
     description: Health check and this documentation
 
@@ -310,7 +312,9 @@ paths:
     patch:
       tags: [offers]
       summary: Change one offer (status, favourite, note, CV sent)
-      description: Send only the fields to change. `applied_cv` remembers which CV profile was sent with the application.
+      description: >-
+        Send only the fields to change. `applied_cv` remembers which CV profile was sent with the application.
+        `company_url` is shared by every account, so only an admin may send it (403 otherwise).
       operationId: patchOffer
       parameters:
         - { name: uid, in: path, required: true, schema: { type: string }, example: 9640ebed9d3e5a86 }
@@ -342,6 +346,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: invalid status }
+        "403": { $ref: "#/components/responses/AdminOnly" }
 
   /offers/bulk:
     post:
@@ -561,7 +566,9 @@ paths:
     post:
       tags: [jobs]
       summary: Start fetching new offers in the background
-      description: Only one job runs at a time – `started` is false if another one is already running.
+      description: >-
+        Admins only (it writes the offers every account shares). Only one job runs at a time – `started` is false
+        if another one is already running.
       operationId: startScrape
       requestBody:
         content:
@@ -575,6 +582,7 @@ paths:
                 summary: Only justjoin.it and pracuj.pl
                 value: { only: [justjoin, pracuj] }
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Job status + whether it started
           content:
@@ -596,7 +604,8 @@ paths:
     post:
       tags: [jobs]
       summary: Start checking whether offers are still online
-      description: Without `uids` checks every offer due for a check; with `uids` (max 2000) only those.
+      description: >-
+        Admins only. Without `uids` checks every offer due for a check; with `uids` (max 2000) only those.
       operationId: startAliveCheck
       requestBody:
         content:
@@ -610,6 +619,7 @@ paths:
                 summary: Only the selected offers
                 value: { uids: [9640ebed9d3e5a86, 1b2c3d4e5f607182] }
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Job status + whether it started
           content:
@@ -649,9 +659,10 @@ paths:
   /scrape/stop:
     post:
       tags: [jobs]
-      summary: Ask the running job to stop after the current request
+      summary: Ask the running job to stop after the current request (admins only)
       operationId: stopJob
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Stop requested
           content:
@@ -1219,6 +1230,93 @@ paths:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema: { type: string, format: binary }
 
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: Every account and its role
+      operationId: listUsers
+      responses:
+        "200":
+          description: Oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { users: { type: array, items: { $ref: "#/components/schemas/User" } } }
+                required: [users]
+        "403": { $ref: "#/components/responses/AdminOnly" }
+
+  /admin/users/{user_id}:
+    patch:
+      tags: [admin]
+      summary: Change an account's role
+      description: The last admin cannot become a plain user.
+      operationId: changeRole
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { role: { type: string, enum: [admin, user] } }
+              required: [role]
+            example: { role: admin }
+      responses:
+        "200":
+          description: The account with its new role
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400":
+          description: Unknown role, or the last admin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: the panel needs at least one admin }
+        "403": { $ref: "#/components/responses/AdminOnly" }
+        "404":
+          description: No such account
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /admin/offers/{uid}:
+    patch:
+      tags: [admin]
+      summary: Correct the shared fields of an offer
+      description: >-
+        Send only the fields to change. Monthly pay, voivodeships and "abroad" are computed again from the salary and
+        the location. Corrected fields are remembered, so the next fetch from the job board does not undo them.
+        The uid, job board and link cannot be changed.
+      operationId: editOffer
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string }, example: 9640ebed9d3e5a86 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferEdit" }
+            example: { title: Data Analyst, salary_min: 9000, salary_max: 12000, salary_period: month }
+      responses:
+        "200":
+          description: Every column written (the changes plus the computed ones)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { ok: { type: boolean }, changed: { type: object, additionalProperties: true } }
+                required: [ok, changed]
+              example: { ok: true, changed: { salary_min: 9000, salary_max: 12000, salary_period: month,
+                                              salary_month_min: 9000, salary_month_max: 12000 } }
+        "400":
+          description: Unknown field, bad value or nothing to change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: the title cannot be empty }
+        "403": { $ref: "#/components/responses/AdminOnly" }
+        "404":
+          description: No such offer
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /openapi.yaml:
     get:
       tags: [system]
@@ -1238,6 +1336,13 @@ paths:
         "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
 
 components:
+  responses:
+    AdminOnly:
+      description: The logged-in account is not an admin
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: only an admin can change the shared offers }
   securitySchemes:
     accessTokenCookie:
       type: apiKey
@@ -1299,11 +1404,17 @@ components:
         id: { type: integer }
         email: { type: string, format: email }
         created_at: { type: string, description: When the account was created (ISO 8601) }
-      required: [id, email, created_at]
-      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00" }
+        role:
+          type: string
+          enum: [admin, user]
+          description: >-
+            admin – may fetch offers, check them online, edit the shared offers and manage roles;
+            user – changes only their own status / star / note of an offer. The first account is an admin.
+      required: [id, email, created_at, role]
+      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00", role: admin }
     Error:
       type: object
-      description: Error response (status 400 / 401 / 404 / 405 / 409)
+      description: Error response (status 400 / 401 / 403 / 404 / 405 / 409)
       properties: { error: { type: string } }
       required: [error]
     OkResult:
@@ -1537,6 +1648,24 @@ components:
         uids: { type: array, items: { type: string } }
         total: { type: integer }
       required: [uids, total]
+    OfferEdit:
+      type: object
+      description: An admin's correction of an offer (at least one field)
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        company: { type: string, maxLength: 200 }
+        location: { type: string, maxLength: 400 }
+        level: { type: string, enum: ["", junior, mid, senior] }
+        salary_min: { type: number, minimum: 0, nullable: true }
+        salary_max: { type: number, minimum: 0, nullable: true }
+        salary_currency: { type: string, maxLength: 10 }
+        salary_period: { type: string, enum: ["", month, hour, day, year] }
+        salary_text: { type: string, maxLength: 200 }
+        work_mode: { type: string, enum: ["", remote, hybrid, office] }
+        remote: { type: boolean }
+        company_url: { type: string, description: "http(s) link or empty", maxLength: 1000 }
     OfferPatch:
       type: object
       description: Only the given fields are changed

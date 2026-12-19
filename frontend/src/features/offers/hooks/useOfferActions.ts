@@ -37,13 +37,14 @@ export interface OfferDialogs {
 	setTextFor: (offer: Offer) => void;
 	setHistoryFor: (offer: Offer) => void;
 	setInterviewFor: (offer: Offer) => void;
+	setEditFor: (offer: Offer) => void;
 }
 
 /** Actions on a single offer: status, star, follow-up and applying with a chosen CV. */
 export function useOfferActions(
 	filters: Filters,
 	paging: Paging,
-	{ setNoteFor, setLinkFor, setTextFor, setHistoryFor, setInterviewFor }: OfferDialogs,
+	{ setNoteFor, setLinkFor, setTextFor, setHistoryFor, setInterviewFor, setEditFor }: OfferDialogs,
 ) {
 	const patch = usePatchOffer(filters, paging);
 	const followup = useFollowup();
@@ -54,6 +55,7 @@ export function useOfferActions(
 		(o: Offer, act: OfferAction) => {
 			if (act === 'note') return setNoteFor(o);
 			if (act === 'company_link') return setLinkFor(o);
+			if (act === 'edit_offer') return setEditFor(o);
 			if (act === 'text') return setTextFor(o);
 			if (act === 'history') return setHistoryFor(o);
 			if (act === 'interview_date') return setInterviewFor(o);
@@ -81,7 +83,17 @@ export function useOfferActions(
 				},
 			);
 		},
-		[patchMutate, followupMutate, keepText, setNoteFor, setLinkFor, setTextFor, setHistoryFor, setInterviewFor],
+		[
+			patchMutate,
+			followupMutate,
+			keepText,
+			setNoteFor,
+			setLinkFor,
+			setTextFor,
+			setHistoryFor,
+			setInterviewFor,
+			setEditFor,
+		],
 	);
 
 	const onApply = useCallback(

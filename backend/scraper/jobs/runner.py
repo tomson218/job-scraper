@@ -12,12 +12,20 @@ from collections import deque
 from datetime import datetime
 
 from scraper.settings import config, settings_store
-from scraper.storage import db
+from scraper.storage import db, offer_cache
 from scraper.parsing import models
 from scraper.accounts import users
 from scraper.parsing.detect import match_keywords, is_excluded
 from scraper.sources import ALL
 from scraper.sources.base import Context
+
+
+def _then_refresh_reads(target, arg) -> None:
+    """Runs a job; afterwards every cached offer list is out of date (the job may have changed anyone's offers)."""
+    try:
+        target(arg)
+    finally:
+        offer_cache.get().catalog_changed()
 
 
 class Runner:
@@ -42,7 +50,7 @@ class Runner:
         if self.running:
             return False
         self._stop.clear()
-        self._thread = threading.Thread(target=target, args=(arg,), daemon=True)
+        self._thread = threading.Thread(target=_then_refresh_reads, args=(target, arg), daemon=True)
         self._thread.start()
         return True
 

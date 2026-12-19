@@ -27,7 +27,7 @@ DEFAULT_SEARCH_MINUTES = 120
 DEFAULT_EXPIRED_DAYS = 30
 
 
-def _env_int(name: str, default: int) -> int:
+def env_int(name: str, default: int) -> int:
     value = os.environ.get(name, "").strip()
     return int(value) if value.isdigit() and int(value) > 0 else default
 
@@ -134,6 +134,6 @@ def get() -> OfferCache:
     """The cache of this process (connects on first use)."""
     global _instance
     if _instance is None:
-        _instance = OfferCache(_connect(), _env_int("JOBS_CACHE_SEARCH_MINUTES", DEFAULT_SEARCH_MINUTES),
-                               _env_int("JOBS_CACHE_EXPIRED_DAYS", DEFAULT_EXPIRED_DAYS))
+        _instance = OfferCache(_connect(), env_int("JOBS_CACHE_SEARCH_MINUTES", DEFAULT_SEARCH_MINUTES),
+                               env_int("JOBS_CACHE_EXPIRED_DAYS", DEFAULT_EXPIRED_DAYS))
     return _instance

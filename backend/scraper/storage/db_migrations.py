@@ -222,6 +222,14 @@ def _migrate_v12(con: sqlite3.Connection) -> None:
     con.execute("CREATE INDEX IF NOT EXISTS ix_offer_section_items_uid ON offer_section_items(uid)")
 
 
+def _migrate_v13(con: sqlite3.Connection) -> None:
+    """Account roles: everybody becomes a plain user, except the first account (the owner of the install), the admin."""
+    have = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+    if "role" not in have:
+        con.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'")
+    con.execute("UPDATE users SET role='admin' WHERE id=(SELECT MIN(id) FROM users)")
+
+
 def merge_locations(locs: Iterable[str], limit: int = 400) -> str:
     """'Zdalnie, Kraków, Gdańsk' + 'Gdańsk, Kraków' -> 'Zdalnie, Kraków, Gdańsk' (no repeats)."""
     parts: list[str] = []
