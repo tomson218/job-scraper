@@ -1,0 +1,116 @@
+%% Data model (SQLite schema v12, scraper/storage/db_schema.py) as an entity-relationship diagram
+erDiagram
+    users ||--o{ refresh_tokens : "has"
+    users ||--|| user_settings : "has"
+    users ||--o{ offer_state : "marks"
+    users ||--o{ offer_sections : "owns"
+    offers ||--o{ offer_state : "per user"
+    offers ||--o{ offer_events : "timeline"
+    offers ||--o{ offer_section_items : "listed in"
+    offer_sections ||--o{ offer_section_items : "contains"
+    offers ||--o{ rule_log : "changed by rules"
+    offers |o--o{ offers : "dup_of (variant)"
+
+    users {
+        INTEGER id PK
+        TEXT email
+        TEXT password_hash
+        TEXT created_at
+    }
+    refresh_tokens {
+        TEXT jti PK
+        INTEGER user_id FK
+        TEXT expires_at
+        TEXT revoked_at
+        INTEGER rotated
+    }
+    user_settings {
+        INTEGER user_id PK
+        TEXT settings "JSON"
+        TEXT updated_at
+    }
+    offers {
+        TEXT uid PK "sha1(source|url)"
+        TEXT source
+        TEXT title
+        TEXT company
+        TEXT location
+        TEXT url
+        TEXT dup_key
+        TEXT dup_of FK
+        REAL salary_month_min
+        REAL salary_month_max
+        TEXT level
+        TEXT work_mode
+        TEXT contract
+        TEXT employment
+        TEXT voivodeship
+        TEXT tags
+        TEXT keywords
+        TEXT alive "ok/dead/unknown"
+        REAL req_years
+        TEXT english
+        TEXT page_skills
+        TEXT page_text
+        TEXT first_seen
+        TEXT last_seen
+    }
+    offer_state {
+        INTEGER user_id PK
+        TEXT uid PK
+        TEXT status "new/interesting/applied/interview/rejected/hidden"
+        INTEGER starred
+        TEXT note
+        TEXT applied_cv
+        TEXT rule_applied
+        TEXT followup_at
+        TEXT interview_at
+        REAL travel_km
+        REAL travel_min
+    }
+    offer_events {
+        INTEGER id PK
+        TEXT uid FK
+        TEXT event
+        TEXT cv
+        TEXT at
+    }
+    offer_sections {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT name
+        TEXT created_at
+    }
+    offer_section_items {
+        INTEGER section_id PK
+        TEXT uid PK
+        TEXT added_at
+    }
+    rule_log {
+        INTEGER batch
+        TEXT uid FK
+        TEXT rule
+        TEXT prev_status
+        TEXT new_status
+        TEXT ts
+    }
+    runs {
+        INTEGER id PK
+        TEXT started
+        TEXT finished
+        TEXT stats "JSON per source"
+    }
+    geocache {
+        TEXT query PK
+        REAL lat
+        REAL lon
+    }
+    routecache {
+        TEXT key PK
+        REAL km
+        REAL minutes
+    }
+    meta {
+        TEXT key PK
+        TEXT value
+    }
