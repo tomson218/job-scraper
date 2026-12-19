@@ -151,6 +151,8 @@ tabs are one line you swipe, with arrow buttons on the side that has more, and t
 | praca.pl | search result page (HTML) | a large general board, strong outside IT; working time and contract from the tags; only offers with the phrase in the title are kept |
 | infopraca.pl | search result page (HTML) | a general board with many labour-office and agency offers; only offers with the phrase in the title are kept |
 | aplikuj.pl | the keyword page listed in the site's sitemap | its search is closed to robots, so each phrase reads the newest ~50 offers of its keyword page (`/praca/<phrase>`); only offers with the phrase in the title are kept |
+| Jooble | official REST API | a search engine that gathers offers from many boards; needs a free personal API key (get one at jooble.org/api/about) in the `JOOBLE_API_KEY` environment variable or in `sources.jooble.api_key` of `data/config.json` – without a key the board is skipped; the free plan allows about 100 requests a day; only offers with the phrase in the title are kept |
+| GoWork.pl | search result page (HTML) | a general board known for company reviews; behind Cloudflare, so when a plain request is refused it opens the page in the browser (set `"headless": false` if it shows a verification screen); only offers with the phrase in the title are kept |
 
 If a job board changes its layout or URLs, its adapter falls back to collecting links to offers.
 For solid.jobs and inhire.io you can change the list URLs and the link pattern in **Settings** without touching the code.

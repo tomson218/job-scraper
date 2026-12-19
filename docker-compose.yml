@@ -23,6 +23,8 @@ services:
       # how long a phrase's results are reused (minutes) and an expired offer is remembered (days)
       JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
       JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
+      # your free Jooble API key (jooble.org/api/about) – put JOOBLE_API_KEY=... in a .env file next to this one
+      JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
     depends_on:
       redis:
         condition: service_healthy
@@ -66,6 +68,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       JOBS_CACHE_SEARCH_MINUTES: ${CACHE_SEARCH_MINUTES:-120}
       JOBS_CACHE_EXPIRED_DAYS: ${CACHE_EXPIRED_DAYS:-30}
+      JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
     volumes:
       - ./data:/data
     shm_size: "1gb"
