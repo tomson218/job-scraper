@@ -51,13 +51,18 @@ backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwrigh
   if is_new(o) and not is_starred(o):
   ```
 - Never `is_not_x` / `has_no_x` – negate with `not is_x(...)`.
+- **Cyclomatic complexity of every function and method is at most 6** (radon; `tests/test_complexity.py` fails above it,
+  with no exceptions). Each `if` / `elif`, loop, `except`, ternary, `and` / `or` and comprehension `for` / `if` adds 1.
+  Ways to stay under: a predicate for a compound condition, a small helper per step, a table of
+  `(check, result)` pairs or a dict instead of an `if` / `elif` chain (`api/export._FORMATS`,
+  `storage/db_filters._FILTERS`), `x or ""` and comprehensions moved into a named helper.
 
 ## Other (backend)
 
 - Type hints everywhere, `from __future__ import annotations`.
 - Imports between scraper packages are absolute: `from scraper.storage import db`,
   `from scraper.parsing.models import Offer`; relative imports only inside `sources/` (`from .base import Source`).
-- Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`),
-  a migration test. User data (statuses, notes, stars) must never be lost.
+- Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`)
+  registered in `db.MIGRATIONS`, a migration test. User data (statuses, notes, stars) must never be lost.
 - Messages for the user in English; logs understandable without knowing the code.
 - The scraper never logs into the user's accounts and keeps pauses between requests.

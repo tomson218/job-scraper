@@ -205,27 +205,38 @@ def _money(n: int | None) -> str | None:
     return _pln(n) if n else None
 
 
-def to_markdown(req: dict) -> str:
-    """Requirements as Markdown – written for an AI agent helping the user find and apply for jobs."""
-    contracts = _join([CONTRACT_LABELS.get(c, c) for c in req["contracts"]])
-    modes = _join([WORK_MODE_LABELS.get(m, m) for m in req["work_modes"]])
-    commute = " / ".join(f"{limit} {unit}" for limit, unit in ((req["max_km"], "km"), (req["max_minutes"], "min"))
-                         if limit)
-    hard = [
+def _commute(req: dict) -> str:
+    return " / ".join(f"{limit} {unit}" for limit, unit in ((req["max_km"], "km"), (req["max_minutes"], "min"))
+                      if limit)
+
+
+def _hard(req: dict) -> list[str]:
+    return [
         *_line("Minimum salary – UoP (gross / month)", _money(req["min_salary_uop"])),
         *_line("Minimum salary – B2B (net / month, invoice)", _money(req["min_salary_b2b"])),
-        *_line("Accepted contracts", contracts),
-        *_line("Accepted work modes", modes),
-        *_line("Maximum commute by car", commute),
+        *_line("Accepted contracts", _join([CONTRACT_LABELS.get(c, c) for c in req["contracts"]])),
+        *_line("Accepted work modes", _join([WORK_MODE_LABELS.get(m, m) for m in req["work_modes"]])),
+        *_line("Maximum commute by car", _commute(req)),
         *_line("Technologies to avoid", _join(req["avoid_skills"])),
     ]
-    soft = [
+
+
+def _soft(req: dict) -> list[str]:
+    return [
         *_line("Desired salary (gross / month)", _money(req["desired_salary"])),
         *_line("Technologies I want to work with", _join(req["want_skills"])),
         *_line("Important benefits", _join(req["benefits"])),
         *_line("Availability / notice period", req["start"]),
         *_line("Languages", req["languages"]),
     ]
+
+
+def _or_none(lines: list[str]) -> list[str]:
+    return lines or ["- (none set)"]
+
+
+def to_markdown(req: dict) -> str:
+    """Requirements as Markdown – written for an AI agent helping the user find and apply for jobs."""
     parts = [
         "# My job requirements",
         "",
@@ -234,10 +245,10 @@ def to_markdown(req: dict) -> str:
         "something, treat it as unknown and suggest asking, not as a mismatch.",
         "",
         "## Hard requirements",
-        *(hard or ["- (none set)"]),
+        *_or_none(_hard(req)),
         "",
         "## Preferences",
-        *(soft or ["- (none set)"]),
+        *_or_none(_soft(req)),
     ]
     if req["notes"]:
         parts += ["", "## Notes (in the user's own words)", "", req["notes"]]

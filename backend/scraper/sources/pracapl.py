@@ -16,7 +16,7 @@ from scraper.parsing import employment, geo
 from scraper.parsing.detect import CONTRACT_ORDER, detect_contracts, normalize_level, work_mode_from
 from scraper.parsing.models import Offer
 from scraper.parsing.salary import parse_salary_text
-from .base import Source
+from .base import Source, absolute, has_href
 
 BASE = "https://www.praca.pl"
 #: a full page has about 50 results; fewer = the last page
@@ -53,17 +53,28 @@ def _location(li) -> str:
     return _text(li.select_one(".listing-v2__location"))
 
 
+def _modes(li) -> str:
+    return " ".join(_text(t) for t in li.select(".listing-v2__tag--mode")).lower()
+
+
+def _title(link) -> str:
+    return link.get("title") or _text(link)
+
+
+def _company(li) -> str:
+    return _text(li.select_one(".listing-v2__employer")) or _text(li.select_one(".listing-v2__company"))
+
+
 def parse_item(li) -> Offer | None:
     link = li.select_one("a.listing-v2__title")
-    if link is None or not link.get("href"):
+    if not has_href(link):
         return None
     url = link["href"].split("#")[0]
     tags = [_text(t) for t in li.select(".listing-v2__tag:not(.listing-v2__tag--salary)")]
     salary = _text(li.select_one(".listing-v2__tag--salary"))
-    modes = " ".join(_text(t) for t in li.select(".listing-v2__tag--mode")).lower()
+    modes = _modes(li)
     remote = "zdaln" in modes
-    o = Offer(source="pracapl", title=link.get("title") or _text(link), url=url if url.startswith("http") else BASE + url,
-              company=_text(li.select_one(".listing-v2__employer")) or _text(li.select_one(".listing-v2__company")),
+    o = Offer(source="pracapl", title=_title(link), url=absolute(url, BASE), company=_company(li),
               location=_location(li), remote=remote, salary_text=salary, level=_level(tags),
               work_mode=work_mode_from(modes, remote))
     o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)

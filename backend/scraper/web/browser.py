@@ -44,6 +44,20 @@ _REJECT_COOKIES = ["Odrzuć", "Odrzuć wszystkie", "Tylko niezbędne", "Tylko ni
 _CLOSE_ONLY = ["Zamknij", "Close", "Nie teraz", "Not now", "Rozumiem"]
 
 
+MAX_JSON_BYTES = 4_000_000
+
+
+def is_json_response(resp) -> bool:
+    return "json" in (resp.headers.get("content-type") or "") and resp.ok
+
+
+def _capture(captured: list, resp) -> None:
+    """Keeps a JSON answer the page received (bigger ones are skipped)."""
+    body = resp.body()
+    if len(body) < MAX_JSON_BYTES:
+        captured.append({"url": resp.url, "data": json.loads(body)})
+
+
 class Browser:
     def __init__(self, headless: bool = True):
         self.headless = headless
@@ -93,10 +107,8 @@ class Browser:
 
         def on_response(resp):
             try:
-                if capture_json and "json" in (resp.headers.get("content-type") or "") and resp.ok:
-                    body = resp.body()
-                    if len(body) < 4_000_000:
-                        captured.append({"url": resp.url, "data": json.loads(body)})
+                if capture_json and is_json_response(resp):
+                    _capture(captured, resp)
             except Exception:
                 pass
 
@@ -105,22 +117,30 @@ class Browser:
             page.goto(url, wait_until="domcontentloaded", timeout=45000)
             page.wait_for_timeout(wait_ms)
             self._dismiss_popups(page)
-            for _ in range(max(0, scrolls)):
-                page.mouse.wheel(0, 4000)
-                page.wait_for_timeout(900)
-                for label in click_more or []:
-                    try:
-                        btn = page.get_by_role("button", name=label)
-                        if btn.count() and btn.first.is_visible():
-                            btn.first.click(timeout=2000)
-                            page.wait_for_timeout(1200)
-                    except Exception:
-                        pass
+            self._scroll(page, scrolls, click_more or [])
             html = page.content()
             links = page.evaluate(_LINKS_JS)
             return {"html": html, "links": links, "json": captured, "blocked": looks_like_challenge(html)}
         finally:
             page.close()
+
+    def _scroll(self, page, scrolls: int, click_more: list[str]) -> None:
+        """Scrolls down `scrolls` times, pressing a "show more" button after each scroll."""
+        for _ in range(max(0, scrolls)):
+            page.mouse.wheel(0, 4000)
+            page.wait_for_timeout(900)
+            self._click_more(page, click_more)
+
+    @staticmethod
+    def _click_more(page, labels: list[str]) -> None:
+        for label in labels:
+            try:
+                btn = page.get_by_role("button", name=label)
+                if btn.count() and btn.first.is_visible():
+                    btn.first.click(timeout=2000)
+                    page.wait_for_timeout(1200)
+            except Exception:
+                pass
 
     @staticmethod
     def _dismiss_popups(page):

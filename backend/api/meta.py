@@ -15,6 +15,19 @@ from scraper.sources import ALL
 bp = Blueprint("meta", __name__)
 
 
+def _sources(cfg: dict) -> list[dict]:
+    return [{"key": c.key, "name": cfg["sources"].get(c.key, {}).get("name", c.name),
+             "enabled": cfg["sources"].get(c.key, {}).get("enabled", True)} for c in ALL]
+
+
+def _profiles_with_files(user_id: int, profiles: list[dict]) -> list[dict]:
+    return [{"id": p["id"], "name": p["name"], "file": cv_files.info(user_id, p["id"])} for p in profiles]
+
+
+def _home_name(cfg: dict) -> str:
+    return (cfg.get("home") or {}).get("name") or "Jędrzejów"
+
+
 @bp.get("/meta")
 @cached_read
 def meta():
@@ -22,20 +35,18 @@ def meta():
     user_id = current_user_id()
     profiles = fit.normalize_profiles(cfg.get("cv_profiles"))
     return jsonify({
-        "sources": [{"key": c.key, "name": cfg["sources"].get(c.key, {}).get("name", c.name),
-                     "enabled": cfg["sources"].get(c.key, {}).get("enabled", True)} for c in ALL],
+        "sources": _sources(cfg),
         "keywords": [keyword_label(k) for k in cfg.get("keywords", [])],
         "voivodeships": list(geo.VOIVODESHIPS.items()),      # list of pairs – keeps the order
         "my_voivodeships": cfg.get("my_voivodeships", []),
         "contracts": list(CONTRACT_LABELS.items()),
         "employment_types": list(employment.LABELS.items()),
-        "cv_profiles": [{"id": p["id"], "name": p["name"], "file": cv_files.info(user_id, p["id"])}
-                        for p in profiles],
+        "cv_profiles": _profiles_with_files(user_id, profiles),
         "skill_options": skill_filter.unique_names([s for p in profiles for s in p["skills"]]),
         "stats": {**db.stats(user_id), "followup": db.followup_count(user_id, followup_days(cfg))},
         "title_groups": rules.group_counts(cfg, user_id),
         "followup_days": followup_days(cfg),
-        "home": (cfg.get("home") or {}).get("name") or "Jędrzejów",
+        "home": _home_name(cfg),
         "last_rules": rules.last_batch(user_id),
         "last_seen_at": db.last_seen_at(user_id),
         "runs": db.last_runs(5),

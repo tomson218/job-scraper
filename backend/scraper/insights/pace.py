@@ -87,9 +87,8 @@ def backlog(user_id: int) -> dict:
     return {"interesting": row["interesting"] or 0, "starred": row["starred"] or 0}
 
 
-def report(user_id: int, cfg: dict, period: str, count: int, today: date | None = None) -> dict:
-    today = today or date.today()
-    starts = bucket_starts(today, period, count)
+def _tally(user_id: int, starts: list[date], period: str, today: date) -> tuple[dict, dict]:
+    """(counts per bucket, today's counts) of the user's activity."""
     buckets = {s: dict.fromkeys(COUNTERS, 0) for s in starts}
     daily = dict.fromkeys(COUNTERS, 0)
     for counter, ts in _activity(user_id, _since(min(starts[0], today))):
@@ -99,6 +98,13 @@ def report(user_id: int, cfg: dict, period: str, count: int, today: date | None 
             buckets[start][counter] += 1
         if day == today:
             daily[counter] += 1
+    return buckets, daily
+
+
+def report(user_id: int, cfg: dict, period: str, count: int, today: date | None = None) -> dict:
+    today = today or date.today()
+    starts = bucket_starts(today, period, count)
+    buckets, daily = _tally(user_id, starts, period, today)
     goal = goal_of(cfg)
     target = min(goal, daily["new"])
     return {

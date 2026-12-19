@@ -14,7 +14,7 @@ from scraper.parsing import employment
 from scraper.parsing.detect import CONTRACT_ORDER, detect_contracts, work_mode_from
 from scraper.parsing.models import Offer
 from scraper.parsing.salary import parse_salary_text
-from .base import Source
+from .base import Source, absolute, has_href
 from .pracapl import slug
 
 BASE = "https://www.aplikuj.pl"
@@ -42,20 +42,29 @@ def is_remote(labels: dict[str, list[str]]) -> bool:
     return bool(REMOTE_LABELS & labels.keys()) or any("zdaln" in p.lower() for p in labels.get("workPlace", []))
 
 
+def _places(labels: dict[str, list[str]]) -> list[str]:
+    return [p for p in labels.get("workPlace", []) if "zdaln" not in p.lower()]
+
+
+def _salary(labels: dict[str, list[str]]) -> str:
+    return (labels.get("salary") or [""])[0]
+
+
+def _title(link) -> str:
+    return link.get("title") or _text(link)
+
+
 def parse_card(card) -> Offer | None:
     link = card.select_one("a.offer-title")
-    if link is None or not link.get("href"):
+    if not has_href(link):
         return None
     labels = _labels(card)
     remote = is_remote(labels)
-    places = [p for p in labels.get("workPlace", []) if "zdaln" not in p.lower()]
     contract_text = " | ".join(labels.get("employmentType", []))
-    salary = (labels.get("salary") or [""])[0]
+    salary = _salary(labels)
     company = card.select_one('a[href*="/pracodawca/"]')
-    href = link["href"]
-    o = Offer(source="aplikuj", title=link.get("title") or _text(link),
-              url=href if href.startswith("http") else BASE + href, company=_text(company),
-              location=", ".join(places)[:120], remote=remote, salary_text=salary,
+    o = Offer(source="aplikuj", title=_title(link), url=absolute(link["href"], BASE), company=_text(company),
+              location=", ".join(_places(labels))[:120], remote=remote, salary_text=salary,
               work_mode=work_mode_from(" ".join(labels).lower(), remote))
     o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)
     o.contracts = sorted(set(detect_contracts(contract_text)), key=CONTRACT_ORDER.index)

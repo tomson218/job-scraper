@@ -133,22 +133,33 @@ def _upsert_state_sql(fields: list[str], *, where: str = "") -> str:
             f"ON CONFLICT(user_id, uid) DO UPDATE SET {sets}{where}")
 
 
+def _with_suffix(path, suffix: str):
+    return path.with_name(path.name + suffix)
+
+
+def is_legacy_move_needed(legacy) -> bool:
+    return legacy.exists() and not DB_PATH.exists()
+
+
+def _move_db_files(src, dst, suffixes, moved: list[str]) -> None:
+    """Renames src(+suffix) -> dst(+suffix) for the files that exist; `moved` collects what was done so far."""
+    for suffix in suffixes:
+        if _with_suffix(src, suffix).exists():
+            _with_suffix(src, suffix).rename(_with_suffix(dst, suffix))
+            moved.append(suffix)
+
+
 def _rename_legacy_db() -> None:
     """data/oferty.db (+ -wal, -shm) -> data/offers.db, if the new database does not exist yet."""
     global DB_PATH
     legacy = DB_PATH.with_name(LEGACY_DB_NAME)
-    if DB_PATH.exists() or not legacy.exists():
+    if not is_legacy_move_needed(legacy):
         return
-    moved = []
+    moved: list[str] = []
     try:
-        for suffix in ("", "-wal", "-shm"):
-            src = legacy.with_name(legacy.name + suffix)
-            if src.exists():
-                src.rename(DB_PATH.with_name(DB_PATH.name + suffix))
-                moved.append(suffix)
+        _move_db_files(legacy, DB_PATH, ("", "-wal", "-shm"), moved)
     except OSError as e:  # e.g. old database open in another program – keep the old name
-        for suffix in moved:
-            DB_PATH.with_name(DB_PATH.name + suffix).rename(legacy.with_name(legacy.name + suffix))
+        _move_db_files(DB_PATH, legacy, list(moved), [])
         print(f"Could not rename {legacy.name} to {DB_PATH.name} ({e}); using the old file name.", flush=True)
         DB_PATH = legacy
 
@@ -178,52 +189,90 @@ def _backup_before_v9(con: sqlite3.Connection) -> None:
         copy.close()
 
 
+def _migrate_v9_with_backup(con: sqlite3.Connection) -> None:
+    _backup_before_v9(con)
+    _migrate_v9(con)
+
+
+#: (version, upgrade to it) – run in order for every version newer than the database's
+MIGRATIONS = ((2, _migrate_v2), (3, _migrate_v3), (4, _migrate_v4), (5, _migrate_v5), (6, _migrate_v6),
+              (7, _migrate_v7), (8, _migrate_v8), (9, _migrate_v9_with_backup), (10, _migrate_v10),
+              (11, _migrate_v11), (12, _migrate_v12), (13, _migrate_v13))
+
+
+def _add_new_columns(con: sqlite3.Connection) -> None:
+    have = {r["name"] for r in con.execute("PRAGMA table_info(offers)")}
+    for col, typ in NEW_COLUMNS.items():
+        if col not in have:
+            con.execute(f"ALTER TABLE offers ADD COLUMN {col} {typ}")
+
+
+def _schema_version(con: sqlite3.Connection) -> int:
+    r = con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+    return json.loads(r["value"]) if r else 1
+
+
+def _migrate(con: sqlite3.Connection, version: int) -> None:
+    for target, upgrade in MIGRATIONS:
+        if version < target:
+            upgrade(con)
+    if version < SCHEMA_VERSION:
+        con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
+
+
 def init() -> None:
     db_pool.close_all()  # the file may be renamed or migrated below
     _offer_columns.cache_clear()
     _rename_legacy_db()
     with _lock, connect() as con:
         con.executescript(SCHEMA)
-        have = {r["name"] for r in con.execute("PRAGMA table_info(offers)")}
-        for col, typ in NEW_COLUMNS.items():
-            if col not in have:
-                con.execute(f"ALTER TABLE offers ADD COLUMN {col} {typ}")
+        _add_new_columns(con)
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupof ON offers(dup_of)")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_srcdup ON offers(source, dup_key)")
         con.execute("CREATE INDEX IF NOT EXISTS ix_offers_dupkey ON offers(dup_key)")
-        r = con.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
-        version = json.loads(r["value"]) if r else 1
-        if version < 2:
-            _migrate_v2(con)
-        if version < 3:
-            _migrate_v3(con)
-        if version < 4:
-            _migrate_v4(con)
-        if version < 5:
-            _migrate_v5(con)
-        if version < 6:
-            _migrate_v6(con)
-        if version < 7:
-            _migrate_v7(con)
-        if version < 8:
-            _migrate_v8(con)
-        if version < 9:
-            _backup_before_v9(con)
-            _migrate_v9(con)
-        if version < 10:
-            _migrate_v10(con)
-        if version < 11:
-            _migrate_v11(con)
-        if version < 12:
-            _migrate_v12(con)
-        if version < 13:
-            _migrate_v13(con)
-        if version < SCHEMA_VERSION:
-            con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
-                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
+        _migrate(con, _schema_version(con))
 
 
 # ----------------------------------------------------------------- saving
+def _main_variant(con: sqlite3.Connection, row: dict, window: str):
+    """The saved offer this one is another variant of (same board and dup_key, seen recently), or None."""
+    if not row["dup_key"]:
+        return None
+    return con.execute(
+        "SELECT uid, location, keywords FROM offers WHERE source=? AND dup_key=? AND dup_of IS NULL "
+        "AND last_seen >= ? ORDER BY first_seen LIMIT 1", (row["source"], row["dup_key"], window)).fetchone()
+
+
+def is_insertable(column: str) -> bool:
+    return column in UPDATABLE or column in ("uid", "source", "keywords")
+
+
+def _insert(con: sqlite3.Connection, row: dict, ts: str, window: str) -> int:
+    """Saves a never-seen offer: 1 when it is new, 0 when it is a variant of a saved one (absorbed by it)."""
+    main = _main_variant(con, row, window)
+    cols = [c for c in row if is_insertable(c)]
+    con.execute(f"INSERT INTO offers ({','.join(cols)}, first_seen, last_seen, dup_of) VALUES "
+                f"({','.join('?' * len(cols))}, ?, ?, ?)", (*[row[c] for c in cols], ts, ts, main["uid"] if main else None))
+    if main:
+        _absorb(con, main["uid"], row, ts)
+        return 0
+    return 1
+
+
+def _merged_keywords(saved: str | None, found: Iterable[str]) -> str:
+    return ", ".join(sorted({*filter(None, (saved or "").split(", ")), *found}))
+
+
+def _refresh(con: sqlite3.Connection, o: Offer, row: dict, saved, ts: str) -> None:
+    """An offer seen again: the board's values (except an admin's corrections), its phrases, last_seen."""
+    sets = ", ".join(_board_update(c) for c in UPDATABLE)
+    con.execute(f"UPDATE offers SET {sets}, keywords=?, last_seen=? WHERE uid=?",
+                (*[row[c] for c in UPDATABLE], _merged_keywords(saved["keywords"], o.keywords), ts, row["uid"]))
+    if saved["dup_of"]:
+        _absorb(con, saved["dup_of"], row, ts)
+
+
 def upsert(offers: Iterable[Offer]) -> int:
     """Saves offers. Returns the number of NEW offers. Does not overwrite statuses and notes.
     Further variants of the same offer (same board, title and company – e.g. another city)
@@ -234,30 +283,11 @@ def upsert(offers: Iterable[Offer]) -> int:
     with _lock, connect() as con:
         for o in offers:
             row = o.to_row()
-            cur = con.execute("SELECT keywords, dup_of FROM offers WHERE uid=?", (row["uid"],)).fetchone()
-            if cur is None:
-                main = None
-                if row["dup_key"]:
-                    main = con.execute(
-                        "SELECT uid, location, keywords FROM offers WHERE source=? AND dup_key=? AND dup_of IS NULL "
-                        "AND last_seen >= ? ORDER BY first_seen LIMIT 1",
-                        (row["source"], row["dup_key"], window)).fetchone()
-                cols = [c for c in row if c in UPDATABLE or c in ("uid", "source", "keywords")]
-                vals = [row[c] for c in cols]
-                con.execute(
-                    f"INSERT INTO offers ({','.join(cols)}, first_seen, last_seen, dup_of) VALUES "
-                    f"({','.join('?' * len(cols))}, ?, ?, ?)", (*vals, ts, ts, main["uid"] if main else None))
-                if main:
-                    _absorb(con, main["uid"], row, ts)
-                else:
-                    new += 1
+            saved = con.execute("SELECT keywords, dup_of FROM offers WHERE uid=?", (row["uid"],)).fetchone()
+            if saved is None:
+                new += _insert(con, row, ts, window)
             else:
-                kws = sorted({*filter(None, (cur["keywords"] or "").split(", ")), *o.keywords})
-                sets = ", ".join(_board_update(c) for c in UPDATABLE)
-                con.execute(f"UPDATE offers SET {sets}, keywords=?, last_seen=? WHERE uid=?",
-                            (*[row[c] for c in UPDATABLE], ", ".join(kws), ts, row["uid"]))
-                if cur["dup_of"]:
-                    _absorb(con, cur["dup_of"], row, ts)
+                _refresh(con, o, row, saved, ts)
     offer_cache.get().catalog_changed()
     return new
 
@@ -337,41 +367,58 @@ def offer_exists(con: sqlite3.Connection, uid: str) -> bool:
     return con.execute("SELECT 1 FROM main.offers WHERE uid=?", (uid,)).fetchone() is not None
 
 
-def update_offer(user_id: int, uid: str, **fields) -> bool:
-    """Changes `user_id`'s status / star / note / ... of one offer (company_url is shared by everyone)."""
+def _own_fields(fields: dict) -> dict:
+    """The user's own fields; a new status also restarts the follow-up counter."""
     own = {k: v for k, v in fields.items() if k in USER_FIELDS}
-    shared = {k: v for k, v in fields.items() if k in SHARED_FIELDS}
-    if not (own or shared):
-        return False
     if "status" in own:
         own["status_changed"] = now()
-        own.setdefault("followup_at", None)   # new status = follow-up counter restarts
+        own.setdefault("followup_at", None)
+    return own
+
+
+def _shared_fields(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if k in SHARED_FIELDS}
+
+
+def _write_offer(con: sqlite3.Connection, user_id: int, uid: str, own: dict, shared: dict) -> None:
+    if own:
+        con.execute(_upsert_state_sql(list(own)), (user_id, *own.values(), uid))
+    if shared:
+        con.execute(f"UPDATE offers SET {', '.join(f'{k}=?' for k in shared)} WHERE uid=?", (*shared.values(), uid))
+
+
+def update_offer(user_id: int, uid: str, **fields) -> bool:
+    """Changes `user_id`'s status / star / note / ... of one offer (company_url is shared by everyone)."""
+    own = _own_fields(fields)
+    shared = _shared_fields(fields)
+    if not (own or shared):
+        return False
     with _lock, connect() as con:
         if not offer_exists(con, uid):
             return False
-        if own:
-            con.execute(_upsert_state_sql(list(own)), (user_id, *own.values(), uid))
-        if shared:
-            con.execute(f"UPDATE offers SET {', '.join(f'{k}=?' for k in shared)} WHERE uid=?",
-                        (*shared.values(), uid))
+        _write_offer(con, user_id, uid, own, shared)
     if shared:
         offer_cache.get().catalog_changed()
     return True
 
 
+def _bulk_fields(fields: dict) -> dict:
+    return {k: v for k, v in fields.items() if k in ("status", "starred")}
+
+
+def _with_status_time(fields: dict) -> dict:
+    return {**fields, "status_changed": now()} if "status" in fields else fields
+
+
 def update_many(user_id: int, uids: list[str], **fields) -> int:
     """Status / star of many offers at once (for `user_id`). Returns the number of changed offers."""
-    allowed = {k: v for k, v in fields.items() if k in ("status", "starred")}
+    allowed = _bulk_fields(fields)
     if not allowed or not uids:
         return 0
-    if "status" in allowed:
-        allowed["status_changed"] = now()
+    allowed = _with_status_time(allowed)
     sql = _upsert_state_sql(list(allowed))
-    n = 0
     with _lock, connect() as con:
-        for uid in uids:
-            n += con.execute(sql, (user_id, *allowed.values(), uid)).rowcount
-    return n
+        return sum(con.execute(sql, (user_id, *allowed.values(), uid)).rowcount for uid in uids)
 
 
 #: longest note added to many offers at once (characters)
@@ -528,31 +575,56 @@ def query_offers(user_id: int, *, limit: int = 300, offset: int = 0, **filters) 
     return offers, total
 
 
-def _attach_related(con, user_id: int, offers: list[dict]) -> None:
-    # where else the same offer is listed (other boards) + how many variants were collapsed
-    keys = list({o["dup_key"] for o in offers if o["dup_key"]})
-    dups: dict[str, list] = {}
-    for i in range(0, len(keys), 500):
-        chunk = keys[i:i + 500]
+#: most values in one SQL "IN (...)"
+_CHUNK = 500
+
+
+def _chunks(values: list) -> list[list]:
+    return [values[i:i + _CHUNK] for i in range(0, len(values), _CHUNK)]
+
+
+def _copies_by_key(con: sqlite3.Connection, user_id: int, offers: list[dict]) -> dict[str, list]:
+    """Every main offer sharing a dup_key with the page's offers (the same offer on other boards, reposts)."""
+    copies: dict[str, list] = {}
+    for chunk in _chunks(list({o["dup_key"] for o in offers if o["dup_key"]})):
         for r in con.execute(f"SELECT dup_key, source, url, location, status, applied_cv, alive, first_seen, last_seen "
                              f"FROM {offers_of(user_id)} WHERE dup_of IS NULL "
                              f"AND dup_key IN ({','.join('?' * len(chunk))})", chunk):
-            dups.setdefault(r["dup_key"], []).append(dict(r))
-    uids = [o["uid"] for o in offers]
-    variants: dict[str, int] = {}
-    for i in range(0, len(uids), 500):
-        chunk = uids[i:i + 500]
+            copies.setdefault(r["dup_key"], []).append(dict(r))
+    return copies
+
+
+def _variant_counts(con: sqlite3.Connection, offers: list[dict]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for chunk in _chunks([o["uid"] for o in offers]):
         for r in con.execute(f"SELECT dup_of, COUNT(*) n FROM offers WHERE dup_of IN ({','.join('?' * len(chunk))}) "
                              f"GROUP BY dup_of", chunk):
-            variants[r["dup_of"]] = r["n"]
+            counts[r["dup_of"]] = r["n"]
+    return counts
+
+
+def is_other_board(copy: dict, offer: dict) -> bool:
+    return copy["source"] != offer["source"]
+
+
+def _also_on(offer: dict, copies: list[dict]) -> list[dict]:
+    """The other boards listing the offer, each once."""
+    seen, also = set(), []
+    for d in copies:
+        if is_other_board(d, offer) and d["source"] not in seen:
+            seen.add(d["source"])
+            also.append({"source": d["source"], "url": d["url"]})
+    return also
+
+
+def _attach_related(con, user_id: int, offers: list[dict]) -> None:
+    """Where else the same offer is listed (other boards), whether it is a repost, how many variants were collapsed."""
+    copies_by_key = _copies_by_key(con, user_id, offers)
+    variants = _variant_counts(con, offers)
     for o in offers:
-        seen, also = set(), []
-        for d in dups.get(o["dup_key"], []):
-            if d["source"] != o["source"] and d["source"] not in seen:
-                seen.add(d["source"])
-                also.append({"source": d["source"], "url": d["url"]})
-        o["also_on"] = also
-        o["repost"] = reposts.find(o, dups.get(o["dup_key"], []))
+        copies = copies_by_key.get(o["dup_key"], [])
+        o["also_on"] = _also_on(o, copies)
+        o["repost"] = reposts.find(o, copies)
         o["variants"] = variants.get(o["uid"], 0)
 
 

@@ -88,22 +88,65 @@ def rule_names(cfg: dict) -> dict[str, str]:
     return {**BLACKLIST_RULES, **{r["id"]: r["name"] for r in normalize_rules(cfg.get("rules"))}}
 
 
-def preview(cfg: dict, user_id: int, samples: int = 5) -> dict:
-    changes, cands = plan(cfg, user_id)
-    names = rule_names(cfg)
+def _by_rule(changes: list) -> dict[str, list]:
     by_rule: dict[str, list] = {}
     for o, rid, _a in changes:
         by_rule.setdefault(rid, []).append(o)
-    order = [*BLACKLIST_RULES, *(r["id"] for r in normalize_rules(cfg.get("rules")))]
+    return by_rule
+
+
+def _rule_order(cfg: dict) -> list[str]:
+    return [*BLACKLIST_RULES, *(r["id"] for r in normalize_rules(cfg.get("rules")))]
+
+
+def _unchecked_uids(candidates: list[dict]) -> list[str]:
+    """Offers whose page content has not been read yet (the content rules cannot judge them)."""
+    return [o["uid"] for o in candidates if not o.get("alive_checked")][:2000]
+
+
+def _sample(o: dict) -> dict:
+    return {"uid": o["uid"], "title": o["title"], "company": o["company"] or ""}
+
+
+def _rule_row(rid: str, names: dict, offers: list[dict], samples: int) -> dict:
+    return {"id": rid, "name": names.get(rid, rid), "count": len(offers),
+            "samples": [_sample(o) for o in offers[:samples]]}
+
+
+def preview(cfg: dict, user_id: int, samples: int = 5) -> dict:
+    changes, cands = plan(cfg, user_id)
+    names = rule_names(cfg)
+    by_rule = _by_rule(changes)
     return {
         "candidates": len(cands),
         "total": len(changes),
-        "unchecked_uids": [o["uid"] for o in cands if not o.get("alive_checked")][:2000],
-        "rules": [{"id": rid, "name": names.get(rid, rid), "count": len(by_rule.get(rid, [])),
-                   "samples": [{"uid": o["uid"], "title": o["title"], "company": o["company"] or ""}
-                               for o in by_rule.get(rid, [])[:samples]]}
-                  for rid in order],
+        "unchecked_uids": _unchecked_uids(cands),
+        "rules": [_rule_row(rid, names, by_rule.get(rid, []), samples) for rid in _rule_order(cfg)],
     }
+
+
+def _next_batch(con, user_id: int) -> int:
+    return (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log WHERE user_id=?",
+                        (user_id,)).fetchone()[0] or 0) + 1
+
+
+def _apply_change(con, sql: str, user_id: int, batch: int, ts: str, change: tuple) -> None:
+    """One rule's action on one offer; what really changed goes to the log (for undo)."""
+    o, rid, action = change
+    new_status = action.get("status", "new")
+    new_starred = 1 if action.get("starred") else 0
+    cur = con.execute(sql, (user_id, new_status, new_starred, rid, new_status, ts, o["uid"], user_id))
+    if cur.rowcount:
+        con.execute("INSERT INTO rule_log(user_id, batch, uid, rule, prev_status, prev_starred, prev_rule, "
+                    "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (user_id, batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
+
+
+def _batch_summary(con, user_id: int, batch: int) -> tuple[int, dict]:
+    n = con.execute("SELECT COUNT(*) FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch)).fetchone()[0]
+    by_rule = dict(Counter(r[0] for r in con.execute(
+        "SELECT rule FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch))))
+    return n, by_rule
 
 
 def apply(cfg: dict, user_id: int) -> dict:
@@ -114,19 +157,10 @@ def apply(cfg: dict, user_id: int) -> dict:
     ts = db.now()
     sql = _apply_sql()
     with db._lock, db.connect() as con:
-        batch = (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log WHERE user_id=?",
-                             (user_id,)).fetchone()[0] or 0) + 1
-        for o, rid, action in changes:
-            new_status = action.get("status", "new")
-            new_starred = 1 if action.get("starred") else 0
-            cur = con.execute(sql, (user_id, new_status, new_starred, rid, new_status, ts, o["uid"], user_id))
-            if cur.rowcount:
-                con.execute("INSERT INTO rule_log(user_id, batch, uid, rule, prev_status, prev_starred, prev_rule, "
-                            "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                            (user_id, batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
-        n = con.execute("SELECT COUNT(*) FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch)).fetchone()[0]
-        by_rule = dict(Counter(r[0] for r in con.execute(
-            "SELECT rule FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch))))
+        batch = _next_batch(con, user_id)
+        for change in changes:
+            _apply_change(con, sql, user_id, batch, ts, change)
+        n, by_rule = _batch_summary(con, user_id, batch)
         con.execute("DELETE FROM rule_log WHERE user_id=? AND batch <= ?", (user_id, batch - 20))  # keep the last 20
     return {"batch": batch if n else None, "total": n, "by_rule": by_rule}
 

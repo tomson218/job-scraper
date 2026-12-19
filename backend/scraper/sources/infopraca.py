@@ -15,7 +15,7 @@ from scraper.parsing import employment
 from scraper.parsing.detect import CONTRACT_ORDER, detect_contracts, detect_remote, detect_work_mode
 from scraper.parsing.models import Offer
 from scraper.parsing.salary import parse_salary_text
-from .base import Source
+from .base import Source, absolute, has_href
 
 BASE = "https://www.infopraca.pl"
 SEARCH = f"{BASE}/praca"
@@ -36,17 +36,20 @@ def _location(meta: list[str]) -> str:
     return place[:120]
 
 
+def _salary(meta: list[str]) -> str:
+    return next((m for m in meta if is_salary(m)), "")
+
+
 def parse_card(card) -> Offer | None:
     link = card.select_one("a.job-card__title-link")
-    if link is None or not link.get("href"):
+    if not has_href(link):
         return None
     meta = [_text(m) for m in card.select(".job-card__meta-item")]
-    salary = next((m for m in meta if is_salary(m)), "")
+    salary = _salary(meta)
     description = _text(card.select_one(".job-card__description"))
     title = _text(link)
     remote = detect_remote(f"{title} {description}")
-    href = link["href"]
-    o = Offer(source="infopraca", title=title, url=href if href.startswith("http") else BASE + href,
+    o = Offer(source="infopraca", title=title, url=absolute(link["href"], BASE),
               company=_text(card.select_one(".job-card__company")), location=_location(meta), remote=remote,
               salary_text=salary, work_mode=detect_work_mode(remote, description))
     o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)

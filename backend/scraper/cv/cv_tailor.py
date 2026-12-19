@@ -38,14 +38,21 @@ def is_whole_number(value: float) -> bool:
     return float(value).is_integer()
 
 
+def _keys(values: list[str]) -> set[str]:
+    return {_key(s) for s in values}
+
+
+def _split(values: list[str], keys: set[str]) -> tuple[list[str], list[str]]:
+    """(values whose key is in `keys`, the rest), each in their order."""
+    return [s for s in values if _key(s) in keys], [s for s in values if _key(s) not in keys]
+
+
 def plan(offer: dict, profile: dict) -> dict:
     """The offer's skills split into those in the profile and those missing, plus the profile's other skills."""
     wanted = fit.offer_skills(offer)
-    mine = {_key(s) for s in profile["skills"]}
-    wanted_keys = {_key(s) for s in wanted}
-    return {"matched": [s for s in wanted if _key(s) in mine],
-            "missing": [s for s in wanted if _key(s) not in mine],
-            "other": [s for s in profile["skills"] if _key(s) not in wanted_keys]}
+    matched, missing = _split(wanted, _keys(profile["skills"]))
+    _, other = _split(profile["skills"], _keys(wanted))
+    return {"matched": matched, "missing": missing, "other": other}
 
 
 def confirmed(missing: list[str], ticked: list[str]) -> list[str]:

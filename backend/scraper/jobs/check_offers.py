@@ -42,13 +42,25 @@ def describe(offer: dict, started: str) -> str:
     return f"  [{verdict}] {offer['title']}{company}{reason}\n      {offer['url']}"
 
 
+def _is_gone_now(offer: dict, started: str) -> bool:
+    return _is_gone(offer) and not _is_stale(offer, started)
+
+
+def _gone(offers: list[dict], started: str) -> list[dict]:
+    return [o for o in offers if _is_gone_now(o, started)]
+
+
+def _unchecked(offers: list[dict], started: str) -> list[dict]:
+    return [o for o in offers if _is_unchecked(o, started)]
+
+
 def report(group: str, offers: list[dict], started: str) -> str:
     """Offers that need attention first (gone, then not checked), then a count of the ones that are fine.
 
     `started`: when the check began – older results are not trusted.
     """
-    gone = [o for o in offers if _is_gone(o) and not _is_stale(o, started)]
-    unchecked = [o for o in offers if _is_unchecked(o, started)]
+    gone = _gone(offers, started)
+    unchecked = _unchecked(offers, started)
     fine = len(offers) - len(gone) - len(unchecked)
     lines = [f"\nResult – {TITLE[group]} offers: {len(offers)} checked, {fine} online, {len(gone)} gone, "
              f"{len(unchecked)} could not be checked."]

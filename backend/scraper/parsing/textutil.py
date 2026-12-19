@@ -48,20 +48,29 @@ def unpack(s: str) -> list[str]:
     return [x for x in (s or "").split(",") if x]
 
 
+def is_epoch(v) -> bool:
+    return isinstance(v, (int, float)) or (isinstance(v, str) and v.isdigit())
+
+
+def _from_epoch(v) -> str:
+    """Seconds or milliseconds since 1970."""
+    x = float(v)
+    x = x / 1000 if x > 1e12 else x
+    return datetime.fromtimestamp(x, tz=timezone.utc).isoformat(timespec="seconds")
+
+
+def _from_text(v) -> str:
+    """An ISO date; one without a time zone is UTC."""
+    dt = datetime.fromisoformat(str(v).strip().replace("Z", "+00:00"))
+    dt = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+    return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
 def iso(v) -> str:
     """Converts various date formats (ms epoch, s epoch, ISO) to ISO 8601 UTC."""
     if v in (None, ""):
         return ""
     try:
-        if isinstance(v, (int, float)) or (isinstance(v, str) and v.isdigit()):
-            x = float(v)
-            if x > 1e12:
-                x /= 1000
-            return datetime.fromtimestamp(x, tz=timezone.utc).isoformat(timespec="seconds")
-        s = str(v).strip().replace("Z", "+00:00")
-        dt = datetime.fromisoformat(s)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc).isoformat(timespec="seconds")
+        return _from_epoch(v) if is_epoch(v) else _from_text(v)
     except Exception:
         return ""

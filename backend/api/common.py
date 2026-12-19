@@ -160,46 +160,110 @@ def is_waiting_long(days: int, threshold: int) -> bool:
     return days >= threshold
 
 
+#: what a page without the ranking gets instead (the ranking is computed only for the returned page)
+_NO_RANKING = {"with_file": set(), "groups": [], "typical_pay": {}, "sections": {}}
+
+
+def _ranking_context(rows: list[dict], profiles: list[dict], cfg: dict) -> dict:
+    groups = rules.normalize_groups(cfg.get("title_groups"))
+    return {"with_file": {p["id"] for p in profiles if is_present(cv_files.get(current_user_id(), p["id"]))},
+            "groups": groups, "typical_pay": salary_insights.load(groups),
+            "sections": db_sections.of_offers(current_user_id(), [r["uid"] for r in rows])}
+
+
+def _page_context(rows: list[dict], ranking: bool) -> dict:
+    """Everything the offers of one answer are completed with, read once per request."""
+    profiles = cv_profiles()
+    cfg = user_cfg()
+    context = {"which": request.args.get("cv", ""), "profiles": profiles, "followup_days": followup_days(cfg),
+               "rule_names": rules.rule_names(cfg), "requirements": requirements.normalize(cfg.get("requirements")),
+               "skills": skills_from_request()[0], "ranking": ranking}
+    return {**context, **(_ranking_context(rows, profiles, cfg) if ranking else _NO_RANKING)}
+
+
+def is_scoring_wanted(context: dict) -> bool:
+    return is_present(context["which"]) and is_present(context["profiles"])
+
+
+def _add_fit(r: dict, context: dict) -> None:
+    r["fit"] = fit.best(r, context["profiles"], context["which"]) if is_scoring_wanted(context) else None
+    if context["ranking"]:
+        r["cv_ranking"] = _cv_ranking(r, context["profiles"], context["with_file"])
+        r["salary_compare"] = salary_insights.compare(r, context["groups"], context["typical_pay"])
+
+
+def _add_lists(r: dict) -> None:
+    r["contracts"] = unpack(r.get("contract"))
+    r["employment"] = unpack(r.get("employment"))
+    r["voivodeships"] = unpack(r.get("voivodeship"))
+    r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))
+
+
+def _rule_name(r: dict, names: dict) -> str | None:
+    return names.get(r["rule_applied"], r["rule_applied"]) if is_present(r.get("rule_applied")) else None
+
+
+def _days_waiting(r: dict) -> int | None:
+    return _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))
+
+
+def is_followup_due(r: dict, waited: int | None, threshold: int) -> bool:
+    """Applied, and no reply for at least `threshold` days."""
+    return is_applied(r) and not is_none(waited) and is_waiting_long(waited, threshold)
+
+
+def _add_state(r: dict, context: dict) -> None:
+    r["rule_name"] = _rule_name(r, context["rule_names"])
+    waited = _days_waiting(r)
+    r["followup_due"] = waited if is_followup_due(r, waited, context["followup_days"]) else None
+    r["has_text"] = bool(r.pop("page_text", None))  # the text itself: GET /api/offers/<uid>/text
+    r["req_issues"] = requirements.check(r, context["requirements"])  # only marked, never auto-rejected
+    r["sections"] = context["sections"].get(r["uid"], [])
+    r["skill_hits"] = skill_filter.hits(r, context["skills"]) if is_present(context["skills"]) else None
+
+
 def with_fit(rows: list[dict], *, ranking: bool = False) -> list[dict]:
     """Adds the CV match result to offers (parameter cv=best|<profile id>|empty).
 
     ranking=True: also `cv_ranking` – all CV profiles from the best match
     (only for the returned page, not for the whole database).
     """
-    which = request.args.get("cv", "")
-    profiles = cv_profiles()
-    cfg = user_cfg()
-    fdays = followup_days(cfg)
-    rule_names = rules.rule_names(cfg)
-    req = requirements.normalize(cfg.get("requirements"))
-    with_file = {p["id"] for p in profiles if is_present(cv_files.get(current_user_id(), p["id"]))} if ranking else set()
-    groups = rules.normalize_groups(cfg.get("title_groups")) if ranking else []
-    typical_pay = salary_insights.load(groups) if ranking else {}
-    sections = db_sections.of_offers(current_user_id(), [r["uid"] for r in rows]) if ranking else {}
-    chosen_skills, _ = skills_from_request()
+    context = _page_context(rows, ranking)
     for r in rows:
-        r["fit"] = fit.best(r, profiles, which) if is_present(which) and is_present(profiles) else None
-        if ranking:
-            r["cv_ranking"] = _cv_ranking(r, profiles, with_file)
-            r["salary_compare"] = salary_insights.compare(r, groups, typical_pay)
-        r["contracts"] = unpack(r.get("contract"))
-        r["employment"] = unpack(r.get("employment"))
-        r["voivodeships"] = unpack(r.get("voivodeship"))
-        r["content_flags"] = rules_match.unpack_flags(r.get("content_flags"))
-        r["rule_name"] = rule_names.get(r["rule_applied"], r["rule_applied"]) if is_present(r.get("rule_applied")) else None
-        # follow-up: days without a reply after applying (only once the threshold has passed)
-        waited = _days_since(r.get("followup_at") or r.get("status_changed") or r.get("first_seen"))
-        r["followup_due"] = (waited if is_applied(r) and not is_none(waited) and is_waiting_long(waited, fdays)
-                             else None)
-        r["has_text"] = bool(r.pop("page_text", None))  # the text itself: GET /api/offers/<uid>/text
-        r["req_issues"] = requirements.check(r, req)  # broken "Requirements" – only marked, never auto-rejected
-        r["sections"] = sections.get(r["uid"], [])
-        r["skill_hits"] = skill_filter.hits(r, chosen_skills) if is_present(chosen_skills) else None
+        _add_fit(r, context)
+        _add_lists(r)
+        _add_state(r, context)
     return rows
 
 
 def is_within_fit(offer: dict, min_fit: int) -> bool:
     return offer["fit"]["score"] >= min_fit
+
+
+def is_scoring_needed(by_fit: bool, min_fit: int) -> bool:
+    """The CV match must be computed for every matching offer: sorting or filtering by it, with a CV chosen."""
+    return (by_fit or is_present(min_fit)) and is_present(request.args.get("cv"))
+
+
+def _with_enough_skills(rows: list[dict], chosen: list[str], needed: int) -> list[dict]:
+    return [r for r in rows if skill_filter.has_enough(r, chosen, needed)] if is_present(chosen) else rows
+
+
+def has_fit_of_at_least(r: dict, min_fit: int) -> bool:
+    return is_present(r["fit"]) and is_within_fit(r, min_fit)
+
+
+def _fit_score(r: dict) -> int:
+    return r["fit"]["score"] if is_present(r["fit"]) else -1
+
+
+def _scored(rows: list[dict], min_fit: int, by_fit: bool) -> list[dict]:
+    rows = _with_score(rows)
+    if is_present(min_fit):
+        rows = [r for r in rows if has_fit_of_at_least(r, min_fit)]
+    if by_fit:
+        rows.sort(key=lambda r: -_fit_score(r))
+    return rows
 
 
 def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[list[dict], int]:
@@ -210,23 +274,15 @@ def query_offers(limit: int, offset: int, *, ranking: bool = False) -> tuple[lis
     """
     min_fit = to_int(request.args.get("min_fit"))
     by_fit = is_fit_sort(request.args.get("sort"))
-    has_cv = is_present(request.args.get("cv"))
-    needs_scoring = (by_fit or is_present(min_fit)) and has_cv
+    scoring = is_scoring_needed(by_fit, min_fit)
     chosen_skills, needed_skills = skills_from_request()
-    by_skills = is_present(chosen_skills)
-    if not (needs_scoring or by_skills):
+    if not (scoring or is_present(chosen_skills)):
         rows, total = db.query_offers(current_user_id(), **filters_from_request(), limit=limit, offset=offset)
         return with_fit(rows, ranking=ranking), total
     rows, _ = db.query_offers(current_user_id(), **filters_from_request(), limit=ALL_ROWS, offset=0)
-    if by_skills:
-        rows = [r for r in rows if skill_filter.has_enough(r, chosen_skills, needed_skills)]
-    if not needs_scoring:
-        return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
-    rows = _with_score(rows)
-    if is_present(min_fit):
-        rows = [r for r in rows if is_present(r["fit"]) and is_within_fit(r, min_fit)]
-    if by_fit:
-        rows.sort(key=lambda r: -(r["fit"]["score"] if is_present(r["fit"]) else -1))
+    rows = _with_enough_skills(rows, chosen_skills, needed_skills)
+    if scoring:
+        rows = _scored(rows, min_fit, by_fit)
     return with_fit(rows[offset:offset + limit], ranking=ranking), len(rows)
 
 

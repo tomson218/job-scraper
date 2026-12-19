@@ -69,9 +69,25 @@ def is_noise(text: str) -> bool:
     return text.lower().startswith(NOISE)
 
 
+def has_contract(text: str) -> bool:
+    return bool(detect_contracts(text))
+
+
+def has_working_time(text: str) -> bool:
+    return bool(employment.detect(text))
+
+
+def names_contract(text: str) -> bool:
+    return "umowa" in text.lower()
+
+
+#: what makes a card text a label rather than the place
+_LABEL_CHECKS = (is_salary, is_published, is_work_mode, is_level, is_noise, has_contract, has_working_time,
+                 names_contract)
+
+
 def is_label(text: str) -> bool:
-    return (is_salary(text) or is_published(text) or is_work_mode(text) or is_level(text) or is_noise(text)
-            or bool(detect_contracts(text)) or bool(employment.detect(text)) or "umowa" in text.lower())
+    return any(check(text) for check in _LABEL_CHECKS)
 
 
 def _offer_urls(el: Tag) -> set[str]:
@@ -106,22 +122,51 @@ def _place(texts: list[str]) -> str:
     return place.split(" + ")[0][:120]
 
 
+def _title(card: Tag) -> str:
+    """The longest text of a link to the offer in the card."""
+    return max((a.get_text(" ", strip=True) for a in card.find_all("a", href=True) if is_offer_link(a["href"])),
+               key=len, default="")
+
+
+def _company(card: Tag) -> str:
+    company_link = card.select_one('a[href*="opinie_czytaj"]')
+    return company_link.get_text(" ", strip=True) if company_link is not None else ""
+
+
+def _texts(card: Tag, title: str, company: str) -> list[str]:
+    return [t for t in card.stripped_strings if t not in (title, company)]
+
+
+def _labels(texts: list[str]) -> str:
+    return " | ".join(t for t in texts if is_label(t))
+
+
+def _salary(texts: list[str]) -> str:
+    return next((t for t in texts if is_salary(t)), "")
+
+
+def _mode(texts: list[str]) -> str:
+    return next((WORK_MODES[t.lower()] for t in texts if is_work_mode(t)), "")
+
+
+def _level(texts: list[str]) -> str:
+    return normalize_level(" ".join(t for t in texts if _LEVEL.search(t)))
+
+
 def parse_card(link: Tag) -> Offer | None:
     path = OFFER_RX.search(link["href"]).group(0)
     card = _card(link, path)
-    title = max((a.get_text(" ", strip=True) for a in card.find_all("a", href=True) if is_offer_link(a["href"])),
-                key=len, default="")
+    title = _title(card)
     if not title:
         return None
-    company_link = card.select_one('a[href*="opinie_czytaj"]')
-    company = company_link.get_text(" ", strip=True) if company_link is not None else ""
-    texts = [t for t in card.stripped_strings if t not in (title, company)]
-    labels = " | ".join(t for t in texts if is_label(t))
-    salary = next((t for t in texts if is_salary(t)), "")
-    mode = next((WORK_MODES[t.lower()] for t in texts if is_work_mode(t)), "")
+    company = _company(card)
+    texts = _texts(card, title, company)
+    labels = _labels(texts)
+    salary = _salary(texts)
+    mode = _mode(texts)
     o = Offer(source="gowork", title=title, url=_absolute(path), company=company, location=_place(texts),
               remote=mode == "remote", work_mode=mode, salary_text=salary, published_at=_published(texts),
-              level=normalize_level(" ".join(t for t in texts if _LEVEL.search(t))))
+              level=_level(texts))
     o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)
     o.contracts = sorted(set(detect_contracts(labels)), key=CONTRACT_ORDER.index)
     o.employment = employment.detect(labels)

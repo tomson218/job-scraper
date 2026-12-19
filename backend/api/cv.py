@@ -97,6 +97,17 @@ def tailor_preview(uid):
                     "language": details["language"], "missing_details": cv_details.missing_fields(details)})
 
 
+def _ticked_skills(body: dict) -> list[str]:
+    return [str(s) for s in body.get("skills") or []] if is_list(body.get("skills")) else []
+
+
+def _save_ticked_skills(cfg: dict, offer: dict, profile: dict, ticked: list[str]) -> None:
+    """The ticked missing skills join the CV profile (save_skills)."""
+    added = cv_tailor.confirmed(cv_tailor.plan(offer, profile)["missing"], ticked)
+    cfg["cv_profiles"] = cv_tailor.with_skills(cv_profiles(), profile["id"], added)
+    settings_store.save(current_user_id(), cfg)
+
+
 @bp.post("/cv/tailor/<uid>")
 def tailor_docx(uid):
     """The tailored CV as a Word file. Body: {profile, skills: [ticked missing skills], save_skills: bool}."""
@@ -109,11 +120,9 @@ def tailor_docx(uid):
     missing = cv_details.missing_fields(details)
     if is_present(missing):
         return jsonify({"error": "fill in your details in My CVs first: " + ", ".join(missing)}), 400
-    ticked = [str(s) for s in body.get("skills") or []] if is_list(body.get("skills")) else []
+    ticked = _ticked_skills(body)
     if is_switched_on(body.get("save_skills")):
-        added = cv_tailor.confirmed(cv_tailor.plan(offer, profile)["missing"], ticked)
-        cfg["cv_profiles"] = cv_tailor.with_skills(cv_profiles(), profile["id"], added)
-        settings_store.save(current_user_id(), cfg)
+        _save_ticked_skills(cfg, offer, profile, ticked)
     document = cv_docx.render(cv_tailor.build(offer, profile, details, ticked))
     return send_file(io.BytesIO(document), mimetype=DOCX_MIME, as_attachment=True,
                      download_name=cv_tailor.file_name(details["full_name"], offer))

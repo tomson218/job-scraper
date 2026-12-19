@@ -54,11 +54,19 @@ def _kind(offer: dict, earlier: dict) -> str | None:
     return None
 
 
+def is_candidate(offer: dict, other: dict) -> bool:
+    return _is_earlier(offer, other) and _is_same_place(offer, other)
+
+
+def _relevant(offer: dict, others: list[dict]) -> list[tuple[str, dict]]:
+    """(kind, earlier copy) for every earlier copy in the same place that tells something."""
+    found = [(_kind(offer, o), o) for o in others if is_candidate(offer, o)]
+    return [(kind, o) for kind, o in found if kind]
+
+
 def find(offer: dict, others: list[dict]) -> dict | None:
     """`others`: offers with the same title and company. Returns {kind, source, url, first_seen} or None."""
-    candidates = [o for o in others if _is_earlier(offer, o) and _is_same_place(offer, o)]
-    found = [(_kind(offer, o), o) for o in candidates]
-    relevant = [(kind, o) for kind, o in found if kind]
+    relevant = _relevant(offer, others)
     if not relevant:
         return None
     newest = sorted(relevant, key=lambda pair: pair[1]["first_seen"], reverse=True)

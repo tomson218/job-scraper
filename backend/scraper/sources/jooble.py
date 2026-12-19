@@ -44,22 +44,30 @@ def _plain(html: str) -> str:
     return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
 
 
+def _text(job: dict, key: str) -> str:
+    return job.get(key) or ""
+
+
 def parse_job(job: dict) -> Offer | None:
-    title, link = _plain(job.get("title") or ""), job.get("link") or ""
+    title, link = _plain(_text(job, "title")), _text(job, "link")
     if not title or not link:
         return None
-    snippet = _plain(job.get("snippet") or "")
-    location = job.get("location") or ""
-    salary = job.get("salary") or ""
-    kind = job.get("type") or ""
+    snippet = _plain(_text(job, "snippet"))
+    location = _text(job, "location")
+    salary = _text(job, "salary")
+    kind = _text(job, "type")
     remote = detect_remote(f"{title} {location} {kind} {snippet}")
-    o = Offer(source="jooble", title=title, url=link, company=job.get("company") or "", location=location[:120],
+    o = Offer(source="jooble", title=title, url=link, company=_text(job, "company"), location=location[:120],
               remote=remote, salary_text=salary, published_at=iso(job.get("updated")),
               work_mode=detect_work_mode(remote, f"{title} {snippet}"))
     o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(salary)
     o.contracts = sorted(set(detect_contracts(f"{kind} | {snippet}")), key=CONTRACT_ORDER.index)
     o.employment = employment.detect(f"{kind} | {snippet}")
     return o
+
+
+def _new_offers(found: list[Offer], out: dict[str, Offer]) -> dict[str, Offer]:
+    return {o.url: o for o in found if o.url not in out}
 
 
 def parse_jobs(data: dict) -> list[Offer]:
@@ -78,16 +86,21 @@ class Jooble(Source):
         return super().fetch()
 
     def search(self, term: str) -> list[Offer]:
-        url = (self.cfg.get("api_url") or DEFAULT_API).rstrip("/") + "/" + api_key(self.cfg)
-        location = self.cfg.get("location") or self.ctx.cfg.get("location") or ""
+        url = self._api_url()
+        location = self._location()
         out: dict[str, Offer] = {}
         for page in range(1, self.max_pages + 1):
             data = self._post(url, {"keywords": term, "location": location, "page": page})
-            jobs = data.get("jobs") or []
-            out.update({o.url: o for o in parse_jobs(data) if o.url not in out})
-            if not is_full_page(jobs):
+            out.update(_new_offers(parse_jobs(data), out))
+            if not is_full_page(data.get("jobs") or []):
                 break
         return list(out.values())
+
+    def _api_url(self) -> str:
+        return (self.cfg.get("api_url") or DEFAULT_API).rstrip("/") + "/" + api_key(self.cfg)
+
+    def _location(self) -> str:
+        return self.cfg.get("location") or self.ctx.cfg.get("location") or ""
 
     def _post(self, url: str, body: dict) -> dict:
         """The key is part of the URL – keep it out of error messages that reach the log."""

@@ -14,13 +14,21 @@ def _has_any(text: str, needles: list[str]) -> str:
     return next((n for n in needles if db.text_has(text, n)), "")
 
 
+def is_phrase_in_offer(o: dict, phrase: str) -> bool:
+    return is_phrase_in_content(o, phrase) or is_phrase_in_listing(o, phrase)
+
+
+def _phrase_hit(o: dict, phrases: list[str]) -> str:
+    return next((p for p in phrases if is_phrase_in_offer(o, p)), "")
+
+
 def blacklist_hit(o: dict, bl: dict) -> tuple[str, str]:
     """(blacklist rule id, what matched) or ("", "")."""
     if hit := _has_any(o.get("title") or "", bl["titles"]):
         return "bl_title", hit
     if hit := _has_any(o.get("company") or "", bl["companies"]):
         return "bl_company", hit
-    hit = next((p for p in bl["phrases"] if is_phrase_in_content(o, p) or is_phrase_in_listing(o, p)), "")
+    hit = _phrase_hit(o, bl["phrases"])
     return ("bl_phrase", hit) if hit else ("", "")
 
 
@@ -66,14 +74,24 @@ def has_location_condition(w: dict) -> bool:
     return w["remote"] or bool(w["voi"]) or w["my_voi"] or has_distance_condition(w)
 
 
+def is_remote_match(o: dict, w: dict):
+    return w["remote"] and is_remote_from_poland(o)
+
+
+def is_my_region_match(o: dict, w: dict, ctx: dict):
+    return w["my_voi"] and is_in_voivodeships(o, ctx["my_voi"])
+
+
+def is_distance_match(o: dict, w: dict) -> bool:
+    return has_distance_condition(w) and is_within_km(o, w["max_km"])
+
+
 def matches_location(o: dict, w: dict, ctx: dict) -> bool:
     """Location: one of the set conditions is enough (OR)."""
     if not has_location_condition(w):
         return True
-    return ((w["remote"] and is_remote_from_poland(o))
-            or is_in_voivodeships(o, w["voi"])
-            or (w["my_voi"] and is_in_voivodeships(o, ctx["my_voi"]))
-            or (has_distance_condition(w) and is_within_km(o, w["max_km"])))
+    return (is_remote_match(o, w) or is_in_voivodeships(o, w["voi"]) or is_my_region_match(o, w, ctx)
+            or is_distance_match(o, w))
 
 
 def has_only_contracts(o: dict, allowed: list[str]) -> bool:
