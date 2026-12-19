@@ -182,6 +182,15 @@ delays, extra cities, the online check) are shared – one fetch serves everybod
 After a fetch the commute, the automatic rules and the e-mail run once for every account, each with its own settings;
 the online check looks for the excluding phrases of all accounts.
 
+**Admins and users.** Because the offers are shared, only an **admin** changes them: fetches new offers, runs the
+"still online" check (and stops a running job), sets the employer link, and corrects an offer with the pencil button
+**Edit offer** (title, company, location, level, salary – monthly pay and regions are computed again, and the next
+fetch keeps the correction). A plain **user** never sees those buttons (the API answers `403`) and changes only their
+own status, star, note and the rest of the list above. The first account of an install is the admin – an existing
+database makes its oldest account the admin when it upgrades – and every later one is a user. Settings → Account
+shows your role; an admin gives or takes it with `PATCH /api/admin/users/<id>` (`{"role": "admin"}`, see `/api/docs`).
+There is always at least one admin.
+
 Logging in sets two JWTs as **HttpOnly, SameSite=Strict cookies** (JavaScript cannot read them):
 
 - **access token** – 15 minutes, sent with every `/api/` request;
@@ -464,9 +473,14 @@ The backend uses Redis when `REDIS_URL` is set. Docker Compose sets it; a backen
 - **Expired offers.** Every offer the online check finds expired is remembered for `CACHE_EXPIRED_DAYS` (default 30),
   and an empty Redis is filled once from the database. Offers that a job board still lists after they expired are
   skipped when fetching (the log says how many). An offer found online again is forgotten.
+- **Offer lists.** The answers of `GET /api/offers`, `/api/offers/uids` and `/api/meta` are kept for
+  `JOBS_CACHE_OFFERS_SECONDS` (default 300) per account and request, so switching tabs, paging back or a second open
+  tab skips the database query and the CV scoring (the answer has `X-Cache: HIT`). Any change makes the saved lists
+  out of date at once: your own change refreshes only your lists; a fetch, an online check, an admin's edit or a
+  finished background job refreshes everybody's.
 - It is only a cache: every key expires, and losing it costs one slower fetch, never data. Your offers stay in SQLite.
 - Without Docker: run any Redis and start the panel with e.g. `REDIS_URL=redis://127.0.0.1:6379/0`
-  (`JOBS_CACHE_SEARCH_MINUTES` and `JOBS_CACHE_EXPIRED_DAYS` set the times).
+  (`JOBS_CACHE_SEARCH_MINUTES`, `JOBS_CACHE_EXPIRED_DAYS` and `JOBS_CACHE_OFFERS_SECONDS` set the times).
 
 ## API
 
@@ -479,6 +493,7 @@ endpoint is added or removed without updating the specification.
 |---|---|
 | `health.py` | `GET /api/health` |
 | `auth.py` | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `GET /api/auth/me` – accounts, JWTs in HttpOnly cookies (Flask-JWT-Extended); every other endpoint except `/api/health` and the docs answers `401` without a valid access token |
+| `admin.py` | `GET /api/admin/users`, `PATCH /api/admin/users/<id>` (role), `PATCH /api/admin/offers/<uid>` (correct an offer) – admins only, anyone else gets `403` |
 | `meta.py` | `GET /api/meta` – filter dictionaries, CV profiles, statistics, recent fetches |
 | `offers.py` | `GET /api/offers` (page: `limit`/`offset` + filters, e.g. `skills=Python,SQL,Docker&min_skills=2`, `section=<id>`), `GET /api/offers/uids`, `PATCH /api/offers/<uid>`, `GET /api/offers/<uid>/text`, `GET /api/offers/<uid>/history`, `GET /api/offers/<uid>/interview.ics`, `POST /api/offers/bulk`, `POST /api/seen` |
 | `sections.py` | `GET` / `POST /api/sections`, `PATCH` / `DELETE /api/sections/<id>`, `POST /api/sections/<id>/offers`, `POST /api/sections/<id>/offers/remove` – your named sections of offers |
@@ -562,8 +577,8 @@ flowchart LR
   TanStack Query caches it.
 - **Fetching offers** ("Fetch new offers", the scheduler or `refresh.bat`): a background job asks every enabled job
   board adapter for each search phrase, saves new offers (one card per offer listed on several boards), checks
-  whether saved offers are still online, applies the automatic rules and, if set up, e-mails you. Redis only caches search results and expired links – losing it costs
-  one slower fetch, never data.
+  whether saved offers are still online, applies the automatic rules and, if set up, e-mails you. Redis only caches search results, expired links and the offer
+  lists the panel reads – losing it costs one slower fetch, never data.
 - **"Still online" check**: opens the saved offer pages, marks the expired ones and reads the page text (skills,
   required English and experience) for the CV match and the Market view.
 - Without Docker the same backend serves the built panel itself (`python backend/app.py`), with SQLite in `data/`.

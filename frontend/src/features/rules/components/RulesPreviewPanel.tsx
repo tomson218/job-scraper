@@ -3,6 +3,7 @@ import { Eye, Loader2, ScanSearch } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { usePreviewRules } from '@/features/rules/api/rules';
 import type { RulePreviewItem, RulesPreview, RulesPreviewBody } from '@/features/rules/types/rules';
@@ -16,6 +17,8 @@ const samplesText = (r: RulePreviewItem) => r.samples.map(sampleText).join(' · 
 export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 	const preview = usePreviewRules();
 	const alive = useStartAlive();
+	/** the online check changes the shared offers – only an admin starts it */
+	const admin = useIsAdmin();
 	const [data, setData] = useState<RulesPreview | null>(null);
 
 	const run = () => preview.mutate(body, { onSuccess: setData, onError: e => toast.error(e.message) });
@@ -65,14 +68,16 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 									count: uncheckedUids.length,
 								},
 							)}
-							<Button
-								type='button'
-								variant='outline'
-								size='sm'
-								onClick={checkFirst}
-								disabled={alive.isPending}>
-								<ScanSearch /> {t('Check them first')}
-							</Button>
+							{admin && (
+								<Button
+									type='button'
+									variant='outline'
+									size='sm'
+									onClick={checkFirst}
+									disabled={alive.isPending}>
+									<ScanSearch /> {t('Check them first')}
+								</Button>
+							)}
 						</p>
 					)}
 					<ul className='grid gap-1.5 text-sm'>

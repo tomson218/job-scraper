@@ -17,7 +17,7 @@ from scraper.settings.config import DATA_DIR
 from scraper.parsing import models
 from scraper.parsing import geo
 from scraper.offers import reposts
-from scraper.storage import db_pool
+from scraper.storage import db_pool, offer_cache
 from scraper.storage.db_filters import APPLIED_SQL, REMOTE_TAB, build_query
 from scraper.storage.db_migrations import (
     LEGACY_OWNER_ID,
@@ -25,6 +25,7 @@ from scraper.storage.db_migrations import (
     _migrate_v10,
     _migrate_v11,
     _migrate_v12,
+    _migrate_v13,
     _migrate_v2,
     _migrate_v3,
     _migrate_v4,
@@ -215,6 +216,8 @@ def init() -> None:
             _migrate_v11(con)
         if version < 12:
             _migrate_v12(con)
+        if version < 13:
+            _migrate_v13(con)
         if version < SCHEMA_VERSION:
             con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(SCHEMA_VERSION),))
@@ -250,12 +253,19 @@ def upsert(offers: Iterable[Offer]) -> int:
                     new += 1
             else:
                 kws = sorted({*filter(None, (cur["keywords"] or "").split(", ")), *o.keywords})
-                sets = ", ".join(f"{c}=COALESCE(NULLIF(?, ''), {c})" for c in UPDATABLE)
+                sets = ", ".join(_board_update(c) for c in UPDATABLE)
                 con.execute(f"UPDATE offers SET {sets}, keywords=?, last_seen=? WHERE uid=?",
                             (*[row[c] for c in UPDATABLE], ", ".join(kws), ts, row["uid"]))
                 if cur["dup_of"]:
                     _absorb(con, cur["dup_of"], row, ts)
+    offer_cache.get().catalog_changed()
     return new
+
+
+def _board_update(column: str) -> str:
+    """SET clause of a fetched value: an empty one keeps the saved value, and so does an admin's correction."""
+    return (f"{column}=CASE WHEN instr(COALESCE(edited_fields, ''), ',{column},') > 0 THEN {column} "
+            f"ELSE COALESCE(NULLIF(?, ''), {column}) END")
 
 
 def _absorb(con, main_uid: str, row: dict, ts: str) -> None:
@@ -302,6 +312,7 @@ def save_run(started: str, stats: dict) -> None:
         con.execute("INSERT INTO runs(started, finished, stats) VALUES (?,?,?)",
                     (started, now(), json.dumps(stats, ensure_ascii=False)))
         con.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 50)")
+    offer_cache.get().catalog_changed()  # the panel metadata lists the recent runs
 
 
 def last_runs(n: int = 10) -> list[dict]:
@@ -343,6 +354,8 @@ def update_offer(user_id: int, uid: str, **fields) -> bool:
         if shared:
             con.execute(f"UPDATE offers SET {', '.join(f'{k}=?' for k in shared)} WHERE uid=?",
                         (*shared.values(), uid))
+    if shared:
+        offer_cache.get().catalog_changed()
     return True
 
 
@@ -438,7 +451,10 @@ def save_page_text(uid: str, text: str) -> bool:
     with _lock, connect() as con:
         cur = con.execute("UPDATE offers SET page_text=?, page_text_at=? WHERE uid=? AND page_text_at IS NULL",
                           (clean, now(), uid))
-        return cur.rowcount > 0
+    saved = cur.rowcount > 0
+    if saved:
+        offer_cache.get().catalog_changed()
+    return saved
 
 
 def get_page_text(uid: str) -> dict | None:
@@ -469,6 +485,7 @@ def save_travel(user_id: int, uid: str, origin: str, km: float | None, minutes: 
     fields = ["travel_km", "travel_min", "travel_place", "travel_origin", "travel_checked"]
     with _lock, connect() as con:
         con.execute(_upsert_state_sql(fields), (user_id, km, minutes, place, origin, now(), uid))
+    offer_cache.get().user_changed(user_id)
 
 
 def dead_urls() -> list[str]:
@@ -491,6 +508,7 @@ def save_alive(uid: str, state: str, note: str = "", req_years=None, page_skills
                     (state, note, now(), req_years, ", ".join(page_skills or []),
                      None if content_flags is None else ", ".join(content_flags), english,
                      company_url or "", pack(employment or []), uid))
+    offer_cache.get().catalog_changed()
 
 
 # ----------------------------------------------------------------- reading

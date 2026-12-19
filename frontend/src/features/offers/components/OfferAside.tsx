@@ -7,12 +7,14 @@ import {
 	History,
 	Link2,
 	NotebookPen,
+	Pencil,
 	Search,
 	Star,
 	ThumbsUp,
 	X,
 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
+import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { ActionButton } from '@/features/offers/components/ActionButton';
 import { ApplyWithCv } from '@/features/offers/components/ApplyWithCv';
 import { FitBadge } from '@/features/offers/components/FitBadge';
@@ -60,6 +62,8 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 	const showInterview = canPlanInterview(o);
 	const showHistory = hasHistory(o);
 	const hasEmployerUrl = !!o.company_url;
+	// the employer link is shared by every account – only an admin changes it
+	const admin = useIsAdmin();
 	const canSearchEmployer = hasCompany(o) && !hasEmployerUrl;
 	// without a chosen CV the badge shows the best profile – hovering it lists the missing skills of any offer
 	const fit = shownFit(o);
@@ -97,12 +101,14 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 							<ExternalLink /> {t('Apply at employer')}
 						</a>
 					</Button>
-					<ActionButton
-						on={false}
-						label={t('Change the link to the employer’s site')}
-						onClick={act('company_link')}>
-						<Link2 />
-					</ActionButton>
+					{admin && (
+						<ActionButton
+							on={false}
+							label={t('Change the link to the employer’s site')}
+							onClick={act('company_link')}>
+							<Link2 />
+						</ActionButton>
+					)}
 				</span>
 			)}
 			{canSearchEmployer && (
@@ -115,9 +121,11 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 						title={t('Search for this offer on the employer’s careers site')}>
 						<Search className='size-3' /> {t('search at employer')}
 					</a>
-					<Button variant='link' size='sm' className='h-auto p-0 text-xs' onClick={act('company_link')}>
-						{t('add link')}
-					</Button>
+					{admin && (
+						<Button variant='link' size='sm' className='h-auto p-0 text-xs' onClick={act('company_link')}>
+							{t('add link')}
+						</Button>
+					)}
 				</span>
 			)}
 			{o.company && <BlockCompanyButton company={o.company} />}
@@ -177,6 +185,13 @@ export function OfferAside({ offer: o, showProfileName, act, onApply }: Props) {
 					<li>
 						<ActionButton on={false} label={t('Offer text (saved)')} onClick={act('text')}>
 							<FileText />
+						</ActionButton>
+					</li>
+				)}
+				{admin && (
+					<li>
+						<ActionButton on={false} label={t('Edit offer')} onClick={act('edit_offer')}>
+							<Pencil />
 						</ActionButton>
 					</li>
 				)}

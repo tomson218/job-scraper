@@ -14,6 +14,7 @@ import { OfferTextDialog } from '@/features/offers/components/OfferTextDialog';
 import { InterviewDialog } from '@/features/offers/components/InterviewDialog';
 import { OfferHistoryDialog } from '@/features/offers/components/OfferHistoryDialog';
 import { CompanyLinkDialog } from '@/features/offers/components/CompanyLinkDialog';
+import { EditOfferDialog } from '@/features/offers/components/EditOfferDialog';
 import { useOfferShortcuts } from '@/features/offers/hooks/useOfferShortcuts';
 import { OfferItem } from '@/features/offers/components/OfferItem';
 import { OffersPagination } from '@/features/offers/components/OffersPagination';
@@ -71,6 +72,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 
 	const [noteFor, setNoteFor] = useState<Offer | null>(null);
 	const [linkFor, setLinkFor] = useState<Offer | null>(null);
+	const [editFor, setEditFor] = useState<Offer | null>(null);
 	const [textFor, setTextFor] = useState<Offer | null>(null);
 	const [historyFor, setHistoryFor] = useState<Offer | null>(null);
 	const [interviewFor, setInterviewFor] = useState<Offer | null>(null);
@@ -84,6 +86,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 		setTextFor,
 		setHistoryFor,
 		setInterviewFor,
+		setEditFor,
 	});
 	const isSelected = useCallback((uid: Offer['uid']) => selected.has(uid), [selected]);
 	const activeUid = useOfferShortcuts(offers, { onAction, onPick, isSelected });
@@ -234,6 +237,7 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 			<BulkNoteDialog uids={noteForMany} onClose={() => setNoteForMany([])} onDone={clearSelection} />
 			<NewSectionDialog uids={newSectionFor} onClose={() => setNewSectionFor([])} onDone={clearSelection} />
 			<CompanyLinkDialog offer={linkFor} filters={filters} paging={paging} onClose={() => setLinkFor(null)} />
+			<EditOfferDialog offer={editFor} onClose={() => setEditFor(null)} />
 		</>
 	);
 }

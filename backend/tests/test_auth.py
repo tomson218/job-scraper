@@ -20,7 +20,7 @@ def test_register_returns_the_account_without_the_password(anonymous_client):
 
     account = response.get_json()
     result = (response.status_code, account["email"], sorted(account))
-    expected = (201, NEW_EMAIL, ["created_at", "email", "id"])
+    expected = (201, NEW_EMAIL, ["created_at", "email", "id", "role"])
     assert result == expected
 
 

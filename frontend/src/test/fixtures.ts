@@ -235,7 +235,7 @@ export function makeApplicationStats(): ApplicationStats {
 export const TEST_PASSWORD = 'correct horse battery';
 
 export function makeUser(over: Partial<User> = {}): User {
-	return { id: 1, email: 'tester@example.com', created_at: '2026-12-01T10:00:00', ...over };
+	return { id: 1, email: 'tester@example.com', created_at: '2026-12-01T10:00:00', role: 'admin', ...over };
 }
 
 export function makePace(over: Partial<Pace> = {}): Pace {

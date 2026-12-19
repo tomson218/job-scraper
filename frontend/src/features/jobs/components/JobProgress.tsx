@@ -5,6 +5,7 @@ import { Progress as ProgressBar } from '@/shared/components/ui/progress';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { Meta } from '@/features/meta/types/meta';
 import { useStopJob } from '@/features/jobs/api/mutations/useStopJob';
+import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 import type { TextKey } from '@/shared/i18n/dictionary';
@@ -46,6 +47,7 @@ export function JobProgress() {
 	const { data: s } = useJobStatus();
 	const { data: meta } = useMeta();
 	const stop = useStopJob();
+	const admin = useIsAdmin();
 	const [showLog, setShowLog] = useState<boolean>(false);
 	const logRef = useRef<HTMLPreElement>(null);
 	const atBottom = useRef<boolean>(true); // whether the log is scrolled to the bottom (then it follows new lines automatically)
@@ -58,6 +60,8 @@ export function JobProgress() {
 
 	if (!s) return null;
 	const title = jobTitle(s, meta);
+	/** only an admin started the job, so only an admin stops it */
+	const canStop = admin && !!s.running;
 	const progress = { done: s.done ?? 0, total: s.total ?? 0 };
 	const counted = isScrapePhase(s) ? t('{done}/{total} job boards', progress) : t('{done}/{total} offers', progress);
 	const count = s.running && s.total ? counted : '';
@@ -71,7 +75,7 @@ export function JobProgress() {
 				<Button variant='link' size='sm' className='h-auto p-0' onClick={() => setShowLog(v => !v)}>
 					{showLog ? t('hide log') : t('show log')}
 				</Button>
-				{s.running && (
+				{canStop && (
 					<Button
 						variant='link'
 						size='sm'

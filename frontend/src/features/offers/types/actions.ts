@@ -12,6 +12,8 @@ export type OfferAction =
 	| 'history'
 	| 'interview_date'
 	| 'company_link'
+	/** admins only: correct the shared fields of the offer */
+	| 'edit_offer'
 	| `followup:${FollowupAction}`;
 
 /** An action from the selected offers bar. */

@@ -23,7 +23,7 @@ import requests  # noqa: E402
 from flask.testing import FlaskClient  # noqa: E402
 
 from scraper.settings import config
-from scraper.storage import db
+from scraper.storage import db, offer_cache
 from scraper.parsing import models
 from scraper.jobs import travel
 from scraper.accounts import users
@@ -47,6 +47,8 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(models, "EXTRA_CITIES", {})
     # commute (OpenStreetMap): tests never go online – test_travel.py provides its own fake
     monkeypatch.setattr(travel, "new_session", OfflineSession)
+    # Redis read cache off (test_offer_read_cache.py turns it on with fakeredis)
+    monkeypatch.setattr(offer_cache, "_instance", offer_cache.ReadCache(None))
     db.init()
     users.register(TEST_EMAIL, TEST_PASSWORD)  # the owner, id 1 (USER)
     yield tmp_path
@@ -90,6 +92,19 @@ def client(app):
     """A browser logged in as the owner (TEST_EMAIL, id 1) – most of the API needs a logged-in user."""
     c = app.test_client()
     c.post("/api/auth/login", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
+    return c
+
+
+PLAIN_EMAIL = "plain.user@example.com"
+PLAIN_PASSWORD = "another long password"
+
+
+@pytest.fixture
+def plain_client(app):
+    """A browser logged in as a second account – a plain user, not an admin."""
+    users.register(PLAIN_EMAIL, PLAIN_PASSWORD)
+    c = app.test_client()
+    c.post("/api/auth/login", json={"email": PLAIN_EMAIL, "password": PLAIN_PASSWORD})
     return c
 
 

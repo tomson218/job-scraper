@@ -30,6 +30,9 @@ export interface Offer {
 	remote?: number | boolean | null;
 	level?: Level | null;
 	salary_text?: string | null;
+	/** the salary as the job board gave it, per `salary_period` */
+	salary_min?: number | null;
+	salary_max?: number | null;
 	salary_month_min?: number | null;
 	salary_month_max?: number | null;
 	salary_currency?: string | null;

@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -63,12 +63,14 @@ CREATE INDEX IF NOT EXISTS ix_rule_log_batch ON rule_log(batch);
 CREATE TABLE IF NOT EXISTS geocache (query TEXT PRIMARY KEY, lat REAL, lon REAL, found INTEGER, ts TEXT);
 CREATE TABLE IF NOT EXISTS routecache (key TEXT PRIMARY KEY, km REAL, minutes REAL, ts TEXT);
 
--- panel accounts (version 8): e-mail is stored lower case, the password only as a salted hash
+-- panel accounts (version 8): e-mail is stored lower case, the password only as a salted hash;
+-- role (version 13): 'admin' may change the shared offers (fetch, online check, edit), 'user' only their own state
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user'
 );
 
 -- refresh tokens handed out (version 8): rotated on every use, revoked on logout; only the token id (jti) is kept
@@ -154,4 +156,6 @@ NEW_COLUMNS = {
     "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
     # version 11
     "employment": "TEXT DEFAULT ''",      # working time ',full,part,' (scraper/parsing/employment.py), '' = not stated
+    # version 13
+    "edited_fields": "TEXT DEFAULT ''",   # columns an admin corrected ',title,salary_min,' – a new fetch keeps them
 }

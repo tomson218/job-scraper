@@ -408,4 +408,19 @@ export const offersPl = {
 		'Dodano {count} ofertę do „{name}”|Dodano {count} oferty do „{name}”|Dodano {count} ofert do „{name}”',
 	'Name your own list of offers – the {count} selected offer goes into it. Its status, star and note stay as they are.|Name your own list of offers – the {count} selected offers go into it. Their status, star and note stay as they are.':
 		'Nazwij własną listę ofert – trafi do niej {count} zaznaczona oferta. Jej status, gwiazdka i notatka zostają bez zmian.|Nazwij własną listę ofert – trafią do niej {count} zaznaczone oferty. Ich status, gwiazdki i notatki zostają bez zmian.|Nazwij własną listę ofert – trafi do niej {count} zaznaczonych ofert. Ich status, gwiazdki i notatki zostają bez zmian.',
+	'Edit offer': 'Popraw ofertę',
+	'Offer corrected': 'Poprawiono ofertę',
+	Title: 'Tytuł',
+	Company: 'Firma',
+	Location: 'Lokalizacja',
+	'Lowest salary': 'Najniższa pensja',
+	Currency: 'Waluta',
+	'Pay period': 'Okres płatności',
+	'per hour': 'za godzinę',
+	'per year': 'rocznie',
+	'The title cannot be empty': 'Tytuł nie może być pusty',
+	'Salaries must be numbers of at least 0': 'Pensje muszą być liczbami od 0 w górę',
+	'The lowest salary cannot be higher than the highest': 'Najniższa pensja nie może być wyższa od najwyższej',
+	'Every account sees the correction; the next fetch keeps it.':
+		'Poprawkę widzą wszystkie konta; kolejne pobieranie jej nie nadpisze.',
 } as const satisfies Record<string, string>;
