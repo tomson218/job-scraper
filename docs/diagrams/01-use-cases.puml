@@ -1,0 +1,53 @@
+@startuml use-cases
+!include _style.iuml
+title Who does what – user and admin
+left to right direction
+
+actor "User" as user
+actor "Admin" as admin
+admin -|> user
+
+rectangle "Job offers panel" {
+  package "Every account (own state)" {
+    usecase "Browse, search and filter offers\n(work mode, working time, English…)" as UC1
+    usecase "Set status, star, note\n(new / interesting / applied / interview…)" as UC2
+    usecase "Plan an interview,\nfollow-up reminders" as UC3
+    usecase "CV profiles and CV files,\nCV match, tailored CV" as UC4
+    usecase "Automatic rules and blacklists\n(preview, apply, undo)" as UC5
+    usecase "Sections, saved views,\nExcel / CSV export" as UC6
+    usecase "Statistics and market view" as UC7
+    usecase "Settings: home, commute,\nregions, e-mail notifications" as UC8
+  }
+  package "Shared offers (admin only)" {
+    usecase "Fetch new offers\nfrom the job boards" as UA1
+    usecase "Check whether offers are still\nonline (this tab / expired offers)" as UA2
+    usecase "Correct an offer\n(title, salary, employer link)" as UA3
+    usecase "Manage accounts and roles" as UA4
+  }
+}
+
+user --> UC1
+user --> UC2
+user --> UC3
+user --> UC4
+user --> UC5
+user --> UC6
+user --> UC7
+user --> UC8
+admin --> UA1
+admin --> UA2
+admin --> UA3
+admin --> UA4
+
+note right of admin
+  An admin can do everything
+  a user can, plus the actions
+  on the shared offers.
+end note
+
+note right of UA2
+  A gone offer gets the EXPIRED
+  label and leaves the starred /
+  interesting lists of every account.
+end note
+@enduml

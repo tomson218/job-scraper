@@ -7,7 +7,7 @@ import { invalidateOfferData } from '@/features/offers/api/keys';
 import { lastOffersPathFor } from '@/features/offers/filters/lastPath';
 import { Header } from '@/app/Header';
 import { useAccountLanguage } from '@/features/settings/hooks/useAccountLanguage';
-import { LanguageBoundary } from '@/shared/i18n/LanguageBoundary';
+import { LanguageBoundary } from '@/shared/translations/LanguageBoundary';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 
 /** Shared layout of all views (logged in): the account language, header, background job progress, current view (<Outlet />). */

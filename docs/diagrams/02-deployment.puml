@@ -1,0 +1,32 @@
+@startuml deployment
+!include _style.iuml
+title Deployment – docker compose (everything runs on your computer)
+
+actor "You (browser)" as browser
+
+node "Your computer – Docker" {
+  node "frontend\n(nginx + React build)" as fe
+  node "backend\n(Flask API, Python 3.13)" as be
+  node "scheduler\n(fetch on a timetable)" as sch
+  node "redis\n(cache, no port,\nbackend + scheduler only)" as redis
+  database "data/\noffers.db (SQLite)\nconfig.json, backups" as data
+}
+
+cloud "Internet" {
+  node "Job boards\n(justjoin, pracuj, olx, …)" as boards
+  node "OpenStreetMap\n(Nominatim, OSRM)" as osm
+  node "SMTP server\n(e-mail notifications)" as smtp
+}
+
+browser --> fe : http://127.0.0.1:8080
+fe --> be : /api (network "web")
+be --> redis : network "cache"
+sch --> redis : network "cache"
+be --> data
+sch --> data
+be --> boards : fetch, online check
+sch --> boards
+be --> osm : commute
+be --> smtp
+
+@enduml

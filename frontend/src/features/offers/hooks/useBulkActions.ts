@@ -10,7 +10,7 @@ import { useRemoveFromSection } from '@/features/sections/api/mutations/useRemov
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferSelection } from '@/features/offers/types/ui';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** From this many offers, moving them to rejected / hidden needs a confirmation. */
 const CONFIRM_ABOVE = 20;

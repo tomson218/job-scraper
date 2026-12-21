@@ -1,7 +1,7 @@
 import { Check, CircleAlert } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import type { SkillDemand } from '@/features/market/types/skillGaps';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const isMissing = (s: SkillDemand) => !s.in_cv;
 

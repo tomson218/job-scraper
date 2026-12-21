@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper.settings import config, settings_store
+from scraper.settings import settings_store
 from scraper.insights import market
 from scraper.parsing import models
 
@@ -83,12 +83,11 @@ def test_missing_skills_count_beyond_the_listed_ones_and_skip_cv_skills():
     assert result == expected
 
 
-def test_api_narrows_the_report_to_one_job_group(client, seed):
-    settings_store.save(USER, {**settings_store.load(USER), "title_groups": [{"name": "Data", "patterns": ["Data"]}]})
+def test_api_narrows_the_report_to_one_job_category(client, seed):
     seed(models.Offer("pracuj", "Data Engineer", "https://p/d", company="A", tags=["Spark"]),
          models.Offer("pracuj", "Frontend Developer", "https://p/f", company="B", tags=["React"]))
 
-    report = client.get("/api/market/skills?group=Data").get_json()
+    report = client.get("/api/market/skills?categories=data").get_json()
 
     result = (report["offers"], "Spark" in [s["skill"] for s in report["skills"]],
               "React" in [s["skill"] for s in report["skills"]])

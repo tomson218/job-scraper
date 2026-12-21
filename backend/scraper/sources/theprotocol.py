@@ -1,7 +1,8 @@
 """theprotocol.it (Grupa Pracuj) – a Next.js page; data from __NEXT_DATA__ or from links."""
 from urllib.parse import quote
 
-from scraper.web.generic import offers_from_json, offers_from_links, soup_links, walk
+from scraper.web.generic import offers_from_links, soup_links
+from scraper.web.generic_json import offers_from_json, walk
 from scraper.parsing.models import Offer
 from scraper.parsing.detect import normalize_level, work_mode_from
 from scraper.parsing.salary import to_float

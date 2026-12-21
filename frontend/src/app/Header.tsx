@@ -13,7 +13,7 @@ import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { ago } from '@/shared/lib/format';
 import { cn } from '@/shared/lib/utils';
 import type { Run, Stats } from '@/features/meta/types/stats';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const hasOffers = (stats: Stats) => stats.total > 0;
 const hasVariants = (stats: Stats) => stats.variants > 0;
@@ -66,81 +66,89 @@ export function Header() {
 	};
 
 	return (
-		<header
-			className='page-width flex flex-wrap items-center justify-between gap-4 pt-5 pb-3'
-			onKeyDown={closeOnEscape}>
-			<hgroup className='flex items-center gap-3'>
-				<span
-					className='grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm'
-					aria-hidden='true'>
-					<BriefcaseBusiness className='size-5' />
-				</span>
-				<span>
-					<h1 className='text-xl font-semibold tracking-tight'>{t('Job offers')}</h1>
-					<p className='text-subtle' aria-live='polite'>
-						{subtitle}
-					</p>
-				</span>
-			</hgroup>
+		<header className='page-width pt-5 pb-1' onKeyDown={closeOnEscape}>
+			<div className='flex items-center justify-between gap-4'>
+				<hgroup className='flex min-w-0 items-center gap-3'>
+					<span
+						className='grid size-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm'
+						aria-hidden='true'>
+						<BriefcaseBusiness className='size-5' />
+					</span>
+					<span className='min-w-0'>
+						<h1 className='text-xl font-semibold tracking-tight'>{t('Job offers')}</h1>
+						<p className='text-subtle truncate' aria-live='polite'>
+							{subtitle}
+						</p>
+					</span>
+				</hgroup>
 
-			<Button
-				variant='ghost'
-				size='icon'
-				className='lg:hidden'
-				aria-label={menuLabel}
-				aria-expanded={menuOpen}
-				aria-controls={menuIds}
-				onClick={toggleMenu}>
-				<MenuIcon />
-			</Button>
-
-			<MainNav id={navId} className={collapsed} onNavigate={closeMenu} />
-
-			<menu id={tasksId} className={cn('flex-wrap gap-2', collapsed)} aria-label={t('Background tasks')}>
-				{admin && (
-					<li>
+				<menu className='flex shrink-0 items-center gap-1' aria-label={t('Account')}>
+					<LanguageToggle />
+					<UserMenu />
+					<li className='lg:hidden'>
 						<Button
-							variant='outline'
-							disabled={running || alive.isPending}
-							title={t(
-								'Checks on the job boards whether saved offers are still listed (404 / redirect / "offer expired")',
-							)}
-							onClick={() =>
-								alive.mutate(undefined, {
-									onSuccess: r => {
-										if (!r.started)
-											toast.warning(
-												r.running
-													? t('A fetch is already running – the check will run after it')
-													: t('Could not start'),
-											);
-									},
-									onError: e => toast.error(e.message),
-								})
-							}>
-							<ShieldCheck /> {t('Check if still online')}
+							variant='ghost'
+							size='icon'
+							aria-label={menuLabel}
+							aria-expanded={menuOpen}
+							aria-controls={menuIds}
+							onClick={toggleMenu}>
+							<MenuIcon />
 						</Button>
 					</li>
-				)}
-				{admin && (
-					<li>
-						<Button
-							disabled={running || scrape.isPending}
-							onClick={() =>
-								scrape.mutate(undefined, {
-									onSuccess: r => {
-										if (!r.started && !r.running) toast.error(t('Could not start'));
-									},
-									onError: e => toast.error(e.message),
-								})
-							}>
-							<RefreshCw className={running ? 'animate-spin' : ''} /> {t('Fetch new offers')}
-						</Button>
-					</li>
-				)}
-				<LanguageToggle />
-				<UserMenu />
-			</menu>
+				</menu>
+			</div>
+
+			<div className={cn('mt-4 flex flex-wrap items-center gap-3 border-b pb-3', !menuOpen && 'max-lg:hidden')}>
+				<MainNav id={navId} className={collapsed} onNavigate={closeMenu} />
+
+				<menu
+					id={tasksId}
+					className={cn('flex-wrap gap-2 lg:ml-auto', collapsed)}
+					aria-label={t('Background tasks')}>
+					{admin && (
+						<li>
+							<Button
+								variant='outline'
+								disabled={running || alive.isPending}
+								title={t(
+									'Checks on the job boards whether saved offers are still listed (404 / redirect / "offer expired")',
+								)}
+								onClick={() =>
+									alive.mutate(undefined, {
+										onSuccess: r => {
+											if (!r.started)
+												toast.warning(
+													r.running
+														? t('A fetch is already running – the check will run after it')
+														: t('Could not start'),
+												);
+										},
+										onError: e => toast.error(e.message),
+									})
+								}>
+								<ShieldCheck /> {t('Check if still online')}
+							</Button>
+						</li>
+					)}
+					{admin && (
+						<li>
+							<Button
+								disabled={running || scrape.isPending}
+								onClick={() =>
+									scrape.mutate(undefined, {
+										onSuccess: r => {
+											if (!r.started && !r.running) toast.error(t('Could not start'));
+										},
+										onError: e => toast.error(e.message),
+									})
+								}>
+								<RefreshCw className={running ? 'animate-spin' : ''} /> {t('Fetch new offers')}
+							</Button>
+						</li>
+					)}
+				</menu>
+			</div>
 		</header>
 	);
 }

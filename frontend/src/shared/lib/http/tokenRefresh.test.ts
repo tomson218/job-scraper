@@ -4,7 +4,8 @@ import { http } from '@/shared/lib/http/client';
 import { ApiError } from '@/shared/lib/http/errors';
 import { onSessionExpired } from '@/shared/lib/http/sessionEvents';
 import { CSRF_HEADER } from '@/shared/lib/http/tokenRefresh';
-import { api, server } from '@/test/server';
+import { api } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 const clearCookie = (name: string) => (document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`);
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { buttonVariants } from '@/shared/components/ui/button';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** View for an unknown address (React Router, path "*"). */
 export function NotFoundPage() {

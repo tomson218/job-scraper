@@ -1,14 +1,15 @@
 """Settings (per account, in user_settings): read and write with validation."""
 from flask import Blueprint, jsonify, request
 
-from api.common import current_user_id, to_int, user_cfg
+from api.common import to_int
+from api.session import current_user_id, user_cfg
 from scraper.settings import config, settings_store
 from scraper.cv import cv_details, cv_files, fit
 from scraper.storage import db
-from scraper.parsing import geo
+from scraper.parsing import regions
 from scraper.jobs import notify
 from scraper.insights import pace
-from scraper.offers import requirements, views
+from scraper.offers import requirements, requirements_markdown, views
 from scraper.rules import rules
 from scraper.common.predicates import is_dict, is_list, is_present
 
@@ -20,7 +21,6 @@ def config_with_files(cfg: dict) -> dict:
     out = dict(cfg)
     out["rules"] = rules.normalize_rules(cfg.get("rules"))
     out["blacklist"] = rules.normalize_blacklist(cfg.get("blacklist"))
-    out["title_groups"] = rules.normalize_groups(cfg.get("title_groups"))
     out["requirements"] = requirements.normalize(cfg.get("requirements"))
     out["saved_views"] = views.normalize(cfg.get("saved_views"))
     out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
@@ -50,7 +50,7 @@ def is_sent(key: str, body: dict) -> bool:
 
 
 def is_known_voivodeship(value: object) -> bool:
-    return value in geo.VOIVODESHIPS
+    return value in regions.VOIVODESHIPS
 
 
 def is_known_source(name: str, cfg: dict) -> bool:
@@ -108,7 +108,7 @@ _LIST_FIELDS = {"keywords": _phrases, "exclude_keywords": _phrases, "cv_profiles
                 "my_voivodeships": _known_voivodeships}
 #: fields saved whenever they are sent, through their check
 _SENT_FIELDS = {"max_pages": int, "headless": bool, "location": str, "rules": rules.normalize_rules,
-                "blacklist": rules.normalize_blacklist, "title_groups": rules.normalize_groups, "rules_auto": bool,
+                "blacklist": rules.normalize_blacklist, "rules_auto": bool,
                 "followup_days": _followup_days, "requirements": requirements.normalize,
                 "saved_views": views.normalize, "cv_details": cv_details.normalize}
 
@@ -170,7 +170,7 @@ _SAVERS = (_save_lists, _save_sent, _save_alive_check, _save_home, _save_sources
 def _after_save(new: dict, cfg: dict, user_id: int) -> None:
     if is_sent("requirements", new) and is_owner(user_id):
         # the Markdown copy that AI agents read (data/requirements.md) – user 1's, like config.json
-        requirements.write_markdown(cfg["requirements"], config.DATA_DIR)
+        requirements_markdown.write_markdown(cfg["requirements"], config.DATA_DIR)
     if is_list(new.get("cv_profiles")):  # files of this account's deleted profiles
         cv_files.cleanup(user_id, {p["id"] for p in cfg["cv_profiles"]})
 

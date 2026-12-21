@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from scraper.storage import db
-from scraper.storage.db_filters import REMOTE_PL
+from scraper.storage.db_conditions import REMOTE_PL
 
 PERIODS = ("day", "week", "month")
 DEFAULT_GOAL = 10
@@ -68,7 +68,7 @@ def _activity(user_id: int, since: str) -> list[tuple[str, str]]:
     src = db.offers_of(user_id)
     with db.connect() as con:
         new = con.execute(f"SELECT first_seen, {REMOTE_PL} AS is_remote FROM {src} WHERE dup_of IS NULL "
-                          "AND status NOT IN ('rejected','hidden') AND first_seen >= ?", (since,)).fetchall()
+                          "AND status NOT IN ('rejected','hidden','expired') AND first_seen >= ?", (since,)).fetchall()
         events = con.execute("SELECT event, MIN(at) AS at FROM offer_events WHERE user_id = ? AND at >= ? "
                              "AND event IN ('interesting','applied') GROUP BY uid, event", (user_id, since)).fetchall()
         stars = con.execute("SELECT starred_at FROM offer_state WHERE user_id = ? AND starred = 1 "
@@ -82,7 +82,7 @@ def backlog(user_id: int) -> dict:
     with db.connect() as con:
         row = con.execute(
             f"SELECT SUM(status = 'interesting') AS interesting, "
-            "SUM(starred = 1 AND status NOT IN ('applied','interview','rejected','hidden')) AS starred "
+            "SUM(starred = 1 AND status NOT IN ('applied','interview','rejected','hidden','expired')) AS starred "
             f"FROM {db.offers_of(user_id)} WHERE dup_of IS NULL").fetchone()
     return {"interesting": row["interesting"] or 0, "starred": row["starred"] or 0}
 

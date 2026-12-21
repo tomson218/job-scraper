@@ -1,6 +1,6 @@
 import type { AxiosError } from 'axios';
 import type { ApiErrorBody, HttpStatus } from '@/shared/lib/http/types';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** API error with a readable message (the `error` field of the backend response or a network problem description). */
 export class ApiError extends Error {

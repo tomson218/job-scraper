@@ -6,7 +6,7 @@
 #              cache – backend / scheduler <-> redis only; internal (no internet) and no port on this computer, so
 #                      nothing but the backend reaches Redis. Inspect it with:  docker compose exec redis redis-cli
 #   data: the ./data folder of your computer (offers.db, config.json, cv/)
-#   scripts\check-starred.bat, check-interesting.bat and diagnostics.bat run inside the backend container
+#   command-line tools run inside the backend container, e.g.:  docker compose exec backend python -m scraper.jobs.diagnose
 
 name: job-offers
 
@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     volumes:
       # Your data: SQLite (offers.db), config.json and the CV files – they stay on your disk and survive a rebuild or
-      # removal of the container. Do not run scripts\refresh.bat while the scheduler below fetches the same folder.
+      # removal of the container. Do not fetch from outside Docker while the scheduler below uses the same folder.
       - ./data:/data
     # Chromium needs more shared memory than the default 64 MB
     shm_size: "1gb"
@@ -60,7 +60,7 @@ services:
       # local only – the panel has a login but no HTTPS, do not expose it to your network
       - "127.0.0.1:${PANEL_PORT:-8080}:80"
 
-  # Optional: fetch offers automatically every X hours (the equivalent of refresh.bat + Task Scheduler).
+  # Optional: fetch offers automatically every X hours (python -m scraper.jobs.run on a timer).
   # Enable with:  docker compose --profile scheduler up -d
   scheduler:
     profiles: ["scheduler"]

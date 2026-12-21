@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { configKeys } from '@/features/settings/api/keys';
 import { saveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import type { Config } from '@/features/settings/types/config';
-import { setLanguage, type Language } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
+import { setLanguage, type Language } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
 
 export function useSaveLanguage() {
 	const qc = useQueryClient();

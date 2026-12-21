@@ -1,9 +1,9 @@
-"""The same offer on several job boards is shown as one card (scraper/storage/db_filters.OTHER_BOARD_COPY)."""
+"""The same offer on several job boards is shown as one card (scraper/storage/db_conditions.OTHER_BOARD_COPY)."""
 from __future__ import annotations
 
 from conftest import USER
 
-from scraper.storage import db
+from scraper.storage import db, db_checks, db_state
 from scraper.parsing.models import Offer
 
 
@@ -31,7 +31,7 @@ def test_a_copy_from_another_board_is_folded_into_the_first_card(client, seed):
 
 def test_a_copy_the_user_acted_on_stays_visible(client, seed):
     _, copy = seed_copies(seed)
-    db.update_offer(USER, copy, status="applied")
+    db_state.update_offer(USER, copy, status="applied")
 
     result = sorted(source for source, _ in shown(client))
     expected = ["justjoin", "pracuj"]
@@ -40,7 +40,7 @@ def test_a_copy_the_user_acted_on_stays_visible(client, seed):
 
 def test_the_copy_takes_over_when_the_first_one_expired(client, seed):
     first, _ = seed_copies(seed)
-    db.save_alive(first, "dead", "removed")
+    db_checks.save_alive(first, "dead", "removed")
 
     result = [source for source, _ in shown(client)]
     expected = ["justjoin", "pracuj"]

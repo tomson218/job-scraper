@@ -4,7 +4,7 @@ import { authKeys } from '@/features/auth/api/keys';
 import { useLogin } from '@/features/auth/api/mutations/useLogin';
 import { makeUser, TEST_PASSWORD } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useLogin – logging in (TanStack Query)', () => {
 	it('puts the user into the auth cache', async () => {

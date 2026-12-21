@@ -5,7 +5,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import type { AuthFormValues } from '@/features/auth/types/authForm';
 import type { Credentials } from '@/features/auth/types/credentials';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const EMPTY: AuthFormValues = { email: '', password: '', repeatPassword: '' };
 

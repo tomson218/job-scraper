@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const offerItem = (company: string) => screen.getByText(company).closest('li')!;
 const shownCompanies = () =>

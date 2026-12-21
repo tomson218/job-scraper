@@ -1,4 +1,4 @@
-// The pay of an offer against the typical one of its job title group and region (monthly PLN).
+// The pay of an offer against the typical one of its job category and region (monthly PLN).
 export interface SalaryCompare {
 	verdict: 'above' | 'below' | 'typical';
 	/** percent */

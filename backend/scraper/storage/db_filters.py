@@ -1,15 +1,13 @@
 """Offer list filters -> SQL conditions, their arguments and the sort order."""
 from __future__ import annotations
 
-from scraper.parsing import geo
+import json
+
+from scraper.parsing import categories as job_categories
+from scraper.storage import category_index
+from scraper.storage.db_conditions import ACTIVE_SQL, APPLIED_SQL, OTHER_BOARD_COPY, ORDER_BY, REMOTE_PL, REMOTE_TAB
 from scraper.storage.db_time import ago as _ago
 
-#: "remote from Poland": remote work is possible and the location is not abroad-only
-REMOTE_PL = "(remote=1 AND COALESCE(abroad,0)=0)"
-#: the "Remote" tab: remote offers without rejected / hidden (applied ones are hidden by the hide_applied filter)
-REMOTE_TAB = f"status NOT IN ('rejected','hidden') AND {REMOTE_PL}"
-#: offers already applied to (also those with an interview)
-APPLIED_SQL = "status IN ('applied','interview')"
 #: note phrases that mark an offer as reviewed: the panel's "Reviewed" preset and the older Polish "Przejrzane"
 REVIEWED_NOTES = ("%reviewed%", "%przejrzan%")
 _REVIEWED_SQL = "(" + " OR ".join("note LIKE ?" for _ in REVIEWED_NOTES) + ")"
@@ -36,19 +34,6 @@ def _packed_any_sql(column: str, values: list[str], args: list) -> str:
     return "(" + " OR ".join(parts) + ")"
 
 
-#: copies found within this many days of each other are one posting; a later one is a repost (scraper/offers/reposts.py)
-CROSS_POST_DAYS = 14
-#: the same offer on several job boards is one card: an untouched copy (new, no star) is left out when a copy from
-#: another board, found earlier but at most CROSS_POST_DAYS before it, is not expired – that board is listed under
-#: "also on" of the card that stays. A copy found later than that is a repost and keeps its own card (and badge).
-OTHER_BOARD_COPY = (
-    "(COALESCE(dup_key,'') != '' AND status = 'new' AND starred = 0 AND EXISTS ("
-    "SELECT 1 FROM main.offers s WHERE s.dup_key = offers.dup_key AND s.source != offers.source "
-    "AND s.dup_of IS NULL AND COALESCE(s.alive,'') != 'dead' "
-    f"AND s.first_seen >= strftime('%Y-%m-%dT%H:%M:%S+00:00', offers.first_seen, '-{CROSS_POST_DAYS} days') "
-    "AND (s.first_seen < offers.first_seen OR (s.first_seen = offers.first_seen AND s.uid < offers.uid))))"
-)
-
 #: English filter values: a / b / c (A1–A2, B1–B2, C1–C2) and "none" (not stated, or the page not read yet)
 ENGLISH_VALUES = ("a", "b", "c", "none")
 
@@ -65,16 +50,8 @@ def _english_sql(levels: list[str], args: list) -> str:
     return "(" + (" OR ".join(parts) or "0") + ")"
 
 
-#: sort parameter -> ORDER BY (unknown values sort like "newest")
-ORDER_BY = {
-    "newest": "COALESCE(NULLIF(published_at,''), first_seen) DESC",
-    "seen": "first_seen DESC",
-    "salary": "COALESCE(salary_month_max, salary_month_min, 0) DESC",
-    "company": "company COLLATE NOCASE ASC",
-    "distance": "travel_km IS NULL, travel_km ASC",
-}
 #: the status tabs that are a fixed condition (no argument)
-_STATUS_SQL = {"active": "status NOT IN ('rejected','hidden')", "remote": REMOTE_TAB, "starred": "starred=1"}
+_STATUS_SQL = {"active": ACTIVE_SQL, "remote": REMOTE_TAB, "starred": "starred=1"}
 #: words searched for in these columns (any of them)
 _TEXT_COLUMNS = ("title", "company", "location", "tags", "note", "page_text")
 _TEXT_SQL = "(" + " OR ".join(f"{c} LIKE ?" for c in _TEXT_COLUMNS) + ")"
@@ -157,12 +134,21 @@ def _experience_filter(f: dict, where: list[str], args: list) -> None:
         args.append(int(f["exp"]))
 
 
-def _group_filter(f: dict, where: list[str], args: list) -> None:
-    """Job group: the title contains any of the patterns (an empty list matches nothing; None = no group)."""
-    group = f["group"]
-    if group is not None:
-        where.append("(" + (" OR ".join("pnorm(title) LIKE ?" for _ in group) or "0") + ")")
-        args += [f"% {geo.norm(g)}%" for g in group]
+def _category_columns_filter(chosen: list[str], where: list[str], args: list) -> None:
+    where.append(f"(category IN ({_placeholders(chosen)}) OR subcategory IN ({_placeholders(chosen)}))")
+    args += [*chosen, *chosen]
+
+
+def _category_filter(f: dict, where: list[str], args: list) -> None:
+    """Categories / subcategories – any one is enough. The matching offers come from the Redis index
+    (scraper/storage/category_index.py); with Redis off the category columns are compared."""
+    chosen = job_categories.keys_in(f["categories"] or [])
+    uids = category_index.get().uids(chosen)
+    if uids is not None:
+        where.append("uid IN (SELECT value FROM json_each(?))")
+        args.append(json.dumps(uids))
+    elif chosen:
+        _category_columns_filter(chosen, where, args)
 
 
 def _commute_filter(f: dict, where: list[str], args: list) -> None:
@@ -223,8 +209,13 @@ def _region_filter(f: dict, where: list[str], args: list) -> None:
     where.append("(" + " OR ".join(parts) + ")")
 
 
+def _hides_dead(f: dict) -> bool:
+    """"Hide expired" – except on the "Expired" tab, which lists exactly those offers."""
+    return f["hide_dead"] and f["status"] != "expired"
+
+
 def _state_filter(f: dict, where: list[str], args: list) -> None:
-    if f["hide_dead"]:
+    if _hides_dead(f):
         where.append("COALESCE(alive,'') != 'dead'")
     if f["section"]:   # a section of the user (checked by the API) or -1 = a section that matches nothing
         where.append("uid IN (SELECT uid FROM offer_section_items WHERE section_id=?)")
@@ -233,7 +224,7 @@ def _state_filter(f: dict, where: list[str], args: list) -> None:
 
 #: applied in this order – the order of `where` must match the order of `args`
 _FILTERS = (_status_filter, _text_filter, _source_filter, _levels_filter, _max_level_filter, _work_mode_filter,
-            _experience_filter, _group_filter, _commute_filter, _application_filter, _reviewed_filter,
+            _experience_filter, _category_filter, _commute_filter, _application_filter, _reviewed_filter,
             _listing_filter, _contract_filter, _region_filter, _state_filter)
 
 
@@ -244,7 +235,7 @@ def build_query(*, q: str = "", sources: list[str] | None = None, status: str = 
                 employment: list[str] | None = None, max_minutes: int = 0, english: list[str] | None = None,
                 voivodeships: list[str] | None = None, with_remote: bool = False,
                 max_level: int = 0, level_unknown: bool = True, hide_dead: bool = False,
-                hybrid: bool = False, no_abroad: bool = False, exp: str = "", group: list[str] | None = None,
+                hybrid: bool = False, no_abroad: bool = False, exp: str = "", categories: list[str] | None = None,
                 followup_days: int = 14, followup_only: bool = False, max_km: int = 0, reviewed: str = "",
                 hide_applied: bool = False, section: int = 0) -> tuple[list[str], list, str]:
     """(WHERE conditions, their arguments, ORDER BY) for the offer list filters."""

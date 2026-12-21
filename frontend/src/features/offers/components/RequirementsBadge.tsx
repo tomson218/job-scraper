@@ -1,6 +1,6 @@
 import { TriangleAlert } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const isSingle = (issues: string[]) => issues.length === 1;
 

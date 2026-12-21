@@ -1,10 +1,10 @@
 import type { SkillDemand } from '@/features/market/types/skillGaps';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	/** the most demanded skills missing from the CV, most demanded first */
 	skills: SkillDemand[];
-	/** chosen job title group, '' = all offers */
+	/** the chosen job categories by name, '' = all offers */
 	role: string;
 }
 

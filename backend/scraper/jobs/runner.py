@@ -6,16 +6,14 @@ e-mail run once per account, each with that account's own settings (settings_sto
 from __future__ import annotations
 
 import threading
-import time
-import traceback
 from collections import deque
 from datetime import datetime
 
 from scraper.settings import config, settings_store
-from scraper.storage import db, offer_cache
+from scraper.storage import db, db_checks, offer_cache
+from scraper.jobs import fetch_source, run_options
 from scraper.parsing import models
 from scraper.accounts import users
-from scraper.parsing.detect import match_keywords, is_excluded
 from scraper.sources import ALL
 from scraper.sources.base import Context
 
@@ -83,8 +81,8 @@ class Runner:
         ctx = Context(cfg, self.log, self._stop.is_set)
         self._warm_cache(ctx)
         stats = self._fetch_all(enabled, ctx, cfg, started)
-        if _is_alive_check_wanted(cfg, check_alive) and not self._stop.is_set():
-            self._alive(_alive_config(), None)
+        if run_options.is_alive_check_wanted(cfg, check_alive) and not self._stop.is_set():
+            self._alive(run_options.alive_config(), None)
         self.state.update(travel={}, rules={}, notify={})
         self._after_fetch_all(started)
         self.state.update(current="", finished=db.now(), phase="")
@@ -92,7 +90,7 @@ class Runner:
         return stats
 
     def _warm_cache(self, ctx: Context) -> None:
-        warmed = ctx.cache.warm_expired(db.dead_urls)
+        warmed = ctx.cache.warm_expired(db_checks.dead_urls)
         if warmed:
             self.log(f"Cache: {warmed} expired offers copied from the database to Redis")
 
@@ -105,13 +103,13 @@ class Runner:
                     self.log("Stopped on request")
                     break
                 self.state["current"] = cls.name
-                stats[cls.key] = self._run_source(cls, ctx, cfg)
+                stats[cls.key] = fetch_source.run_source(cls, ctx, cfg, self.log)
                 self.state["stats"] = stats
                 self.state["done"] += 1
         finally:
             ctx.close()
             db.save_run(started, stats)
-            self.log(f"Fetching finished. New offers: {_new_total(stats)}")
+            self.log(f"Fetching finished. New offers: {run_options.new_total(stats)}")
         return stats
 
     def _after_fetch_all(self, started: str) -> None:
@@ -123,9 +121,9 @@ class Runner:
     def _after_fetch(self, user_id: int, started: str) -> None:
         """One account's part after a fetch: commute from their home, their rules, their e-mail."""
         ucfg = settings_store.load(user_id)
-        if is_travel_after_fetch(ucfg) and not self._stop.is_set():
+        if run_options.is_travel_after_fetch(ucfg) and not self._stop.is_set():
             self._travel(ucfg, user_id, None)
-        if is_rules_auto(ucfg) and not self._stop.is_set():
+        if run_options.is_rules_auto(ucfg) and not self._stop.is_set():
             self._rules(ucfg, user_id)
         if not self._stop.is_set():
             self._notify(settings_store.load(user_id), user_id, started)
@@ -167,12 +165,12 @@ class Runner:
         except Exception as e:
             self.log(f"Commute: error – {e}")
             res = {"error": str(e)}
-        self.state["travel"] = _added(self.state.get("travel") or {}, res)
+        self.state["travel"] = run_options.added(self.state.get("travel") or {}, res)
         return res
 
     def run_alive(self, uids: list[str] | None = None) -> dict:
         db.init()
-        cfg = _alive_config()
+        cfg = run_options.alive_config()
         self.state.update(running=True, done=0, total=0, started=db.now(), finished="", stats={}, alive={})
         try:
             return self._alive(cfg, uids)
@@ -180,7 +178,7 @@ class Runner:
             self.state.update(current="", finished=db.now(), phase="")
 
     def _alive(self, cfg: dict, uids: list[str] | None) -> dict:
-        from scraper.jobs.alive import run_check
+        from scraper.jobs.alive_run import run_check
 
         def progress(done, total):
             self.state.update(done=done, total=total)
@@ -223,115 +221,9 @@ class Runner:
         self.state.setdefault("notify", {})[user_id] = res
         return res
 
-    def _run_source(self, cls, ctx: Context, cfg: dict) -> dict:
-        t0 = time.time()
-        offers, failure = self._fetch_source(cls(ctx), cls, t0)
-        if failure:
-            return failure
-        expired = self._expired(ctx, cls, offers)
-        source_cfg = cfg["sources"].get(cls.key, {})
-        kept = _kept_offers(offers, expired, cfg.get("keywords", []), source_cfg.get("strict_title_match", False),
-                            cfg.get("exclude_keywords", []))
-        new = db.upsert(kept)
-        self.log(f"[{cls.name}] found {len(kept)}, new {new} ({time.time() - t0:.0f} s)")
-        return {"found": len(kept), "new": new, "error": "", "secs": round(time.time() - t0)}
-
-    def _fetch_source(self, src, cls, t0: float) -> tuple[list, dict | None]:
-        """(offers, None), or ([], the error statistics) when the job board failed."""
-        try:
-            return src.fetch(), None
-        except Exception as e:
-            from scraper.sources.base import short_error
-            msg = short_error(e)
-            self.log(f"[{cls.name}] ERROR: {msg}")
-            if not str(e):
-                self.log(traceback.format_exc(limit=3))
-            return [], {"found": 0, "new": 0, "error": msg, "secs": round(time.time() - t0)}
-
-    def _expired(self, ctx: Context, cls, offers: list) -> set[str]:
-        expired = ctx.cache.expired_urls([o.url for o in offers])
-        if expired:
-            self.log(f"[{cls.name}] skipped {len(expired)} offers known to be expired")
-        return expired
-
-
-def is_source_enabled(cfg: dict, cls, only: list[str] | None) -> bool:
-    """Switched on in the settings and, when the run names job boards, one of them."""
-    return cfg["sources"].get(cls.key, {}).get("enabled", True) and (not only or cls.key in only)
-
 
 def _enabled_sources(cfg: dict, only: list[str] | None) -> list:
-    return [cls for cls in ALL if is_source_enabled(cfg, cls, only)]
-
-
-def _is_alive_check_wanted(cfg: dict, check_alive: bool | None) -> bool:
-    """The caller decides; when it does not, the settings do (on by default)."""
-    if check_alive is None:
-        return (cfg.get("alive_check") or {}).get("after_scrape", True)
-    return check_alive
-
-
-def _new_total(stats: dict) -> int:
-    return sum(s.get("new", 0) for s in stats.values())
-
-
-def is_fetchable(o: models.Offer, expired: set[str], exclude: list[str]) -> bool:
-    """Has a title and a link, is not known to be expired and has no excluded word in the title."""
-    return bool(o.title) and bool(o.url) and o.url not in expired and not is_excluded(o.title, exclude)
-
-
-def is_title_match_ok(strict: bool, extra: list[str]) -> bool:
-    """A board with a strict title match keeps only offers whose title has one of the phrases (e.g. OLX: the
-    search returns many irrelevant ads)."""
-    return not strict or bool(extra)
-
-
-def _add_unique(unique: dict, kept: list, o: models.Offer) -> None:
-    """The first copy of an offer is kept; a repeat only adds its phrases to it."""
-    prev = unique.get(o.uid)
-    if prev:
-        prev.keywords = sorted({*prev.keywords, *o.keywords})
-        return
-    unique[o.uid] = o
-    kept.append(o)
-
-
-def _kept_offers(offers: list, expired: set[str], kws: list, strict: bool, exclude: list[str]) -> list:
-    kept: list = []
-    unique: dict = {}
-    for o in offers:
-        if not is_fetchable(o, expired, exclude):
-            continue
-        extra = match_keywords(f"{o.title} {' '.join(o.tags)}", kws)
-        if not is_title_match_ok(strict, extra):
-            continue
-        o.keywords = sorted({*o.keywords, *extra})
-        _add_unique(unique, kept, o)
-    return kept
-
-
-def is_travel_after_fetch(cfg: dict) -> bool:
-    return bool((cfg.get("travel") or {}).get("after_scrape", True))
-
-
-def is_rules_auto(cfg: dict) -> bool:
-    return bool(cfg.get("rules_auto", True))
-
-
-def is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _added(total: dict, part: dict) -> dict:
-    """Commute statistics of several accounts added up (the panel shows one progress line)."""
-    return {**total, **{k: total.get(k, 0) + v if is_number(v) else v for k, v in part.items()}}
-
-
-def _alive_config() -> dict:
-    """Shared settings + the excluding phrases of every account (each account's rules read only its own)."""
-    cfg = config.load()
-    phrases = settings_store.blacklist_phrases_of_everyone(users.all_ids())
-    return {**cfg, "blacklist": {**(cfg.get("blacklist") or {}), "phrases": phrases}}
+    return [cls for cls in ALL if run_options.is_source_enabled(cfg, cls, only)]
 
 
 RUNNER = Runner()

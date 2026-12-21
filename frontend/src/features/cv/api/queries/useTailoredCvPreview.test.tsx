@@ -2,9 +2,9 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cvKeys } from '@/features/cv/api/keys';
 import { useTailoredCvPreview } from '@/features/cv/api/queries/useTailoredCvPreview';
-import { makeCvDetails, makeTailoredCvPreview } from '@/test/fixtures';
+import { makeCvDetails, makeTailoredCvPreview } from '@/test/settingsFixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useTailoredCvPreview – what a CV for the offer would contain', () => {
 	it('loads the preview for the chosen profile and stores it under cvKeys.tailor', async () => {

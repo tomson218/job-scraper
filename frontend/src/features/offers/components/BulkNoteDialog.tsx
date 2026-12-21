@@ -13,8 +13,8 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import type { Offer } from '@/features/offers/types/offer';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 /** Ready-made notes, one click away. */
 const PRESETS: TextKey[] = ['Reviewed'];

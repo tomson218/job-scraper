@@ -7,7 +7,7 @@ import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { usePreviewRules } from '@/features/rules/api/rules';
 import type { RulePreviewItem, RulesPreview, RulesPreviewBody } from '@/features/rules/types/rules';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const sampleText = (s: RulePreviewItem['samples'][number]) => (s.company ? `${s.title} (${s.company})` : s.title);
 const hasMore = (r: RulePreviewItem) => r.count > r.samples.length;

@@ -5,7 +5,7 @@ import { interviewFileUrl } from '@/features/offers/api/links';
 import { chip } from '@/features/offers/common/chip';
 import { interviewReminder, type InterviewTiming } from '@/features/offers/lib/interview';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const TIMING_CLASS: Record<InterviewTiming, string> = {
 	past: 'text-muted-foreground',

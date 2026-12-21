@@ -1,0 +1,39 @@
+@startuml sequence-online-check
+!include _style.iuml
+title Online check – how an offer becomes EXPIRED
+autonumber
+
+actor "Admin" as admin
+participant "Panel" as ui
+participant "API /alive" as api
+participant "alive.run_check" as check
+participant "Job board" as board
+participant "db.save_alive" as save
+participant "db_watch.release_gone" as release
+database "SQLite" as sql
+
+admin -> ui : "Check expired offers"\n/ "Check this tab"
+ui -> api : POST /api/alive {uids?}
+api -> check : offers due (one thread per board,\npauses between requests)
+loop every offer
+  check -> board : GET offer URL
+  alt 404 / 410, redirect to a list, "oferta wygasła"
+    board --> check : gone
+    check -> save : state = dead
+    save -> sql : alive='dead', expired_at = first time
+    check -> release : uid
+    release -> sql : star removed + dated note line\n(every account)
+  else 200
+    board --> check : page
+    check -> save : state = ok (+ skills, English,\nworking time, years)
+    save -> sql : alive='ok', expired_at = NULL
+  else 403 / 429 / no answer
+    check -> save : state = unknown (try next time)
+  end
+end
+note over sql
+  db.offers_of() shows status "expired"
+  for every account that had the gone
+  offer as new / interesting.
+end note
+@enduml

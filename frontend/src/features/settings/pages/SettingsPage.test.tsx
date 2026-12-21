@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { configKeys } from '@/features/settings/api/keys';
 import type { Config } from '@/features/settings/types/config';
 import { renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function openSettings() {
 	const r = renderRoute('/settings');

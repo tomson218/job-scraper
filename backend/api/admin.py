@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from api.common import admin_required, current_user_id
+from api.session import admin_required, current_user_id
 from scraper.accounts import users
 from scraper.offers import offer_edit
 from scraper.storage import db, db_catalog

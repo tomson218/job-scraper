@@ -11,7 +11,7 @@ import type { RequirementsDraft } from '@/features/requirements/types/draft';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const MARKDOWN_URL = '/api/requirements.md';
 

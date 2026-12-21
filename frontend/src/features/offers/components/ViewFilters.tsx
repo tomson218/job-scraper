@@ -15,8 +15,8 @@ interface Props {
 	clear: () => void;
 }
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const NO_CV = 'none'; // Radix Select does not allow an empty value
 
@@ -41,7 +41,7 @@ const SORT_OPTIONS: { value: Sort; label: TextKey }[] = [
 	{ value: 'company', label: 'Company A–Z' },
 ];
 
-/** The last filter row: work mode, hiding, CV match, period, sorting and "clear". */
+/** The last filter row: hiding, CV match, period, sorting and "clear" (work mode has its own row). */
 export function ViewFilters({ filters: f, update, clear }: Props) {
 	const { data: meta } = useMeta();
 	const isAppliedTab = f.status === 'applied';
@@ -53,9 +53,6 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 		{ value: 'distance' as Sort, label: nearestLabel },
 	];
 
-	const handleRemoteChange = (remote: boolean) => update({ remote });
-	const handleHybridChange = (hybrid: boolean) => update({ hybrid });
-	const handleNoAbroadChange = (noAbroad: boolean) => update({ noAbroad });
 	const handleSalaryChange = (salary: boolean) => update({ salary });
 	const handleFollowupChange = (followup: boolean) => update({ followup });
 	const handleHideAppliedChange = (hideApplied: boolean) => update({ hideApplied });
@@ -66,20 +63,7 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 	const handleSortChange = (value: string) => update({ sort: value as Sort });
 
 	return (
-		<FilterRow legend={t('Other filters and sorting')} legendOnDesktop={false} collapse={false}>
-			<CheckField label={t('Remote')} checked={f.remote} onChange={handleRemoteChange} />
-			<CheckField
-				label={t('Hybrid')}
-				title={t('With "Remote": remote OR hybrid')}
-				checked={f.hybrid}
-				onChange={handleHybridChange}
-			/>
-			<CheckField
-				label={t('No abroad-only')}
-				title={t('Hides offers located only abroad (e.g. "Remote, Lisbon")')}
-				checked={f.noAbroad}
-				onChange={handleNoAbroadChange}
-			/>
+		<FilterRow legend={t('More')} collapse={false}>
 			<CheckField label={t('With salary')} checked={f.salary} onChange={handleSalaryChange} />
 			{isAppliedTab && <CheckField label={followupLabel} checked={f.followup} onChange={handleFollowupChange} />}
 			{isRemoteTab && (

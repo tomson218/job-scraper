@@ -1,4 +1,4 @@
-"""Checks whether the offers you follow are still online – for check-starred.bat and check-interesting.bat.
+"""Checks whether the offers you follow are still online – `python -m scraper.jobs.check_offers starred|interesting`.
 
     python -m scraper.jobs.check_offers starred
     python -m scraper.jobs.check_offers interesting
@@ -74,7 +74,7 @@ def check(group: str, run_check: Callable[[list[str]], dict] = RUNNER.run_alive)
     """Checks every offer of the group again (even ones checked recently) and returns the report."""
     config.load()  # migrates an old config.json the same way as every other start
     db.init()
-    # the .bat scripts are the owner's tools: they check what user 1 (the first account) follows
+    # a command-line tool of the owner: it checks what user 1 (the first account) follows
     uids = [o["uid"] for o in db_watch.followed(group, db.LEGACY_OWNER_ID)]
     if not is_present(uids):
         return f"\nYou have no {TITLE[group]} offers."

@@ -29,10 +29,29 @@ describe('OfferStateBadges', () => {
 		renderBadges(makeOffer({ alive: 'dead', alive_note: 'Offer closed' }), true);
 
 		const result = {
-			expiredTitle: screen.getByText('probably expired').getAttribute('title'),
+			expiredTitle: screen.getByText('EXPIRED').getAttribute('title'),
 			isNew: screen.queryByText('NEW') !== null,
 		};
 		const expected = { expiredTitle: 'Offer closed', isNew: true };
+
+		expect(result).toEqual(expected);
+	});
+
+	it('an expired offer gets one EXPIRED label with its end date, not a second status badge', () => {
+		renderBadges(
+			makeOffer({
+				status: 'expired',
+				alive: 'dead',
+				alive_note: 'HTTP 404',
+				expired_at: '2026-12-01T10:00:00+00:00',
+			}),
+		);
+
+		const result = {
+			labels: screen.getAllByText(/expired/i).length,
+			title: screen.getByText('EXPIRED').getAttribute('title'),
+		};
+		const expected = { labels: 1, title: expect.stringMatching(/^HTTP 404\nEnded: /) };
 
 		expect(result).toEqual(expected);
 	});

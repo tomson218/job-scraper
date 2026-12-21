@@ -1,6 +1,6 @@
 // Checks done in the browser before the form is sent (the server checks the same again).
 import type { AuthFormValues } from '@/features/auth/types/authForm';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 export const MIN_PASSWORD_LENGTH = 8;
 

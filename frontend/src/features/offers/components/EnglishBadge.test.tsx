@@ -4,7 +4,7 @@ import { EnglishBadge } from '@/features/offers/components/EnglishBadge';
 import type { Offer } from '@/features/offers/types/offer';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, renderWithProviders, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('EnglishBadge', () => {
 	it.each([

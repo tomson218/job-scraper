@@ -15,7 +15,7 @@ import { useRenameSection } from '@/features/sections/api/mutations/useRenameSec
 import { useSections } from '@/features/sections/api/queries/useSections';
 import { SectionNameDialog } from '@/features/sections/components/SectionNameDialog';
 import type { Section } from '@/features/sections/types/section';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 type DialogMode = 'new' | 'rename' | null;
 

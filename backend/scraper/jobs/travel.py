@@ -9,15 +9,14 @@ An offer with several cities gets the route to the NEAREST one. Remote-only / ab
 """
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Callable
 
 import requests
 
-from scraper.storage import db
+from scraper.storage import db, db_checks
+from scraper.jobs.travel_places import Place, places
 from scraper.parsing import geo
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
@@ -26,21 +25,7 @@ OSRM_TABLE = "https://router.project-osrm.org/table/v1/driving/"
 USER_AGENT = "job-offers-panel/1.0 (local job search tool)"
 GEOCODE_DELAY = 1.1          # seconds between Nominatim requests (limit 1/s)
 OSRM_BATCH = 80              # places per OSRM request
-MAX_PLACES_PER_OFFER = 15     # cities per offer – coordinates are cached, so this is cheap
 DEFAULT_HOME = "Jędrzejów"
-
-_POWIAT = re.compile(r"\(\s*pow(?:iat)?\.?\s+([^)]+?)\s*\)", re.I)
-_SKIP_PART = re.compile(
-    r"^(zdaln\w*( hybrydowo)?|remote|praca zdalna|hybryd\w*|hybrid|stacjonarn\w*|on ?site|home office|"
-    r"polska|poland|cala polska|kilka lokalizacji|wiele lokalizacji|\w+ voivodeship|wojewodztwo \w+|"
-    r"metropolitan area|area)$")
-
-
-@dataclass(frozen=True)
-class Place:
-    """Workplace to geocode: `query` – the most precise description, `city` – the city alone (fallback)."""
-    query: str
-    city: str
 
 
 @dataclass(frozen=True)
@@ -51,85 +36,6 @@ class Point:
     @property
     def key(self) -> str:
         return f"{self.lat:.4f},{self.lon:.4f}"
-
-
-# ----------------------------------------------------------------- parsing the offer location
-@lru_cache(maxsize=1)
-def _city_names() -> dict[str, str]:
-    """normalized name -> original name (with Polish characters) – cities from geo._CITIES."""
-    return {geo.norm(c.strip()): c.strip() for txt in geo._CITIES.values() for c in txt.split(",") if c.strip()}
-
-
-def _region_names() -> set[str]:
-    return {n for names in geo._REGION_NAMES.values() for n in names}
-
-
-def _clean(part: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"\(.*?\)", " ", part)).strip(" .-")
-
-
-def is_skipped_part(part: str) -> bool:
-    """Words that are not a place: "Zdalnie", "Polska", a voivodeship name…"""
-    n = geo.norm(part)
-    return not n or bool(_SKIP_PART.match(n)) or n in _region_names()
-
-
-def city_of(part: str, extra_cities: dict | None = None) -> str:
-    """Name of the city contained in a location fragment (with Polish characters) or ''."""
-    names = {**_city_names(), **{geo.norm(k): k for k in (extra_cities or {})}}
-    n = f" {geo.norm(part)} "
-    found = [name for name in names if f" {name} " in n]
-    return names[max(found, key=len)] if found else ""
-
-
-def _raw_parts(location: str) -> list[str]:
-    return [_clean(x) for x in re.split(r"[,;|/]", location or "")]
-
-
-def is_place_part(part: str) -> bool:
-    return bool(part) and not is_skipped_part(part)
-
-
-def _parts(location: str) -> list[str]:
-    return [p for p in _raw_parts(location) if is_place_part(p)]
-
-
-def _unknown_town_places(location: str, parts: list[str]) -> list[Place]:
-    """A small town missing from the dictionary – with its county when the offer gives it: "Oksa, powiat jędrzejowski"."""
-    powiat = _POWIAT.search(location or "")
-    suffix = f", powiat {powiat.group(1)}" if powiat else ""
-    return [Place(f"{p}{suffix}", p) for p in parts[:3]]
-
-
-def _with_part(out: list[Place], pending: list[str], part: str, city: str) -> list[str]:
-    """Adds one fragment to `out`; returns the fragments still waiting for a city (e.g. a street before it)."""
-    if city:
-        out.append(Place(", ".join([*pending, part]), city))
-        return []
-    if out:
-        last = out[-1]
-        out[-1] = Place(f"{part}, {last.query}", last.city)
-        return pending
-    pending.append(part)
-    return pending
-
-
-def places(location: str, extra_cities: dict | None = None) -> list[Place]:
-    """'Warszawa, Wola, Zdalnie, Kraków' -> [Place('Wola, Warszawa', 'Warszawa'), Place('Kraków', 'Kraków')].
-
-    Fragments that are not a city (district, street) are attached to the neighbouring city – a more precise address.
-    When no city is recognized, the fragments themselves are queried (a small town missing from the dictionary).
-    """
-    parts = _parts(location)
-    cities = [city_of(p, extra_cities) for p in parts]
-    if not any(cities):
-        return _unknown_town_places(location, parts)
-    out: list[Place] = []
-    pending: list[str] = []
-    for part, city in zip(parts, cities):
-        pending = _with_part(out, pending, part, city)
-    unique = list(dict.fromkeys(out))
-    return unique[:MAX_PLACES_PER_OFFER]
 
 
 # ----------------------------------------------------------------- database cache
@@ -143,7 +49,7 @@ def _cached_point(query: str) -> tuple[bool, Point | None]:
 
 
 def _save_point(query: str, point: Point | None) -> None:
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         con.execute("INSERT OR REPLACE INTO geocache(query, lat, lon, found, ts) VALUES (?,?,?,?,?)",
                     (geo.norm(query), point.lat if point else None, point.lon if point else None,
                      int(point is not None), db.now()))
@@ -156,7 +62,7 @@ def _cached_route(home: Point, dest: Point) -> tuple[float, float] | None:
 
 
 def _save_route(home: Point, dest: Point, km: float, minutes: float) -> None:
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         con.execute("INSERT OR REPLACE INTO routecache(key, km, minutes, ts) VALUES (?,?,?,?)",
                     (f"{home.key}>{dest.key}", km, minutes, db.now()))
 
@@ -304,7 +210,7 @@ def _save_routes(user_id: int, home: Point, located: dict[str, list[tuple[Place,
     for uid, pts in located.items():
         best = _nearest(pts, found)
         km, minutes, label = _route_of(best)
-        db.save_travel(user_id, uid, home.key, km, minutes, label)
+        db_checks.save_travel(user_id, uid, home.key, km, minutes, label)
         stats["checked"] += 1
         stats["with_route"] += int(best is not None)
 
@@ -320,7 +226,7 @@ def run(cfg: dict, user_id: int, log: Callable[[str], None], should_stop: Callab
     home = _home(cfg, geocoder, log)
     if home is None:
         return {**stats, "errors": 1}
-    offers = db.offers_for_travel(user_id, home.key, int(tc.get("max_per_run", 500)), uids)
+    offers = db_checks.offers_for_travel(user_id, home.key, int(tc.get("max_per_run", 500)), uids)
     if not offers:
         log("Commute: everything computed")
         return stats

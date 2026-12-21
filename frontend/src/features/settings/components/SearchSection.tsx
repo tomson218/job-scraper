@@ -1,8 +1,8 @@
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { Field, SwitchRow } from '@/shared/components/FormParts';
+import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;
@@ -12,7 +12,7 @@ interface Props {
 /** Phrases, excluded titles, pages, location and the browser window. */
 export function SearchSection({ draft: d, onChange: set }: Props) {
 	return (
-		<>
+		<Section title={t('Search')}>
 			<fieldset className='grid gap-5 md:grid-cols-2'>
 				<legend className='sr-only'>{t('Search')}</legend>
 				<Field
@@ -71,6 +71,6 @@ export function SearchSection({ draft: d, onChange: set }: Props) {
 					/>
 				</section>
 			</fieldset>
-		</>
+		</Section>
 	);
 }

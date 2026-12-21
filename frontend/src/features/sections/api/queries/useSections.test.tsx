@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { sectionKeys } from '@/features/sections/api/keys';
 import { useSections } from '@/features/sections/api/queries/useSections';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 import { renderQueryHook } from '@/test/render';
 
 describe('useSections – the user’s sections', () => {

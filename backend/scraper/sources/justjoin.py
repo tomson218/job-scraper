@@ -2,7 +2,8 @@
 (api.justjoin.it does not work; a proxy on the same domain does: /api/candidate-api/)"""
 from urllib.parse import quote
 
-from scraper.web.generic import offers_from_links, walk
+from scraper.web.generic import offers_from_links
+from scraper.web.generic_json import walk
 from scraper.parsing.models import Offer
 from scraper.parsing.detect import normalize_level, detect_contracts, CONTRACT_LABELS
 from scraper.parsing.salary import to_float

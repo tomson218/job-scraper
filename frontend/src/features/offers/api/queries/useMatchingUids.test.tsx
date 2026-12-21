@@ -6,7 +6,7 @@ import type { Filters } from '@/features/offers/types/filters';
 import type { MatchingUids } from '@/features/offers/types/requests';
 import { makeOffer } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useFetchMatchingUids – "select all matching" (TanStack Query)', () => {
 	it('returns the uids of ALL matching offers and caches them under the filters key', async () => {

@@ -3,7 +3,8 @@ import io
 
 from flask import Blueprint, jsonify, request, send_file
 
-from api.common import current_user_id, cv_profiles, user_cfg
+from api.common import cv_profiles
+from api.session import current_user_id, user_cfg
 from scraper.cv import cv_details, cv_docx, cv_files, cv_tailor, fit, roles
 from scraper.storage import db
 from scraper.settings import settings_store
@@ -47,10 +48,10 @@ def upload_file(profile_id):
 
 @bp.get("/cv/<profile_id>/file")
 def download_file(profile_id):
-    path = cv_files.get(current_user_id(), profile_id)
-    if not is_present(path):
+    file = cv_files.get(current_user_id(), profile_id)
+    if not is_present(file):
         return jsonify({"error": "this profile has no uploaded CV file"}), 404
-    return send_file(path, as_attachment=True, download_name=path.name)
+    return send_file(io.BytesIO(file.data), as_attachment=True, download_name=file.name)
 
 
 @bp.delete("/cv/<profile_id>/file")

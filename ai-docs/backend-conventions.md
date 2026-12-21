@@ -64,5 +64,9 @@ backend/                  Python 3.13, Flask, SQLite (data/offers.db), Playwrigh
   `from scraper.parsing.models import Offer`; relative imports only inside `sources/` (`from .base import Source`).
 - Database schema changes: new column in `NEW_COLUMNS`, bump `SCHEMA_VERSION` (`db_schema.py`) + a `_migrate_vN` function (`db_migrations.py`)
   registered in `db.MIGRATIONS`, a migration test. User data (statuses, notes, stars) must never be lost.
+- An account's offer status comes from `db.offers_of`: `expired` is computed there (`db.EXPIRED_STATUS_SQL` – the offer
+  is gone and the account had it as new / interesting), never stored. Queries of "open" offers leave out
+  `('rejected','hidden','expired')`.
+- Files belong in the database as BLOBs (e.g. `cv_files`), not in `data/` folders – a database backup then includes them.
 - Messages for the user in English; logs understandable without knowing the code.
 - The scraper never logs into the user's accounts and keeps pauses between requests.

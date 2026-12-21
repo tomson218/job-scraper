@@ -7,7 +7,7 @@ from conftest import PLAIN_EMAIL, TEST_EMAIL, USER
 from scraper.accounts import users
 from scraper.jobs.runner import RUNNER
 from scraper.parsing.models import Offer
-from scraper.storage import db
+from scraper.storage import db, db_schema, db_state
 
 
 @pytest.fixture
@@ -133,7 +133,7 @@ def test_unknown_role_and_unknown_account_are_refused(client):
 
 def test_migration_v13_makes_the_first_account_admin_and_keeps_user_data(seed, plain_client):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/u", company="Alfa"))
-    db.update_offer(USER, uid, status="applied", note="wysłane CV")
+    db_state.update_offer(USER, uid, status="applied", note="wysłane CV")
     with db.connect() as con:
         con.execute("ALTER TABLE users DROP COLUMN role")
         con.execute("UPDATE meta SET value='12' WHERE key='schema_version'")
@@ -143,5 +143,5 @@ def test_migration_v13_makes_the_first_account_admin_and_keeps_user_data(seed, p
     row = db.get_offer(USER, uid)
     result = ([(a["email"], a["role"]) for a in users.all_accounts()], row["status"], row["note"],
               db.get_meta("schema_version"))
-    expected = ([(TEST_EMAIL, "admin"), (PLAIN_EMAIL, "user")], "applied", "wysłane CV", db.SCHEMA_VERSION)
+    expected = ([(TEST_EMAIL, "admin"), (PLAIN_EMAIL, "user")], "applied", "wysłane CV", db_schema.SCHEMA_VERSION)
     assert result == expected

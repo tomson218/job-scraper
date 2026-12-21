@@ -3,7 +3,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/
 import { cn } from '@/shared/lib/utils';
 import type { Fit } from '@/features/offers/types/fit';
 import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** CV fit score + a tooltip with what you have and what is missing. */
 export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileName: boolean }) {

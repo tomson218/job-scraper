@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper.storage import db
+from scraper.storage import db, db_state
 from scraper.offers import ics
 from scraper.parsing.models import Offer
 
@@ -41,7 +41,7 @@ def test_wrong_date_is_rejected(client, seed):
 
 def test_calendar_file_has_the_time_the_title_and_two_reminders(client, seed):
     uid, = seed(offer())
-    db.update_offer(USER, uid, interview_at="2026-12-10T14:30")
+    db_state.update_offer(USER, uid, interview_at="2026-12-10T14:30")
 
     response = client.get(f"/api/offers/{uid}/interview.ics")
     lines = unfolded(response.get_data(as_text=True))
@@ -63,7 +63,7 @@ def test_calendar_file_has_the_time_the_title_and_two_reminders(client, seed):
 
 def test_long_lines_are_folded_to_75_bytes(client, seed):
     uid, = seed(offer("Starszy specjalista do spraw żółtej łąki " * 5))
-    db.update_offer(USER, uid, interview_at="2026-12-10T14:30")
+    db_state.update_offer(USER, uid, interview_at="2026-12-10T14:30")
 
     text = client.get(f"/api/offers/{uid}/interview.ics").get_data(as_text=True)
 

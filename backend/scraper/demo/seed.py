@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from scraper.accounts import users
 from scraper.common.predicates import is_present
 from scraper.demo import catalog
-from scraper.storage import db
+from scraper.storage import db, db_checks, db_save
 
 EMAIL = "demo@example.com"
 PASSWORD = "demo password 2026"
@@ -103,10 +103,10 @@ def _commute(i: int) -> tuple[int, int]:
 def _page_details(user_id: int, uids: list[str]) -> None:
     for i, uid in enumerate(uids):
         english, years, skills = PAGE.get(i, (ENGLISH[i % len(ENGLISH)], None, []))
-        db.save_alive(uid, "ok", req_years=years, page_skills=skills, english=english)
-        db.save_travel(user_id, uid, "Jędrzejów", *_commute(i), "")
+        db_checks.save_alive(uid, "ok", req_years=years, page_skills=skills, english=english)
+        db_checks.save_travel(user_id, uid, "Jędrzejów", *_commute(i), "")
     for i in EXPIRED:
-        db.save_alive(uids[i], "dead", note="404")
+        db_checks.save_alive(uids[i], "dead", note="404")
 
 
 def _backdate(user_id: int, uids: list[str]) -> None:
@@ -129,18 +129,18 @@ def _repost(client) -> str:
     old, new = catalog.repost_pair()
     new.published_at = _ago(0)  # put up again today: the top of the list
     old, new = old.finalize(), new.finalize()
-    db.upsert([old])
+    db_save.upsert([old])
     with db.connect() as con:
         con.execute("UPDATE offers SET first_seen=?, last_seen=? WHERE uid=?", (_ago(45), _ago(40), old.uid))
     client.patch(f"/api/offers/{old.uid}", json={"status": "rejected"})
-    db.upsert([new])
+    db_save.upsert([new])
     return new.uid
 
 
 def _settings(client) -> None:
     client.put("/api/config", json={
         "daily_goal": 3,
-        "saved_views": [{"name": "Remote data, B2B ok", "path": "/offers/remote?group=Data+%2F+BI&cv=best&sort=fit"},
+        "saved_views": [{"name": "Remote data, B2B ok", "path": "/offers/remote?categories=data&cv=best&sort=fit"},
                         {"name": "Kraków junior", "path": "/offers/active?voi=malopolskie&max_level=1"}],
     })
 
@@ -150,7 +150,7 @@ def seed() -> list[str]:
     from api import create_app
     account = users.register(EMAIL, PASSWORD)
     offers = [o.finalize() for o in catalog.offers()]
-    db.upsert(offers)
+    db_save.upsert(offers)
     uids = [o.uid for o in offers]
     client = create_app().test_client()
     client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD})

@@ -1,4 +1,4 @@
-"""Fetch offers without the panel – for Windows Task Scheduler (refresh.bat) and the Docker scheduler.
+"""Fetch offers without the panel – `python -m scraper.jobs.run`, used by the Docker scheduler.
 
     python -m scraper.jobs.run                 # all enabled job boards
     python -m scraper.jobs.run --only justjoin,pracuj

@@ -2,8 +2,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { Filters, ReviewedFilter as Reviewed } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const ANY = 'any'; // Radix Select does not allow an empty value
 

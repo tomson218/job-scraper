@@ -7,7 +7,7 @@ A rule in config.json:
     {"id": "fav", "name": "…", "enabled": true,
      "when": {"remote": true, "voi": ["swietokrzyskie"], "my_voi": false, "max_years": 2,
               "contract_only": ["b2b"], "contract_any": [], "levels": [], "title_any": [], "company_any": [],
-              "sources": [], "min_salary": 0, "group": ""},
+              "sources": [], "min_salary": 0, "categories": ["data", "backend.python"]},
      "action": {"status": "interesting"} | {"starred": 1}}
 
 Location conditions (remote / voi / my_voi) are joined with OR – one is enough; the other conditions with AND.
@@ -19,8 +19,7 @@ from __future__ import annotations
 from collections import Counter
 
 from scraper.storage import db
-from scraper.parsing import geo
-from scraper.rules.rules_config import normalize_blacklist, normalize_groups, normalize_rules
+from scraper.rules.rules_config import normalize_blacklist, normalize_rules
 from scraper.rules.rules_match import decide
 
 BLACKLIST_RULES = {
@@ -34,7 +33,7 @@ BLACKLIST_RULES = {
 # Rules act on one account's own state (offer_state via db.offers_of); the caller always names the account.
 _CANDIDATE_COLUMNS = ("uid, source, title, company, location, remote, abroad, voivodeship, contract, level, "
                       "req_years, tags, content_flags, salary_month_min, salary_month_max, alive_checked, "
-                      "travel_km, rule_applied")
+                      "travel_km, rule_applied, english, employment, category, subcategory")
 
 
 def _candidates_sql(user_id: int) -> str:
@@ -65,8 +64,7 @@ def _undo_sql() -> str:
 
 
 def _context(cfg: dict) -> dict:
-    return {"my_voi": cfg.get("my_voivodeships") or [],
-            "groups": {g["name"].lower(): g["patterns"] for g in normalize_groups(cfg.get("title_groups"))}}
+    return {"my_voi": cfg.get("my_voivodeships") or []}
 
 
 def plan(cfg: dict, user_id: int) -> tuple[list[tuple[dict, str, dict]], list[dict]]:
@@ -156,7 +154,7 @@ def apply(cfg: dict, user_id: int) -> dict:
         return {"batch": None, "total": 0, "by_rule": {}}
     ts = db.now()
     sql = _apply_sql()
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         batch = _next_batch(con, user_id)
         for change in changes:
             _apply_change(con, sql, user_id, batch, ts, change)
@@ -180,7 +178,7 @@ def undo_last(user_id: int) -> dict:
         return {"reverted": 0, "skipped": 0}
     reverted = 0
     sql = _undo_sql()
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         rows = con.execute("SELECT * FROM rule_log WHERE user_id=? AND batch=?", (user_id, lb["batch"])).fetchall()
         for r in rows:
             cur = con.execute(sql, (user_id, r["prev_status"], r["prev_starred"] or 0, r["prev_rule"], r["uid"],
@@ -203,16 +201,3 @@ def block_company(cfg: dict, company: str, user_id: int) -> tuple[dict, int]:
     only_this = {"titles": [], "companies": [company], "phrases": []}
     applied = apply({**cfg, "rules": [], "blacklist": only_this}, user_id)
     return blacklist, applied["total"]
-
-
-def group_counts(cfg: dict, user_id: int) -> list[dict]:
-    """Job groups with the number of the account's active offers (tabs above the list)."""
-    out = []
-    with db.connect() as con:
-        for g in normalize_groups(cfg.get("title_groups")):
-            where = " OR ".join("pnorm(title) LIKE ?" for _ in g["patterns"])
-            n = con.execute(f"SELECT COUNT(*) FROM {db.offers_of(user_id)} WHERE dup_of IS NULL "
-                            f"AND status NOT IN ('rejected','hidden') AND ({where})",
-                            [f"% {geo.norm(p)}%" for p in g["patterns"]]).fetchone()[0]
-            out.append({**g, "count": n})
-    return out

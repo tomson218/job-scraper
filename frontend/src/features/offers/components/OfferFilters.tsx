@@ -15,9 +15,10 @@ import { FilterChip } from '@/features/offers/components/FilterChip';
 import { ViewFilters } from '@/features/offers/components/ViewFilters';
 import { LocationLevelFilters } from '@/features/offers/components/LocationLevelFilters';
 import { SkillsFilter } from '@/features/offers/components/SkillsFilter';
+import { WorkModeFilters } from '@/features/offers/components/WorkModeFilters';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { label as tl, t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { label as tl, t } from '@/shared/translations/translate';
 
 interface Props {
 	filters: F;
@@ -97,7 +98,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 			</Button>
 
 			<section id={panelId} aria-label={t('Filters')} className={cn('gap-3 md:gap-2.5', panelClass)}>
-				<FilterRow legend={t('Job boards')} legendOnDesktop={false}>
+				<FilterRow legend={t('Job boards')}>
 					{meta?.sources.map(s => {
 						const offerCount = st?.by_source?.[s.key] ?? 0;
 						if (!s.enabled && !offerCount) return null;
@@ -115,7 +116,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					})}
 				</FilterRow>
 
-				<FilterRow legend={t('Phrases')} legendOnDesktop={false}>
+				<FilterRow legend={t('Phrases')}>
 					{meta?.keywords.map(k => (
 						<FilterChip
 							key={k}
@@ -153,6 +154,8 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 						</FilterChip>
 					))}
 				</FilterRow>
+
+				<WorkModeFilters filters={f} update={update} />
 
 				<LocationLevelFilters filters={f} update={update} />
 

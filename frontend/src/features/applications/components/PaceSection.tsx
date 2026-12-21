@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Field } from '@/shared/components/FormParts';
 import { OptionSelect } from '@/shared/components/OptionSelect';
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
 import { PageState } from '@/shared/components/Page';
 import { usePace } from '@/features/applications/api/queries/usePace';
 import { PaceTable } from '@/features/applications/components/PaceTable';
 import { TodayGoal } from '@/features/applications/components/TodayGoal';
 import type { PacePeriod } from '@/features/applications/types/pace';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const PERIODS: [PacePeriod, TextKey][] = [
 	['day', 'per day'],

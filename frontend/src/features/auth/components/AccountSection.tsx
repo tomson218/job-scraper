@@ -7,9 +7,9 @@ import { useSaveLanguage } from '@/features/settings/api/mutations/useSaveLangua
 import { Field, Section } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
-import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
-import { useLanguage } from '@/shared/i18n/useLanguage';
+import { isLanguage, LANGUAGE_NAMES, LANGUAGES } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
+import { useLanguage } from '@/shared/translations/useLanguage';
 
 /**
  * Settings → Account: who is logged in, the panel language and the way to the login page. /login sends a logged-in

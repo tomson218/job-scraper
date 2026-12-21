@@ -8,8 +8,8 @@ import type { Filters } from '@/features/offers/types/filters';
 import type { Tab } from '@/features/offers/types/status';
 import { ScrollStrip } from '@/shared/components/ScrollStrip';
 import { cn } from '@/shared/lib/utils';
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const TABS: [Tab, TextKey, ReactNode?][] = [
 	['fresh', 'New'],
@@ -21,6 +21,7 @@ const TABS: [Tab, TextKey, ReactNode?][] = [
 	['interview', 'Interview'],
 	['rejected', 'Rejected'],
 	['hidden', 'Hidden'],
+	['expired', 'Expired'],
 	['all', 'All'],
 ];
 
@@ -38,7 +39,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 	const hasFollowupBadge = (tab: Tab) => isAppliedTab(tab) && followupCount > 0;
 	const counts: Record<Tab, number | undefined> = {
 		fresh,
-		active: st ? st.total - (bs.rejected ?? 0) - (bs.hidden ?? 0) : undefined,
+		active: st ? st.total - (bs.rejected ?? 0) - (bs.hidden ?? 0) - (bs.expired ?? 0) : undefined,
 		remote: st?.remote,
 		starred: st?.starred,
 		interesting: bs.interesting,
@@ -46,6 +47,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		interview: bs.interview,
 		rejected: bs.rejected,
 		hidden: bs.hidden,
+		expired: bs.expired,
 		all: st?.total,
 	};
 	return (

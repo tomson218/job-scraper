@@ -3,7 +3,7 @@ import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
-import type { Language } from '@/shared/i18n/language';
+import type { Language } from '@/shared/translations/language';
 import type { SavedView } from '@/features/offers/types/savedView';
 
 export interface SourceConfig {
@@ -35,9 +35,16 @@ export interface RuleWhen {
 	company_any?: string[];
 	sources?: string[];
 	min_salary?: number;
-	group?: string;
+	/** job categories ("backend") or subcategories ("backend.python") – any one is enough */
+	categories?: string[];
 	/** driving distance from home at most this many km (a location condition – OR-ed with the others); null = no condition */
 	max_km?: number | null;
+	/** required English: a / b / c, none = not stated (any one is enough) */
+	english?: string[];
+	/** working time: full / part / temp, none = not stated (any one is enough) */
+	employment?: string[];
+	/** only remote offers possible from abroad only (e.g. "Remote, Lisbon") */
+	abroad_remote?: boolean;
 }
 
 export type RuleAction = { status: 'interesting' | 'rejected' | 'hidden' } | { starred: 1 };
@@ -54,11 +61,6 @@ export interface Blacklist {
 	titles: string[];
 	companies: string[];
 	phrases: string[];
-}
-
-export interface TitleGroup {
-	name: string;
-	patterns: string[];
 }
 
 export interface Home {
@@ -81,7 +83,6 @@ export interface Config {
 	alive_check?: AliveCheckConfig;
 	rules: Rule[];
 	blacklist: Blacklist;
-	title_groups: TitleGroup[];
 	/** apply the rules automatically after every scrape */
 	rules_auto: boolean;
 	followup_days: number;

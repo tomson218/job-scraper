@@ -3,7 +3,7 @@ import { BriefcaseBusiness } from 'lucide-react';
 import { useCurrentUser } from '@/features/auth/api/queries/useCurrentUser';
 import { afterLoginPath } from '@/features/auth/model/redirect';
 import { PageState } from '@/shared/components/Page';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Frame of /login and /register. A logged-in user is sent on (back to the page they wanted). */
 export function AuthLayout() {

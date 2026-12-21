@@ -1,8 +1,8 @@
 import { countWithShare } from '@/features/applications/lib/share';
 import type { ApplicationGroup } from '@/features/applications/types/applicationStats';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const COLUMNS: TextKey[] = ['Applications', 'Reply', 'Interview', 'Rejected', 'Waiting'];
 

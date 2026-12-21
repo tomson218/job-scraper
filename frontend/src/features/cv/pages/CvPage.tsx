@@ -9,7 +9,7 @@ import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The /cv view – CV profiles with files. For each offer the panel shows which CV fits best. */
 export function CvPage() {

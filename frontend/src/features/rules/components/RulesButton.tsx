@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/button';
 import { dateTime } from '@/shared/lib/format';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { useApplyRules, useUndoRules } from '@/features/rules/api/rules';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Above the offer list: "Apply rules" (saved in Settings) and "Undo" for the last application. */
 export function RulesButton() {

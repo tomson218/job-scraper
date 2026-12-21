@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 from flask import Flask, Response, make_response, request
 
 from api.auth import requires_login
-from api.common import current_user_id
+from api.session import current_user_id
 from scraper.storage import offer_cache
 
 CHANGING_METHODS = ("POST", "PUT", "PATCH", "DELETE")

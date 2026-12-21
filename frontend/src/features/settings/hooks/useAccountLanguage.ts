@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { configQueryOptions } from '@/features/settings/api/queries/useConfig';
-import { isLanguage, setLanguage } from '@/shared/i18n/language';
+import { isLanguage, setLanguage } from '@/shared/translations/language';
 
 export function useAccountLanguage() {
 	const { data: language, isPending } = useQuery({ ...configQueryOptions(), select: cfg => cfg.ui_language });

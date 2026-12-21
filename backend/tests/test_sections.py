@@ -5,7 +5,7 @@ import pytest
 from conftest import USER
 
 from scraper.accounts import users
-from scraper.storage import db, db_sections
+from scraper.storage import db, db_schema, db_sections, db_state
 from scraper.parsing.models import Offer
 
 OTHER_EMAIL = "other@example.com"
@@ -51,7 +51,7 @@ def test_an_offer_card_says_which_sections_it_is_in(client, sample_offers):
 
 def test_removing_an_offer_and_deleting_a_section_keep_the_offer_state(client, sample_offers):
     junior, senior, _ = sample_offers
-    db.update_offer(USER, junior, starred=1, note="call back")
+    db_state.update_offer(USER, junior, starred=1, note="call back")
     section_id = client.post("/api/sections", json={"name": "Shortlist"}).get_json()["id"]
     client.post(f"/api/sections/{section_id}/offers", json={"uids": [junior, senior]})
 
@@ -151,7 +151,7 @@ def test_the_uids_of_a_section_can_be_selected_all_at_once(client, sample_offers
 
 def test_migration_v12_adds_sections_and_keeps_user_data(seed):
     uid, = seed(Offer("pracuj", "Analyst", "https://p/s"))
-    db.update_offer(USER, uid, status="applied", note="wysłane CV")
+    db_state.update_offer(USER, uid, status="applied", note="wysłane CV")
     with db.connect() as con:
         con.execute("DROP TABLE offer_section_items")
         con.execute("DROP TABLE offer_sections")
@@ -161,5 +161,5 @@ def test_migration_v12_adds_sections_and_keeps_user_data(seed):
 
     row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], db_sections.all_of(USER), db.get_meta("schema_version"))
-    expected = ("applied", "wysłane CV", [], db.SCHEMA_VERSION)
+    expected = ("applied", "wysłane CV", [], db_schema.SCHEMA_VERSION)
     assert result == expected

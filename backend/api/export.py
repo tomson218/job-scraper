@@ -9,7 +9,8 @@ import io
 
 from flask import Blueprint, send_file
 
-from api.common import ALL_ROWS, cv_profiles, query_offers
+from api.common import ALL_ROWS, cv_profiles
+from api.offer_page import query_offers
 from scraper.cv import fit
 from scraper.parsing import geo
 from scraper.parsing.detect import CONTRACT_LABELS

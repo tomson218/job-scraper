@@ -6,6 +6,7 @@ New condition = new function appended to CONDITIONS (no changes to the others).
 from __future__ import annotations
 
 from scraper.storage import db
+from scraper.parsing import categories as job_categories
 from scraper.parsing import geo
 from scraper.parsing.textutil import unpack
 
@@ -148,13 +149,44 @@ def matches_salary(o: dict, w: dict, ctx: dict) -> bool:
     return not w["min_salary"] or _salary(o) >= w["min_salary"]
 
 
-def matches_group(o: dict, w: dict, ctx: dict) -> bool:
-    if not w["group"]:
-        return True
-    patterns = ctx["groups"].get(w["group"].lower()) or []
-    return bool(_has_any(o.get("title") or "", patterns))
+def matches_categories(o: dict, w: dict, ctx: dict) -> bool:
+    """Job categories / subcategories – any one is enough."""
+    return not w["categories"] or job_categories.matches(o.get("category"), o.get("subcategory"), w["categories"])
+
+
+#: what an offer that does not state it counts as in the English / working time conditions
+NOT_STATED = "none"
+
+
+def _english(o: dict) -> str:
+    """a / b / c, or "none" when the offer does not state it (or its page was not read yet)."""
+    return o.get("english") or NOT_STATED
+
+
+def matches_english(o: dict, w: dict, ctx: dict) -> bool:
+    return not w["english"] or _english(o) in w["english"]
+
+
+def _employment(o: dict) -> set[str]:
+    """{'full', 'part'}, or {"none"} when the offer does not state its working time."""
+    return set(unpack(o.get("employment"))) or {NOT_STATED}
+
+
+def matches_employment(o: dict, w: dict, ctx: dict) -> bool:
+    return not w["employment"] or bool(_employment(o) & set(w["employment"]))
+
+
+def is_remote_from_abroad(o: dict) -> bool:
+    return bool(o.get("remote")) and bool(o.get("abroad"))
+
+
+def matches_abroad_remote(o: dict, w: dict, ctx: dict) -> bool:
+    return not w["abroad_remote"] or is_remote_from_abroad(o)
+
+
 CONDITIONS = (matches_location, matches_contract_only, matches_contract_any, matches_levels, matches_years,
-              matches_title, matches_company, matches_source, matches_salary, matches_group)
+              matches_title, matches_company, matches_source, matches_salary, matches_categories, matches_english,
+              matches_employment, matches_abroad_remote)
 
 
 def matches(o: dict, rule: dict, ctx: dict) -> bool:

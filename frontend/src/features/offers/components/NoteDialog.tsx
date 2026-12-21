@@ -13,7 +13,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 export function NoteDialog({
 	offer,

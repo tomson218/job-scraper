@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeOffer, makeUser } from '@/test/fixtures';
 import { chooseOption, renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('EditOfferDialog – an admin corrects a shared offer', () => {
 	it('saves only the changed fields and shows the corrected title', async () => {
@@ -60,10 +60,11 @@ describe('Admin-only actions are hidden from a plain user', () => {
 			'Fetch new offers',
 			'Check if still online',
 			'Check this tab',
+			'Check expired offers',
 			'Edit offer',
 			'Change the link to the employer’s site',
 		].map(name => screen.queryAllByRole('button', { name: new RegExp(name) }).length > 0);
-		const expected = [true, true, true, true, true];
+		const expected = [true, true, true, true, true, true];
 
 		expect(result).toEqual(expected);
 	});
@@ -78,12 +79,13 @@ describe('Admin-only actions are hidden from a plain user', () => {
 			'Fetch new offers',
 			'Check if still online',
 			'Check this tab',
+			'Check expired offers',
 			'Edit offer',
 			'Change the link to the employer’s site',
 			'Starred',
 			'Note',
 		].map(name => screen.queryAllByRole('button', { name: new RegExp(name) }).length > 0);
-		const expected = [false, false, false, false, false, true, true];
+		const expected = [false, false, false, false, false, false, true, true];
 
 		expect(result).toEqual(expected);
 	});

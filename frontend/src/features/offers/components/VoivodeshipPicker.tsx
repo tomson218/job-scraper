@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/utils';
 import type { Filters } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 import { toggle } from '@/shared/common/toggle';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	filters: Filters;

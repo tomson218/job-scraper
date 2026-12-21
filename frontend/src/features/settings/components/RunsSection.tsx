@@ -1,7 +1,7 @@
 import { Section } from '@/shared/components/FormParts';
 import { dateTime } from '@/shared/lib/format';
 import type { Meta } from '@/features/meta/types/meta';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The history of recent fetches: found and new offers per job board. */
 export function RunsSection({ meta }: { meta: Meta }) {

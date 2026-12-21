@@ -68,7 +68,7 @@ def get(user_id: int, section_id: int) -> dict | None:
 
 def create(user_id: int, name: object) -> dict:
     """A new empty section; SectionError for an empty / repeated name or when there are MAX_SECTIONS already."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         if _is_full(con, user_id):
             raise SectionError(f"you can have at most {MAX_SECTIONS} sections")
         clean = _checked_name(con, user_id, name)
@@ -79,7 +79,7 @@ def create(user_id: int, name: object) -> dict:
 
 def rename(user_id: int, section_id: int, name: object) -> dict | None:
     """None when `user_id` has no such section."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         if not is_owned(con, user_id, section_id):
             return None
         clean = _checked_name(con, user_id, name, except_id=section_id)
@@ -89,7 +89,7 @@ def rename(user_id: int, section_id: int, name: object) -> dict | None:
 
 def delete(user_id: int, section_id: int) -> bool:
     """Removes the section and its list; the offers themselves stay as they are."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         if not is_owned(con, user_id, section_id):
             return False
         con.execute("DELETE FROM offer_section_items WHERE section_id=?", (section_id,))
@@ -104,7 +104,7 @@ def is_owned(con: sqlite3.Connection, user_id: int, section_id: int) -> bool:
 
 def add(user_id: int, section_id: int, uids: list[str]) -> int | None:
     """Adds existing offers to the section (ones already in it are skipped). None = no such section."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         if not is_owned(con, user_id, section_id):
             return None
         added_at = db.now()
@@ -115,7 +115,7 @@ def add(user_id: int, section_id: int, uids: list[str]) -> int | None:
 
 def remove(user_id: int, section_id: int, uids: list[str]) -> int | None:
     """Takes offers out of the section. None = no such section."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         if not is_owned(con, user_id, section_id):
             return None
         return sum(con.execute("DELETE FROM offer_section_items WHERE section_id=? AND uid=?",

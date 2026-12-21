@@ -1,9 +1,9 @@
 // Offer-specific labels and formatting.
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferStatus } from '@/features/offers/types/status';
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { locale } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { locale } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
 
 export const STATUS_LABEL: Record<OfferStatus, TextKey> = {
 	interesting: 'Interesting',
@@ -11,6 +11,7 @@ export const STATUS_LABEL: Record<OfferStatus, TextKey> = {
 	interview: 'Interview',
 	rejected: 'Rejected',
 	hidden: 'Hidden',
+	expired: 'Expired',
 	new: 'New',
 };
 export const LEVEL_TXT = { 1: 'Junior / internship', 2: 'Mid', 3: 'all' } as const satisfies Record<number, TextKey>;

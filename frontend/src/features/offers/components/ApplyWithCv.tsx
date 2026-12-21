@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib/utils';
 import type { CvMatch } from '@/features/offers/types/fit';
 import type { Offer } from '@/features/offers/types/offer';
 import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer;

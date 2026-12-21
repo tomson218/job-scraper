@@ -4,7 +4,7 @@ import { authKeys } from '@/features/auth/api/keys';
 import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { makeUser } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useIsAdmin – the logged-in account is an admin', () => {
 	it('is true for an admin', async () => {

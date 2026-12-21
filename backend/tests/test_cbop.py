@@ -5,7 +5,7 @@ from conftest import USER
 
 import pytest
 
-from scraper.settings import config, settings_store
+from scraper.settings import settings_store
 from scraper.sources import BY_KEY
 from scraper.sources.base import Context
 from scraper.sources.cbop import API, Cbop, parse

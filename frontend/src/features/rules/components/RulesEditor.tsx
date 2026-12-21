@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { Meta } from '@/features/meta/types/meta';
@@ -5,7 +6,7 @@ import { RuleCard } from '@/features/rules/components/RuleCard';
 import { RulesPreviewPanel } from '@/features/rules/components/RulesPreviewPanel';
 import type { RulesPreviewBody } from '@/features/rules/types/rules';
 import type { Rule } from '@/features/settings/types/config';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	rules: Rule[];
@@ -31,7 +32,13 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 	const replace = (i: number, rule: Rule) => onChange(rules.with(i, rule));
 	const remove = (i: number) => onChange(rules.toSpliced(i, 1));
 	const move = (i: number, d: -1 | 1) => onChange(swapped(rules, i, d));
-	const add = () => onChange([...rules, newRule()]);
+	// rules added in this visit start unfolded, the saved ones show their summary
+	const [added, setAdded] = useState<Rule['id'][]>([]);
+	const add = () => {
+		const rule = newRule();
+		setAdded(ids => [...ids, rule.id]);
+		onChange([...rules, rule]);
+	};
 	const lastIndex = rules.length - 1;
 	const body: RulesPreviewBody = { ...previewBody, rules };
 
@@ -49,6 +56,7 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 						onChange={rule => replace(i, rule)}
 						onRemove={() => remove(i)}
 						onMove={d => move(i, d)}
+						defaultOpen={added.includes(r.id)}
 					/>
 				))}
 			</ol>

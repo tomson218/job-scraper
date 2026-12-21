@@ -6,7 +6,7 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 from scraper.parsing import geo
-from scraper.parsing import employment
+from scraper.parsing import categories, employment
 from scraper.parsing.detect import detect_level, detect_work_mode, detect_remote, CONTRACT_ORDER, detect_contracts
 from scraper.parsing.salary import HOURS_PER_MONTH, DAYS_PER_MONTH, format_salary
 from scraper.parsing.textutil import clean, norm, company_core, canonical_url, pack
@@ -90,5 +90,6 @@ class Offer:
         d["employment"] = pack(self.employment)
         d["voivodeship"] = pack(geo.voivodeships(self.location, EXTRA_CITIES))
         d["abroad"] = int(geo.is_abroad(self.location, EXTRA_CITIES))
+        d.update(categories.columns(self.title, self.tags))
         d.pop("contracts", None)
         return d

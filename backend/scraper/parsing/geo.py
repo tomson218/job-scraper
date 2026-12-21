@@ -4,144 +4,27 @@
     voivodeships("powiat jędrzejowski")       -> ["swietokrzyskie"]
     voivodeships("Warsaw, Mazowieckie, Poland") -> ["mazowieckie"]
 
-The city dictionary holds ~600 of the largest cities and county seats. If one is missing,
+The city dictionary (regions.py) holds ~600 of the largest cities and county seats. If one is missing,
 add it in config.json:  "extra_cities": {"Nagłowice": "swietokrzyskie"}
 """
 from __future__ import annotations
 
 import re
-import unicodedata
 from functools import lru_cache
 
-VOIVODESHIPS = {
-    "dolnoslaskie": "dolnośląskie",
-    "kujawsko-pomorskie": "kujawsko-pomorskie",
-    "lubelskie": "lubelskie",
-    "lubuskie": "lubuskie",
-    "lodzkie": "łódzkie",
-    "malopolskie": "małopolskie",
-    "mazowieckie": "mazowieckie",
-    "opolskie": "opolskie",
-    "podkarpackie": "podkarpackie",
-    "podlaskie": "podlaskie",
-    "pomorskie": "pomorskie",
-    "slaskie": "śląskie",
-    "swietokrzyskie": "świętokrzyskie",
-    "warminsko-mazurskie": "warmińsko-mazurskie",
-    "wielkopolskie": "wielkopolskie",
-    "zachodniopomorskie": "zachodniopomorskie",
-}
-
-_CITIES = {
-    "dolnoslaskie": """Wrocław, Wałbrzych, Legnica, Jelenia Góra, Lubin, Głogów, Świdnica, Bolesławiec, Oleśnica,
-        Dzierżoniów, Oława, Zgorzelec, Bielawa, Kłodzko, Polkowice, Jawor, Środa Śląska, Trzebnica, Milicz, Wołów,
-        Złotoryja, Lwówek Śląski, Kamienna Góra, Ząbkowice Śląskie, Strzelin, Lubań, Nowa Ruda, Świebodzice,
-        Chojnów, Kąty Wrocławskie, Siechnice, Brzeg Dolny, Kowary, Karpacz, Szklarska Poręba, Bogatynia,
-        Jelcz-Laskowice, Polanica-Zdrój, Kudowa-Zdrój, Bystrzyca Kłodzka, Góra Śląska, Długołęka, Kobierzyce,
-        Żórawina, Czernica, Bielany Wrocławskie""",
-    "kujawsko-pomorskie": """Bydgoszcz, Toruń, Włocławek, Grudziądz, Inowrocław, Brodnica, Świecie, Chełmno,
-        Nakło nad Notecią, Rypin, Golub-Dobrzyń, Lipno, Aleksandrów Kujawski, Radziejów, Mogilno, Żnin, Tuchola,
-        Sępólno Krajeńskie, Wąbrzeźno, Solec Kujawski, Chełmża, Ciechocinek, Kruszwica, Barcin, Białe Błota""",
-    "lubelskie": """Lublin, Chełm, Zamość, Biała Podlaska, Puławy, Świdnik, Kraśnik, Łuków, Biłgoraj, Lubartów,
-        Łęczna, Tomaszów Lubelski, Hrubieszów, Krasnystaw, Radzyń Podlaski, Międzyrzec Podlaski, Dęblin, Ryki,
-        Opole Lubelskie, Janów Lubelski, Włodawa, Parczew, Bełżyce, Poniatowa""",
-    "lubuskie": """Zielona Góra, Gorzów Wielkopolski, Nowa Sól, Żary, Żagań, Świebodzin, Międzyrzecz,
-        Kostrzyn nad Odrą, Gubin, Słubice, Sulechów, Lubsko, Strzelce Krajeńskie, Krosno Odrzańskie, Wschowa,
-        Sulęcin, Drezdenko""",
-    "lodzkie": """Łódź, Piotrków Trybunalski, Pabianice, Tomaszów Mazowiecki, Bełchatów, Zgierz, Skierniewice,
-        Radomsko, Kutno, Zduńska Wola, Sieradz, Łowicz, Wieluń, Łask, Ozorków, Konstantynów Łódzki,
-        Aleksandrów Łódzki, Rawa Mazowiecka, Opoczno, Brzeziny, Wieruszów, Pajęczno, Łęczyca, Poddębice, Głowno,
-        Koluszki, Zelów, Stryków, Rzgów""",
-    "malopolskie": """Kraków, Tarnów, Nowy Sącz, Oświęcim, Chrzanów, Olkusz, Nowy Targ, Bochnia, Gorlice,
-        Zakopane, Skawina, Wieliczka, Andrychów, Trzebinia, Wadowice, Kęty, Myślenice, Libiąż, Brzesko,
-        Niepołomice, Limanowa, Dąbrowa Tarnowska, Miechów, Proszowice, Sucha Beskidzka, Krzeszowice, Bukowno,
-        Rabka-Zdrój, Mszana Dolna, Zabierzów, Słomniki, Wolbrom, Zielonki, Michałowice, Liszki, Mogilany""",
-    "mazowieckie": """Warszawa, Warsaw, Radom, Płock, Siedlce, Pruszków, Legionowo, Ostrołęka, Piaseczno, Otwock,
-        Ciechanów, Żyrardów, Sochaczew, Mińsk Mazowiecki, Wołomin, Grodzisk Mazowiecki, Marki, Ząbki, Mława,
-        Kobyłka, Nowy Dwór Mazowiecki, Wyszków, Józefów, Ostrów Mazowiecka, Płońsk, Sokołów Podlaski, Garwolin,
-        Kozienice, Sulejówek, Łomianki, Gostynin, Zielonka, Pułtusk, Sierpc, Grójec, Konstancin-Jeziorna, Błonie,
-        Ożarów Mazowiecki, Raszyn, Nadarzyn, Janki, Lesznowola, Piastów, Milanówek, Białobrzegi, Przysucha,
-        Szydłowiec, Lipsko, Zwoleń, Żuromin, Łosice, Węgrów, Maków Mazowiecki, Przasnysz, Warka, Tłuszcz,
-        Radzymin, Michałowice Mazowieckie, Stare Babice, Jabłonna, Wieliszew""",
-    "opolskie": """Opole, Kędzierzyn-Koźle, Nysa, Brzeg, Kluczbork, Prudnik, Strzelce Opolskie, Krapkowice,
-        Namysłów, Głuchołazy, Głubczyce, Olesno, Zdzieszowice""",
-    "podkarpackie": """Rzeszów, Przemyśl, Stalowa Wola, Mielec, Tarnobrzeg, Krosno, Dębica, Jarosław, Sanok, Jasło,
-        Łańcut, Przeworsk, Ropczyce, Nisko, Leżajsk, Lubaczów, Ustrzyki Dolne, Brzozów, Strzyżów, Kolbuszowa,
-        Lesko, Rudnik nad Sanem, Boguchwała, Nowa Dęba, Sędziszów Małopolski, Jasionka, Głogów Małopolski""",
-    "podlaskie": """Białystok, Suwałki, Łomża, Augustów, Bielsk Podlaski, Zambrów, Grajewo, Hajnówka, Sokółka,
-        Siemiatycze, Kolno, Wysokie Mazowieckie, Mońki, Sejny, Wasilków, Choroszcz""",
-    "pomorskie": """Gdańsk, Gdynia, Słupsk, Tczew, Wejherowo, Rumia, Starogard Gdański, Chojnice, Sopot, Malbork,
-        Kwidzyn, Lębork, Pruszcz Gdański, Reda, Kościerzyna, Bytów, Człuchów, Kartuzy, Puck, Władysławowo, Ustka,
-        Żukowo, Nowy Dwór Gdański, Sztum, Trójmiasto, Tricity""",
-    "slaskie": """Katowice, Częstochowa, Sosnowiec, Gliwice, Zabrze, Bielsko-Biała, Bytom, Ruda Śląska, Rybnik,
-        Tychy, Dąbrowa Górnicza, Chorzów, Jaworzno, Jastrzębie-Zdrój, Mysłowice, Siemianowice Śląskie, Żory,
-        Piekary Śląskie, Tarnowskie Góry, Będzin, Świętochłowice, Zawiercie, Racibórz, Cieszyn, Mikołów,
-        Czechowice-Dziedzice, Knurów, Wodzisław Śląski, Czeladź, Myszków, Żywiec, Lubliniec, Łaziska Górne,
-        Orzesze, Pszczyna, Rydułtowy, Bieruń, Lędziny, Kłobuck, Radlin, Pszów, Ustroń, Wisła, Skoczów, Sławków,
-        Wojkowice, Radzionków, Pyskowice, Siewierz, Ogrodzieniec, Łazy, Blachownia, Gierałtowice""",
-    "swietokrzyskie": """Kielce, Ostrowiec Świętokrzyski, Starachowice, Skarżysko-Kamienna, Sandomierz, Końskie,
-        Busko-Zdrój, Jędrzejów, Staszów, Pińczów, Włoszczowa, Opatów, Kazimierza Wielka, Chęciny, Sędziszów,
-        Małogoszcz, Bodzentyn, Suchedniów, Wąchock, Połaniec, Chmielnik, Daleszyce, Morawica, Piekoszów, Masłów,
-        Sitkówka-Nowiny, Kunów, Stąporków, Ożarów, Skalbmierz, Działoszyce, Sobków, Nagłowice, Oksa, Imielno,
-        Ćmielów, Zawichost, Koprzywnica, Bałtów, Strawczyn, Zagnańsk, Miedziana Góra""",
-    "warminsko-mazurskie": """Olsztyn, Elbląg, Ełk, Ostróda, Iława, Giżycko, Kętrzyn, Szczytno, Bartoszyce,
-        Mrągowo, Działdowo, Pisz, Braniewo, Lidzbark Warmiński, Olecko, Nidzica, Węgorzewo, Gołdap,
-        Nowe Miasto Lubawskie, Lubawa, Morąg, Orneta, Dobre Miasto, Biskupiec""",
-    "wielkopolskie": """Poznań, Kalisz, Konin, Piła, Ostrów Wielkopolski, Gniezno, Leszno, Swarzędz, Luboń,
-        Września, Krotoszyn, Śrem, Turek, Środa Wielkopolska, Jarocin, Gostyń, Chodzież, Oborniki, Wągrowiec,
-        Złotów, Szamotuły, Kościan, Nowy Tomyśl, Grodzisk Wielkopolski, Rawicz, Międzychód, Czarnków, Trzcianka,
-        Słupca, Kępno, Ostrzeszów, Pleszew, Wolsztyn, Mosina, Puszczykowo, Kórnik, Tarnowo Podgórne, Suchy Las,
-        Komorniki, Rokietnica, Dopiewo, Buk, Murowana Goślina, Pobiedziska, Kostrzyn, Czerwonak, Przeźmierowo""",
-    "zachodniopomorskie": """Szczecin, Koszalin, Stargard, Kołobrzeg, Świnoujście, Szczecinek, Police, Wałcz,
-        Białogard, Goleniów, Gryfino, Nowogard, Gryfice, Choszczno, Pyrzyce, Myślibórz, Łobez,
-        Drawsko Pomorskie, Świdwin, Sławno, Kamień Pomorski, Darłowo, Barlinek, Złocieniec, Międzyzdroje, Dębno""",
-}
-
-# voivodeship / region names (normalised, no Polish characters). Longer ones are checked first.
-_REGION_NAMES = {
-    "dolnoslaskie": ["dolnoslaskie", "dolnoslaski", "dolny slask", "lower silesian", "lower silesia"],
-    "kujawsko-pomorskie": ["kujawsko pomorskie", "kujawsko pomorski", "kuyavian pomeranian", "kuyavia"],
-    "lubelskie": ["lubelskie", "lubelski", "lubelszczyzna", "lublin voivodeship", "lublin province"],
-    "lubuskie": ["lubuskie", "lubuski", "lubusz"],
-    "lodzkie": ["lodzkie", "lodz voivodeship", "lodz province"],
-    "malopolskie": ["malopolskie", "malopolska", "lesser poland", "malopolski"],
-    "mazowieckie": ["mazowieckie", "mazowsze", "masovian", "masovia", "mazovia"],
-    "opolskie": ["opolskie", "opole voivodeship", "opolszczyzna"],
-    "podkarpackie": ["podkarpackie", "podkarpacie", "subcarpathian", "subcarpathia"],
-    "podlaskie": ["podlaskie", "podlasie", "podlachian"],
-    "pomorskie": ["pomorskie", "pomeranian", "pomorze"],
-    "slaskie": ["slaskie", "gorny slask", "slask", "silesian", "silesia"],
-    "swietokrzyskie": ["swietokrzyskie", "swietokrzyski", "holy cross"],
-    "warminsko-mazurskie": ["warminsko mazurskie", "warmian masurian", "warmia", "mazury"],
-    "wielkopolskie": ["wielkopolskie", "wielkopolska", "greater poland"],
-    "zachodniopomorskie": ["zachodniopomorskie", "west pomeranian", "pomorze zachodnie"],
-}
-
-# counties whose names cannot easily be derived from the city name
-_POWIAT_OVERRIDES = {
-    "buski": "swietokrzyskie", "konecki": "swietokrzyskie", "lodzki": "lodzkie", "zgierski": "lodzkie",
-    "tatrzanski": "malopolskie", "zachodni": "", "wschodni": "", "grodzki": "",
-    "bierunsko": "slaskie", "bielski": "", "nowotarski": "malopolskie", "sadecki": "malopolskie",
-    "kamiennogorski": "dolnoslaskie", "jeleniogorski": "dolnoslaskie", "zielonogorski": "lubuskie",
-    "gorzowski": "lubuskie", "sredzki": "", "tomaszowski": "", "ostrowski": "", "nowodworski": "",
-    "krosnienski": "", "opolski": "", "brzeski": "", "grodziski": "", "minski": "mazowieckie",
-    "skarzyski": "swietokrzyskie", "kazimierski": "swietokrzyskie", "wloszczowski": "swietokrzyskie",
-    "radomski": "mazowieckie", "radomszczanski": "lodzkie", "lubelski": "lubelskie", "bialostocki": "podlaskie",
-    "tarnowski": "malopolskie", "tarnogorski": "slaskie", "wielicki": "malopolskie", "chrzanowski": "malopolskie",
-}
+from scraper.parsing.regions import CITIES, POWIAT_OVERRIDES, REGION_NAMES, VOIVODESHIPS
+from scraper.parsing.textutil import strip_diacritics
 
 
 @lru_cache(maxsize=1 << 16)  # the same titles and patterns are compared over and over
 def norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", (s or "").lower().replace("ł", "l"))
-    s = "".join(c for c in s if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return re.sub(r"[^a-z0-9]+", " ", strip_diacritics(s)).strip()
 
 
 @lru_cache(maxsize=1)
 def _city_index() -> tuple[dict, list]:
     idx: dict[str, str] = {}
-    for voi, txt in _CITIES.items():
+    for voi, txt in CITIES.items():
         for c in txt.split(","):
             c = c.strip()
             if c:
@@ -190,7 +73,7 @@ def _cut_counties(t: str, idx: dict, found: list[tuple[int, str]]) -> str:
 
 
 def _region_pairs() -> list[tuple[str, str]]:
-    return sorted(((n, v) for v, ns in _REGION_NAMES.items() for n in ns), key=lambda p: -len(p[0]))
+    return sorted(((n, v) for v, ns in REGION_NAMES.items() for n in ns), key=lambda p: -len(p[0]))
 
 
 def _unique_in_order(found: list[tuple[int, str]]) -> list[str]:
@@ -219,8 +102,8 @@ def _stem_hits(stem: str, idx: dict) -> set[str]:
 
 
 def _powiat(adj: str, idx: dict) -> str:
-    if adj in _POWIAT_OVERRIDES:
-        return _POWIAT_OVERRIDES[adj]
+    if adj in POWIAT_OVERRIDES:
+        return POWIAT_OVERRIDES[adj]
     stem = re.sub(r"(owski|ewski|inski|ynski|cki|dzki|ski|ny)$", "", adj)
     # "kielecki" -> "kiele" -> "kiel" (Kielce); shorten until there is a unique match
     while len(stem) >= 4:

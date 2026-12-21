@@ -1,11 +1,10 @@
-"""Typical monthly pay per job title group and region, from the offers in the database."""
+"""Typical monthly pay per job category and region, from the offers in the database."""
 from __future__ import annotations
 
-import json
 from statistics import median
 
 from scraper.storage import db
-from scraper.parsing import geo
+from scraper.parsing import categories, regions
 from scraper.common.predicates import is_present
 from scraper.parsing.textutil import unpack
 
@@ -16,7 +15,7 @@ TYPICAL_WITHIN = 10
 #: monthly PLN outside this range is treated as a mistake in the ad
 PLAUSIBLE = (1_000, 200_000)
 
-_SALARIES_SQL = ("SELECT title, voivodeship, salary_month_min, salary_month_max, salary_currency FROM offers "
+_SALARIES_SQL = ("SELECT category, voivodeship, salary_month_min, salary_month_max, salary_currency FROM offers "
                  "WHERE dup_of IS NULL AND COALESCE(abroad, 0)=0 AND salary_month_min IS NOT NULL")
 
 
@@ -38,17 +37,14 @@ def _pay(offer: dict) -> float | None:
     return middle if _is_plausible(middle) else None
 
 
-def _matches(title: str, group: dict) -> bool:
-    return any(db.text_has(title, pattern) for pattern in group["patterns"])
+def _category_of(offer: dict) -> str | None:
+    """The job category of the offer – None for "Other" (too mixed to say what is typical)."""
+    category = offer.get("category")
+    return None if category == categories.OTHER else category
 
 
-def _group_of(offer: dict, groups: list[dict]) -> str | None:
-    """The first job title group (in the order of the settings) the title belongs to."""
-    return next((g["name"] for g in groups if _matches(offer.get("title") or "", g)), None)
-
-
-def has_pay_and_group(pay, group) -> bool:
-    return is_present(pay) and is_present(group)
+def _has_pay_and_category(pay, category) -> bool:
+    return is_present(pay) and is_present(category)
 
 
 def _typical(pays: dict[tuple, list[float]]) -> dict:
@@ -56,16 +52,16 @@ def _typical(pays: dict[tuple, list[float]]) -> dict:
             for key, values in pays.items() if len(values) >= MIN_OFFERS}
 
 
-def table(offers: list[dict], groups: list[dict]) -> dict:
-    """{(group, region slug or None = everywhere): {"typical", "count"}} – only with enough offers."""
+def table(offers: list[dict]) -> dict:
+    """{(category, region slug or None = everywhere): {"typical", "count"}} – only with enough offers."""
     pays: dict[tuple, list[float]] = {}
     for offer in offers:
         pay = _pay(offer)
-        group = _group_of(offer, groups)
-        if not has_pay_and_group(pay, group):
+        category = _category_of(offer)
+        if not _has_pay_and_category(pay, category):
             continue
         for region in (None, *unpack(offer.get("voivodeship"))):
-            pays.setdefault((group, region), []).append(pay)
+            pays.setdefault((category, region), []).append(pay)
     return _typical(pays)
 
 
@@ -78,12 +74,12 @@ def _data_version(con) -> tuple:
     return tuple(con.execute("SELECT COUNT(*), MAX(last_seen) FROM offers").fetchone())
 
 
-def load(groups: list[dict]) -> dict:
+def load() -> dict:
     with db.connect() as con:
-        key = (str(db.DB_PATH), json.dumps(groups, sort_keys=True), _data_version(con))
+        key = (str(db.DB_PATH), _data_version(con))
         if key not in _last_built:
             _last_built.clear()
-            _last_built[key] = table([dict(r) for r in con.execute(_SALARIES_SQL)], groups)
+            _last_built[key] = table([dict(r) for r in con.execute(_SALARIES_SQL)])
     return _last_built[key]
 
 
@@ -96,34 +92,34 @@ def _verdict(difference: int) -> str:
 
 
 def _region_name(region: str | None) -> str:
-    return geo.VOIVODESHIPS.get(region, "all Poland")
+    return regions.VOIVODESHIPS.get(region, "all Poland")
 
 
-def _typical_key(offer: dict, group: str, typical_pay: dict) -> tuple | None:
-    """(group, region) of the offer's own region when it has enough offers, else (group, None) = all Poland."""
-    keys = [(group, region) for region in (*unpack(offer.get("voivodeship")), None)]
+def _typical_key(offer: dict, category: str, typical_pay: dict) -> tuple | None:
+    """(category, region) of the offer's own region when it has enough offers, else (category, None) = all Poland."""
+    keys = [(category, region) for region in (*unpack(offer.get("voivodeship")), None)]
     return next((k for k in keys if k in typical_pay), None)
 
 
-def compare(offer: dict, groups: list[dict], typical_pay: dict) -> dict | None:
-    """The offer against its group in its own region, or in all Poland when the region has too few offers."""
+def compare(offer: dict, typical_pay: dict) -> dict | None:
+    """The offer against its category in its own region, or in all Poland when the region has too few offers."""
     pay = _pay(offer)
-    group = _group_of(offer, groups)
-    if not has_pay_and_group(pay, group):
+    category = _category_of(offer)
+    if not _has_pay_and_category(pay, category):
         return None
-    key = _typical_key(offer, group, typical_pay)
+    key = _typical_key(offer, category, typical_pay)
     if not key:
         return None
     found = typical_pay[key]
     difference = round((pay / found["typical"] - 1) * 100)
-    return {"verdict": _verdict(difference), "difference": difference, "group": group,
+    return {"verdict": _verdict(difference), "difference": difference, "group": categories.name_of(category),
             "region": _region_name(key[1]), **found}
 
 
-def report(groups: list[dict]) -> list[dict]:
-    """Rows for the Market view: groups in the order of the settings, all Poland first, then the biggest regions."""
-    typical_pay = load(groups)
-    order = [g["name"] for g in groups]
+def report() -> list[dict]:
+    """Rows for the Market view: categories in display order, all Poland first, then the biggest regions."""
+    typical_pay = load()
+    order = [c["key"] for c in categories.tree()]
     keys = sorted(typical_pay, key=lambda k: (order.index(k[0]), k[1] is not None, -typical_pay[k]["count"]))
-    return [{"group": group, "region": _region_name(region), **typical_pay[(group, region)]}
-            for group, region in keys]
+    return [{"group": categories.name_of(category), "region": _region_name(region), **typical_pay[(category, region)]}
+            for category, region in keys]

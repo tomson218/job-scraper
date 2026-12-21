@@ -1,8 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeCvDetails } from '@/test/fixtures';
+import { makeCvDetails } from '@/test/settingsFixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const offerItem = (company: string) => screen.getByText(company).closest('li[data-uid]') as HTMLElement;
 

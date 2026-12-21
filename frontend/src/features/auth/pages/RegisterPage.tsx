@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { useRegister } from '@/features/auth/api/mutations/useRegister';
 import { AuthForm } from '@/features/auth/components/AuthForm';
 import { MIN_PASSWORD_LENGTH, registrationError } from '@/features/auth/model/validation';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The /register view. A new account is logged in straight away. */
 export function RegisterPage() {

@@ -23,7 +23,7 @@ import requests  # noqa: E402
 from flask.testing import FlaskClient  # noqa: E402
 
 from scraper.settings import config
-from scraper.storage import db, offer_cache
+from scraper.storage import category_index, db, db_save, offer_cache
 from scraper.parsing import models
 from scraper.jobs import travel
 from scraper.accounts import users
@@ -49,6 +49,7 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(travel, "new_session", OfflineSession)
     # Redis read cache off (test_offer_read_cache.py turns it on with fakeredis)
     monkeypatch.setattr(offer_cache, "_instance", offer_cache.ReadCache(None))
+    monkeypatch.setattr(category_index, "_instance", category_index.CategoryIndex(None))
     db.init()
     users.register(TEST_EMAIL, TEST_PASSWORD)  # the owner, id 1 (USER)
     yield tmp_path
@@ -113,7 +114,7 @@ def seed():
     """Inserts offers into the database: seed(Offer(...), ...) -> list of uids in the given order."""
     def _seed(*offers: models.Offer) -> list[str]:
         finalized = [o.finalize() for o in offers]
-        db.upsert(finalized)
+        db_save.upsert(finalized)
         return [o.uid for o in finalized]
     return _seed
 

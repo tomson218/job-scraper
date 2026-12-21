@@ -8,8 +8,8 @@ import { useStopJob } from '@/features/jobs/api/mutations/useStopJob';
 import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 function summary(s: JobStatus, meta?: Meta): string {
 	const names = Object.fromEntries((meta?.sources ?? []).map(x => [x.key, x.name]));

@@ -237,6 +237,17 @@
   },
   "rules": [
     {
+      "id": "abroad_remote",
+      "name": "Remote from abroad only → rejected",
+      "enabled": true,
+      "when": {
+        "abroad_remote": true
+      },
+      "action": {
+        "status": "rejected"
+      }
+    },
+    {
       "id": "b2b_only",
       "name": "B2B only → rejected",
       "enabled": true,
@@ -275,59 +286,6 @@
       "action": {
         "status": "interesting"
       }
-    }
-  ],
-  "title_groups": [
-    {
-      "name": "Warehouse",
-      "patterns": [
-        "magazyn",
-        "warehouse",
-        "logistyk"
-      ]
-    },
-    {
-      "name": "Production",
-      "patterns": [
-        "produkcj",
-        "operator maszyn",
-        "pracownik produkcji"
-      ]
-    },
-    {
-      "name": "Data / BI",
-      "patterns": [
-        "data",
-        "dane",
-        "danych",
-        "bi",
-        "etl",
-        "analityk"
-      ]
-    },
-    {
-      "name": "Frontend / Fullstack",
-      "patterns": [
-        "frontend",
-        "front-end",
-        "fullstack",
-        "full-stack",
-        "react"
-      ]
-    },
-    {
-      "name": "Python",
-      "patterns": [
-        "python"
-      ]
-    },
-    {
-      "name": "Tester / QA",
-      "patterns": [
-        "tester",
-        "qa",
-        "test"
-      ]
     }
   ],
   "home": {

@@ -4,8 +4,8 @@ import { Button } from '@/shared/components/ui/button';
 import { useConfirm } from '@/shared/components/Confirm';
 import { useBlockCompany } from '@/features/rules/api/mutations/useBlockCompany';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const EXPLANATION: TextKey =
 	'The company goes to your blacklist (Settings). Its new offers that you have not touched move to Hidden, also after every fetch. Companies whose name contains these words are matched too.';

@@ -16,8 +16,8 @@ import { useEditOffer } from '@/features/offers/api/mutations/useEditOffer';
 import { changedFields, formProblem, hasChanges, toForm, type OfferEditForm } from '@/features/offers/lib/offerEdit';
 import type { Offer } from '@/features/offers/types/offer';
 import type { SalaryPeriod } from '@/features/offers/types/requests';
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const EMPTY_FORM: OfferEditForm = {
 	title: '',

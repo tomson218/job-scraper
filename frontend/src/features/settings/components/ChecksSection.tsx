@@ -1,7 +1,7 @@
 import { Input } from '@/shared/components/ui/input';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;

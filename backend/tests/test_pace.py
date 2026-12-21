@@ -7,7 +7,7 @@ from conftest import USER
 
 import pytest
 
-from scraper.storage import db
+from scraper.storage import db, db_state
 from scraper.insights import pace
 from scraper.settings import settings_store
 from scraper.parsing.models import Offer
@@ -57,9 +57,9 @@ def test_report_counts_new_offers_and_actions_per_day(seed):
                         Offer("pracuj", "C", "https://p/c", company="C"),
                         Offer("pracuj", "Old", "https://p/o", company="O"))
     found_on(old, yesterday)
-    db.update_offer(USER, a, status="interesting", starred=1)
-    db.update_offer(USER, b, status="applied")
-    db.update_offer(USER, c, status="rejected")
+    db_state.update_offer(USER, a, status="interesting", starred=1)
+    db_state.update_offer(USER, b, status="applied")
+    db_state.update_offer(USER, c, status="rejected")
 
     result = pace.report(USER, {"daily_goal": 10}, "day", 2, today)
     expected = {
@@ -82,7 +82,7 @@ def test_goal_is_the_setting_when_enough_offers_came_in(seed):
 
 def test_activity_before_the_buckets_is_left_out(seed):
     uid, = seed(Offer("pracuj", "A", "https://p/a", company="A"))
-    db.update_offer(USER, uid, status="applied")
+    db_state.update_offer(USER, uid, status="applied")
     long_ago = date.today() - timedelta(days=40)
     found_on(uid, long_ago)
     events_on(long_ago)
@@ -94,10 +94,10 @@ def test_activity_before_the_buckets_is_left_out(seed):
 
 def test_star_time_is_kept_and_cleared_by_the_trigger(seed):
     uid, = seed(Offer("pracuj", "A", "https://p/a", company="A"))
-    db.update_offer(USER, uid, starred=1)
+    db_state.update_offer(USER, uid, starred=1)
     with db.connect() as con:
         starred = con.execute("SELECT starred_at FROM offer_state WHERE uid=?", (uid,)).fetchone()[0]
-    db.update_offer(USER, uid, starred=0)
+    db_state.update_offer(USER, uid, starred=0)
     with db.connect() as con:
         cleared = con.execute("SELECT starred_at FROM offer_state WHERE uid=?", (uid,)).fetchone()[0]
 

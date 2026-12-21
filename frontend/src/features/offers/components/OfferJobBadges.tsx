@@ -8,7 +8,7 @@ import { RequirementsBadge } from '@/features/offers/components/RequirementsBadg
 import { EMPLOYMENT_BADGE, LEVEL_BADGE, isContractTag } from '@/features/offers/lib/format';
 import { formatTravel, yearsText } from '@/features/offers/lib/offerTexts';
 import { splitList } from '@/shared/lib/format';
-import { label as tl, t } from '@/shared/i18n/translate';
+import { label as tl, t } from '@/shared/translations/translate';
 import type { LabelNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
 

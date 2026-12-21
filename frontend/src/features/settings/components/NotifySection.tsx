@@ -1,14 +1,14 @@
 import { Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { OptionSelect } from '@/shared/components/OptionSelect';
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { useSendTestEmail } from '@/features/settings/api/mutations/useSendTestEmail';
 import type { Draft } from '@/features/settings/types/draft';
 import type { NotifyConfig, SmtpSecurity } from '@/features/settings/types/notify';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;
@@ -23,7 +23,7 @@ const SECURITY: [SmtpSecurity, TextKey][] = [
 
 const isPasswordSet = (n: NotifyConfig) => !!n.password_set;
 
-/** Settings → email notifications after every fetch (also from refresh.bat / the Docker scheduler). */
+/** Settings → email notifications after every fetch (also from the Docker scheduler). */
 export function NotifySection({ draft: d, onChange }: Props) {
 	const test = useSendTestEmail();
 	const n = d.notify;

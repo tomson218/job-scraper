@@ -1,0 +1,48 @@
+@startuml components
+!include _style.iuml
+title Components – frontend, API, scraper, storage
+
+package "frontend/src (React + TypeScript)" {
+  [app\n(layout, routing)] as app
+  [features\noffers · rules · settings · cv\njobs · market · applications\nsections · auth · meta] as features
+  [shared\n(ui, i18n EN/PL, http client)] as shared
+}
+
+package "backend/api (Flask Blueprints)" {
+  [auth · admin] as apiAuth
+  [offers · sections · export\napplications] as apiOffers
+  [jobs (fetch, online check)] as apiJobs
+  [settings · rules · cv\nrequirements · notify · market · meta] as apiSettings
+  [openapi.yaml + /api/docs] as docs
+}
+
+package "backend/scraper" {
+  [sources\n15 job board adapters] as sources
+  [web\nhttp, browser (Playwright),\ngeneric extraction] as web
+  [parsing\nOffer model, salary, level,\nEnglish, working time, regions] as parsing
+  [jobs\nRunner, online check,\ncommute, e-mail] as jobs
+  [rules · cv · offers\ninsights · settings · accounts] as logic
+  [storage\nSQL (db*.py), migrations,\nRedis caches] as storage
+}
+
+database "SQLite\noffers.db" as sqlite
+database "Redis" as redis
+
+app --> features
+features --> shared
+shared --> apiAuth : JWT
+shared --> apiOffers
+shared --> apiJobs
+shared --> apiSettings
+apiJobs --> jobs
+apiOffers --> storage
+apiSettings --> logic
+jobs --> sources
+sources --> web
+sources --> parsing
+jobs --> logic
+logic --> storage
+jobs --> storage
+storage --> sqlite
+storage --> redis
+@enduml

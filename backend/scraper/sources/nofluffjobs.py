@@ -2,7 +2,8 @@
 The home page is sometimes behind Cloudflare, the API usually is not."""
 from urllib.parse import quote
 
-from scraper.web.generic import offers_from_links, walk
+from scraper.web.generic import offers_from_links
+from scraper.web.generic_json import walk
 from scraper.parsing.models import Offer
 from scraper.parsing.detect import normalize_level, match_keywords
 from scraper.parsing.salary import to_float

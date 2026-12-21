@@ -5,9 +5,9 @@ from conftest import USER
 
 import pytest
 
-from scraper.settings import config, settings_store
+from scraper.settings import settings_store
 from scraper.parsing import models
-from scraper.offers import requirements
+from scraper.offers import requirements, requirements_markdown
 
 
 def req(**kw) -> dict:
@@ -116,7 +116,7 @@ def test_markdown_lists_hard_requirements_preferences_and_notes():
               "- **Maximum commute by car:** 50 km", "- **Technologies I want to work with:** Python, SQL",
               "## Notes (in the user's own words)", "Bez pracy w nocy."]
 
-    lines = requirements.to_markdown(r).splitlines()
+    lines = requirements_markdown.to_markdown(r).splitlines()
 
     result = [line for line in wanted if line not in lines]  # lines missing from the Markdown
     expected = []
@@ -124,7 +124,7 @@ def test_markdown_lists_hard_requirements_preferences_and_notes():
 
 
 def test_markdown_of_empty_requirements_says_none_set():
-    result = requirements.to_markdown(req()).count("- (none set)")
+    result = requirements_markdown.to_markdown(req()).count("- (none set)")
     expected = 2
     assert result == expected
 
