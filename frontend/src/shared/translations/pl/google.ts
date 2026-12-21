@@ -1,7 +1,7 @@
 // Polish texts – the Google integration (Gmail and Google Calendar). Key = the English text in the code.
 export const googlePl = {
 	'Google (Gmail and Calendar)': 'Google (Gmail i Kalendarz)',
-	'your own Google account – nothing is read or sent until you connect it and turn it on':
+	'your own Google account. Nothing is read or sent until you connect it and turn it on':
 		'Twoje konto Google – nic nie jest czytane ani wysyłane, dopóki go nie połączysz i nie włączysz',
 	'How to set up Google': 'Jak skonfigurować Google',
 	'Google is not set up yet. Once, in Google Cloud Console:':
@@ -40,11 +40,11 @@ export const googlePl = {
 	'Read {messages} e-mails, {count} new suggestion|Read {messages} e-mails, {count} new suggestions':
 		'{count} nowa propozycja (przeczytano e-maili: {messages})|{count} nowe propozycje (przeczytano e-maili: {messages})|{count} nowych propozycji (przeczytano e-maili: {messages})',
 	'Gmail not read: {message}': 'Nie przeczytano Gmaila: {message}',
-	'No interview invitations waiting – e-mails from companies you applied to show up here.':
+	'No interview invitations waiting. E-mails from companies you applied to show up here.':
 		'Brak zaproszeń na rozmowy – pojawią się tu e-maile od firm, do których aplikujesz.',
 	'Interview date and time': 'Data i godzina rozmowy',
-	'no date in the e-mail – type it': 'brak daty w e-mailu – wpisz ją',
-	'no time in the e-mail – check it': 'brak godziny w e-mailu – sprawdź ją',
+	'no date in the e-mail. Type it in': 'brak daty w e-mailu – wpisz ją',
+	'no time in the e-mail. Check it': 'brak godziny w e-mailu – sprawdź ją',
 	Accept: 'Akceptuj',
 	Dismiss: 'Odrzuć',
 	'Saved, but not in Google Calendar: {message}': 'Zapisano, ale nie w Kalendarzu Google: {message}',

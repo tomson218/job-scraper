@@ -9,7 +9,11 @@ const hasApplications = (stats: ApplicationStats) => stats.total.applications > 
 
 function Report({ stats }: { stats: ApplicationStats }) {
 	if (!hasApplications(stats)) {
-		return <p className='py-6 text-muted-foreground'>{t('No applications yet – mark an offer as applied.')}</p>;
+		return (
+			<p className='py-6 text-muted-foreground'>
+				{t('No applications yet. Mark an offer as applied to see it here.')}
+			</p>
+		);
 	}
 	const total = [{ ...stats.total, key: 'all', name: t('All applications') }];
 	return (

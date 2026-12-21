@@ -44,7 +44,8 @@ export function RulesEditor({ rules, onChange, meta, previewBody }: Props) {
 
 	return (
 		<section className='stack-md'>
-			<ol className='stack-md'>
+			{/* rows divided by lines, not cards inside the settings card */}
+			<ol className='divide-y border-y'>
 				{rules.map((r, i) => (
 					<RuleCard
 						key={r.id}

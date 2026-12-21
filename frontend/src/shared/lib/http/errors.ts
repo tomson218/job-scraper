@@ -19,7 +19,7 @@ export function toApiError(err: AxiosError<ApiErrorBody>): ApiError {
 		const msg =
 			err.code === 'ECONNABORTED'
 				? t('The server did not answer in time')
-				: t('No connection to the server – is the app running (docker compose up -d)?');
+				: t('No connection to the server. Is the app running (docker compose up -d)?');
 		return new ApiError(msg, undefined, err);
 	}
 	const { status, statusText, data } = err.response;

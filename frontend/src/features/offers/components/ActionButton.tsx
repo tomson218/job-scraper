@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-/** A toggle button of an offer: icon (or icon + text) with a pressed state. */
+/** A toggle button of an offer: a quiet icon (or icon + text) that only shows a fill when pressed – the filled "Apply"
+ * button stays the one that leads the row. */
 export function ActionButton({
 	on,
 	label,
@@ -20,13 +21,13 @@ export function ActionButton({
 }) {
 	return (
 		<Button
-			variant='outline'
+			variant='ghost'
 			size={wide ? 'sm' : 'icon-sm'}
 			title={label}
 			aria-label={label}
 			aria-pressed={on}
 			onClick={onClick}
-			className={cn(on && 'border-primary bg-accent', className)}>
+			className={cn('text-muted-foreground', on && 'bg-accent text-primary', className)}>
 			{children}
 		</Button>
 	);

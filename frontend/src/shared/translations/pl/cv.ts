@@ -41,7 +41,7 @@ export const cvPl = {
 	'Download {name}': 'Pobierz {name}',
 	'Delete file {name}': 'Usuń plik {name}',
 	'CV file deleted': 'Usunięto plik CV',
-	'No file – upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).':
+	'No file yet. Upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).':
 		'Brak pliku – wgraj CV, które wysyłasz z tym profilem (PDF, DOCX, TXT, do 10 MB).',
 	'Change file': 'Zmień plik',
 	'Upload CV file': 'Wgraj plik CV',
@@ -83,9 +83,9 @@ export const cvPl = {
 	'My CVs → Details for generated CVs': 'Moje CV → Dane do generowanych CV',
 	' first.': '.',
 	'Your skills this offer asks for': 'Twoje umiejętności, o które prosi ta oferta',
-	'Your skills this offer asks for – listed first': 'Twoje umiejętności, o które prosi ta oferta – na początku',
+	'Your skills this offer asks for, listed first': 'Twoje umiejętności, o które prosi ta oferta – na początku',
 	'None of the offer’s skills are in this profile.': 'Żadnej z umiejętności oferty nie ma w tym profilu.',
-	'Asked for, not in your profile – tick only what you really know':
+	'Asked for, not in your profile. Tick only what you really know':
 		'Wymagane, a nie ma ich w profilu – zaznacz tylko to, co naprawdę znasz',
 	'Also listed, after them: {skills}.': 'Wymienione także, po nich: {skills}.',
 	'Also add the ticked skills to the profile “{name}”': 'Dodaj też zaznaczone umiejętności do profilu „{name}”',

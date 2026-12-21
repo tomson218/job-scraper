@@ -15,7 +15,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 		<>
 			<Section
 				title={t('Preferences')}
-				hint={t('they do not block offers – they help the AI agent judge what suits you')}>
+				hint={t('they do not block offers. They help the AI agent judge what suits you')}>
 				<fieldset className='field-row'>
 					<Field label={t('Expected salary')} hint={t('PLN gross / month')}>
 						<Input
@@ -58,7 +58,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 			</Section>
 			<Section
 				title={t('Notes for the AI agent')}
-				hint={t('in your own words – what you are looking for and what not')}>
+				hint={t('in your own words: what you are looking for and what not')}>
 				<Textarea
 					rows={6}
 					aria-label={t('Notes for the AI agent')}

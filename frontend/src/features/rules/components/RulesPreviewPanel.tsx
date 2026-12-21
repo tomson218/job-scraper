@@ -35,7 +35,7 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 								{ count: checkedNow },
 							),
 						)
-					: toast.warning(t('Another task is running – try again in a moment')),
+					: toast.warning(t('Another task is running. Try again in a moment')),
 		});
 
 	return (
@@ -46,7 +46,7 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 					{t('Preview: what will the rules do?')}
 				</Button>
 				<small className='text-hint'>
-					{t('computed from the unsaved form – nothing changes in the offers')}
+					{t('computed from the unsaved form. Nothing changes in the offers')}
 				</small>
 			</p>
 			{data && (

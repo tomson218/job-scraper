@@ -20,7 +20,7 @@ export function BlockCompanyButton({ company }: { company: string }) {
 		block.mutate(company, {
 			onSuccess: r =>
 				toast.success(
-					t('"{company}" blocked – {count} offer hidden|"{company}" blocked – {count} offers hidden', {
+					t('"{company}" blocked, {count} offer hidden|"{company}" blocked, {count} offers hidden', {
 						company: r.company,
 						count: r.total,
 					}),

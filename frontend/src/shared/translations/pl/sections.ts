@@ -5,10 +5,10 @@ export const sectionsPl = {
 	'New section': 'Nowa sekcja',
 	'Rename the section': 'Zmień nazwę sekcji',
 	'The offers of the section stay in it.': 'Oferty sekcji zostają w niej.',
-	'An empty list of offers – add offers to it by selecting them in the list.':
+	'An empty list of offers. Select offers in the list to add them.':
 		'Pusta lista ofert – dodasz do niej oferty, zaznaczając je na liście.',
 	'Delete the section "{name}"?': 'Usunąć sekcję „{name}”?',
-	'Only the list goes – its offers keep their status, star and note.':
+	'Only the list is deleted. Its offers keep their status, star and note.':
 		'Znika tylko lista – jej oferty zachowują status, gwiazdkę i notatkę.',
 	'Section "{name}" deleted': 'Usunięto sekcję „{name}”',
 	'Rename the section "{name}"': 'Zmień nazwę sekcji „{name}”',

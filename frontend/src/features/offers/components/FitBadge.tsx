@@ -17,7 +17,10 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 					type='button'
 					variant='outline'
 					size='sm'
-					aria-label={t('CV match: {score}% ({name}) – details', { score: f.score, name: f.profile_name })}
+					aria-label={t('CV match: {score}% ({name}). Show details', {
+						score: f.score,
+						name: f.profile_name,
+					})}
 					className={cn(
 						'h-auto cursor-help px-2 py-0.5 text-[12.5px] font-normal whitespace-nowrap text-muted-foreground',
 						tone === 'hi' && 'border-primary bg-accent',
@@ -43,7 +46,7 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 						</>
 					)}
 					{!hasTechnologyList && (
-						<dd className='col-span-2'>{t('no technology list – scored from the title and level')}</dd>
+						<dd className='col-span-2'>{t('no technology list, so scored from the title and level')}</dd>
 					)}
 					{f.level && (
 						<>

@@ -45,7 +45,7 @@ export function RuleCard({
 	const setWhen = (patch: Partial<RuleWhen>) => onChange({ ...r, when: { ...w, ...patch } });
 
 	return (
-		<li className={cn('grid gap-3 rounded-xl border bg-card p-3.5', !r.enabled && 'opacity-60')}>
+		<li className={cn('grid gap-3 py-3.5', !r.enabled && 'opacity-60')}>
 			<header className='cluster'>
 				<span className='w-6 text-sm font-semibold text-muted-foreground tabular-nums'>{position}.</span>
 				<Switch

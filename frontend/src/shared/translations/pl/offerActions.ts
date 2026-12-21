@@ -107,7 +107,7 @@ export const offerActionsPl = {
 	'Offer address on the employer’s site': 'Adres oferty na stronie pracodawcy',
 	'An empty field removes the link. A link found automatically never overwrites one entered by hand.':
 		'Puste pole usuwa link. Link znaleziony automatycznie nigdy nie nadpisuje wpisanego ręcznie.',
-	'Interview saved – good luck!': 'Zapisano rozmowę – powodzenia!',
+	'Interview saved. Good luck!': 'Zapisano rozmowę – powodzenia!',
 	'Date and time': 'Data i godzina',
 	'The offer moves to the Interview status. Click the reminder on the offer to add it to your calendar.':
 		'Oferta przechodzi do statusu Rozmowa. Kliknij przypomnienie przy ofercie, aby dodać je do kalendarza.',
@@ -127,10 +127,10 @@ export const offerActionsPl = {
 	Saved: 'Zapisano',
 	'Applied with CV "{name}"': 'Zaaplikowano z CV „{name}”',
 	'Download the CV file from the "Apply" list.': 'Pobierz plik CV z listy „Aplikuj”.',
-	'This profile has no file – add it in "My CVs".': 'Ten profil nie ma pliku – dodaj go w „Moje CV”.',
+	'This profile has no file. Add one in "My CVs".': 'Ten profil nie ma pliku – dodaj go w „Moje CV”.',
 	Have: 'Masz',
 	Missing: 'Brakuje',
-	'Apply – best CV: {name}': 'Aplikuj – najlepsze CV: {name}',
+	'Apply with the best CV: {name}': 'Aplikuj – najlepsze CV: {name}',
 	Apply: 'Aplikuj',
 	'Which CV to send?': 'Które CV wysłać?',
 	'From the best match for this offer': 'Od najlepiej dopasowanego do tej oferty',

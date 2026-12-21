@@ -49,7 +49,7 @@ export function useOpenSelected() {
 			const shown = offers.filter(o => selected.has(o.uid));
 			const hidden = selected.size - shown.length;
 			if (!hasOffers(shown)) {
-				toast.warning(t('The selected offers are on other pages of the list – go there to open them'));
+				toast.warning(t('The selected offers are on other pages of the list. Go there to open them'));
 				return;
 			}
 			const tooMany = shown.length > CONFIRM_OPEN_ABOVE;

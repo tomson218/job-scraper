@@ -69,8 +69,8 @@ describe('RulesPreviewPanel', () => {
 
 		await user.click(screen.getByRole('button', { name: /Check them first/ }));
 
-		const result = (await screen.findByText('Another task is running – try again in a moment')).textContent;
-		const expected = 'Another task is running – try again in a moment';
+		const result = (await screen.findByText('Another task is running. Try again in a moment')).textContent;
+		const expected = 'Another task is running. Try again in a moment';
 		expect(result).toBe(expected);
 	});
 

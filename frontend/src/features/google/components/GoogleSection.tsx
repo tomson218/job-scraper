@@ -88,7 +88,7 @@ export function GoogleSection(props: Props) {
 	return (
 		<Section
 			title={t('Google (Gmail and Calendar)')}
-			hint={t('your own Google account – nothing is read or sent until you connect it and turn it on')}>
+			hint={t('your own Google account. Nothing is read or sent until you connect it and turn it on')}>
 			{status.data ? <GoogleConnection status={status.data} /> : <PageState error={status.error} />}
 			{isConnected && <GoogleOptions {...props} />}
 		</Section>

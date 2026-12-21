@@ -87,7 +87,7 @@ export const categoriesPl = {
 		'Przenosi wszystkie oferty wybranych kategorii (po bieżących filtrach) do odrzuconych',
 	'Reject all in these categories': 'Odrzuć wszystkie z tych kategorii',
 	'Show the offers of this category': 'Pokaż oferty z tej kategorii',
-	'Category: {name} – show related offers': 'Kategoria: {name} – pokaż podobne oferty',
+	'Category: {name}. Show related offers': 'Kategoria: {name} – pokaż podobne oferty',
 	'Job categories of the rule': 'Kategorie stanowisk reguły',
 	'No job category has {count} offers with a salary in PLN yet.':
 		'Żadna kategoria nie ma jeszcze {count} ofert z pensją w PLN.',
