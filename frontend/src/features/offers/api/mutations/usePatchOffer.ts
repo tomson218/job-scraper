@@ -4,6 +4,7 @@ import { metaKeys } from '@/features/meta/api/keys';
 import { offerKeys } from '@/features/offers/api/keys';
 import { offersQueryOptions } from '@/features/offers/api/queries/useOffers';
 import { fitsTab } from '@/features/offers/filters/model';
+import { withState } from '@/features/offers/lib/offerState';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferPatch, OffersPage, PatchOfferResult } from '@/features/offers/types/requests';
@@ -27,7 +28,7 @@ export function usePatchOffer(filters: Filters, paging: Paging) {
 				if (!page) return page;
 				const offers = page.offers.flatMap(o => {
 					if (o.uid !== uid) return [o];
-					const next: Offer = { ...o, ...patch };
+					const next: Offer = withState(o, patch);
 					return fitsTab(next, filters) ? [next] : [];
 				});
 				return { offers, total: page.total - (page.offers.length - offers.length) };

@@ -62,7 +62,7 @@ def test_changes_of_one_account_never_touch_the_other(client, second, seed):
     second.post("/api/offers/bulk", json={"uids": [uid], "starred": 1})
 
     result = {"owner": state(client, uid), "second": state(second, uid)}
-    expected = {"owner": ("interesting", 0, ""), "second": ("rejected", 1, "not for me")}
+    expected = {"owner": ("interesting", 0, ""), "second": ("new", 1, "not for me")}  # a star un-rejects
     assert result == expected
 
 

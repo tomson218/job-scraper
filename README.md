@@ -102,6 +102,8 @@ blacklists, requirements, sections, saved views, notifications and the commute f
 
 - **Per offer**: ☆ star, 👍 interesting, ✓ applied, ✕ reject, hide, ✎ note, **Block company** (blacklist + hide its
   offers).
+- **Rejected, interesting and starred exclude each other** – rejecting an offer (by hand, in bulk or by a rule)
+  takes its star away; starring a rejected offer brings it back to *new*.
 - **Apply with the best CV** – the **Apply** button lists your CVs from the best match, lets you download one, opens
   the offer and marks it *applied* with that CV. **Tailor CV** makes a Word file for the offer from your profile –
   only the skills you tick, no AI.
