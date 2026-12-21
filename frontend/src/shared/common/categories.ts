@@ -6,6 +6,8 @@ export interface CategoryLeaf {
 	key: string;
 	name: string;
 	count?: number;
+	/** English and Polish job titles (a role picked in Settings → Search) */
+	titles?: string[];
 }
 
 /** One main category with its subcategories ("Other" has none). */

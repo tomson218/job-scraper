@@ -388,8 +388,11 @@ To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` i
 **Settings** (`/settings`) – your own settings; the phrases, job boards and online check are shared and saved to
 `data/config.json`:
 
-- **Search** – phrases (one per line; variants with `|`, e.g. `C#|.NET` – the first goes to the board searches, all
-  are used for matching), titles to skip (`senior`, `lead`), pages per phrase (default 2), *show the browser window*
+- **Search** – **roles to search for**, picked from the job categories and subcategories: each is searched by its
+  English **and** Polish job title (*Data Analyst* and *Analityk danych*), and every title of the role – also feminine
+  forms like *Analityczka danych* – matches offers and puts them in that category; **skills to search for** from the
+  skill dictionary (*React* also matches *React.js* and *ReactJS*); **own phrases** (one per line; variants with `|`,
+  e.g. `C#|.NET` – the first goes to the board searches, all are used for matching), titles to skip (`senior`, `lead`), pages per phrase (default 2), *show the browser window*
   (helps when a board shows a verification screen).
 - **My regions** – the *my regions* shortcut in the filters and rules.
 - **Automatic rules** and **Blacklists** – see [Features](#for-every-account).

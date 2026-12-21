@@ -6,6 +6,7 @@ import { insightsPl } from '@/shared/translations/pl/insights';
 import { offerActionsPl } from '@/shared/translations/pl/offerActions';
 import { offerFiltersPl } from '@/shared/translations/pl/offerFilters';
 import { offersPl } from '@/shared/translations/pl/offers';
+import { searchPl } from '@/shared/translations/pl/search';
 import { sectionsPl } from '@/shared/translations/pl/sections';
 import { settingsPl } from '@/shared/translations/pl/settings';
 
@@ -17,6 +18,7 @@ export const dictionary = {
 	...sectionsPl,
 	...cvPl,
 	...settingsPl,
+	...searchPl,
 	...insightsPl,
 	...categoriesPl,
 };

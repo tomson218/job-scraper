@@ -9,7 +9,7 @@ import threading
 from collections import deque
 from datetime import datetime
 
-from scraper.settings import config, settings_store
+from scraper.settings import config, search_phrases, settings_store
 from scraper.storage import db, db_checks, offer_cache
 from scraper.jobs import fetch_source, run_options
 from scraper.parsing import models
@@ -70,7 +70,7 @@ class Runner:
     # ----------------------------------------------------------- the actual work
     def run(self, only: list[str] | None = None, check_alive: bool | None = None) -> dict:
         self._backup()  # first: before the settings are loaded and the database is migrated
-        cfg = config.load()
+        cfg = search_phrases.with_phrases(config.load())  # own phrases + the picked roles and skills
         models.EXTRA_CITIES = cfg.get("extra_cities") or {}
         db.init()
         enabled = _enabled_sources(cfg, only)

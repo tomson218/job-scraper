@@ -18,6 +18,8 @@ export type CvProfileSummary = Required<Pick<CvProfile, 'id' | 'name' | 'file'>>
 export interface SubcategoryCount {
 	key: string;
 	name: string;
+	/** English and Polish job titles a role picked in Settings → Search searches for */
+	titles: string[];
 	count: number;
 }
 
@@ -38,6 +40,8 @@ export interface Meta {
 	keywords: string[];
 	/** the skills of the CV profiles (no repeats) – quick picks of the skills filter */
 	skill_options: string[];
+	/** every skill of the dictionary – what Settings → Search can pick */
+	skill_names: string[];
 	voivodeships: LabeledKey[];
 	my_voivodeships: string[];
 	contracts: LabeledKey[];

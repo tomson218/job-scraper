@@ -6,6 +6,8 @@ import type { NotifyConfig } from '@/features/settings/types/notify';
 export interface Draft {
 	/** phrases as textarea text (one per line) */
 	keywords: string;
+	searchRoles: Config['search_roles'];
+	searchSkills: Config['search_skills'];
 	exclude: string;
 	pages: Config['max_pages'];
 	location: Config['location'];

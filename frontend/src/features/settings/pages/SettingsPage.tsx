@@ -73,7 +73,7 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 				e.preventDefault();
 				submit();
 			}}>
-			<SearchSection draft={d} onChange={set} />
+			<SearchSection draft={d} onChange={set} meta={meta} />
 
 			<Section title={t('My regions')} hint={t('the "my regions" shortcut in the region filter')}>
 				<fieldset
