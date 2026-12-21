@@ -18,6 +18,8 @@ import {
 	TEST_PASSWORD,
 } from '@/test/fixtures';
 import { makeConfig, makeTailoredCvPreview } from '@/test/settingsFixtures';
+import { makeGoogleState } from '@/test/googleFixtures';
+import type { CalendarSync } from '@/shared/common/calendarSync';
 
 /** API path matching VITE_API_BASE_URL from .env (jsdom: http://localhost:3000). */
 export const api = (path: string) => `${import.meta.env.VITE_API_BASE_URL}${path}`;
@@ -51,6 +53,10 @@ export const db = {
 	/** the user's sections and the uids in each (GET /sections, the `section` filter) */
 	sections: [] as Omit<Section, 'count'>[],
 	sectionItems: {} as Record<Section['id'], Offer['uid'][]>,
+	/** Google integration (GET /google/status, interview suggestions...) */
+	google: makeGoogleState(),
+	/** what PATCH /offers/:uid says about Google Calendar */
+	calendarSync: {} as CalendarSync,
 };
 
 export function resetDb() {
@@ -123,4 +129,6 @@ export function resetDb() {
 	db.accounts = { [makeUser().email]: TEST_PASSWORD };
 	db.sections = [];
 	db.sectionItems = {};
+	db.google = makeGoogleState();
+	db.calendarSync = {};
 }

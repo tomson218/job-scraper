@@ -12,6 +12,9 @@
     settings.py  GET/PUT /api/config
     requirements.py  GET /api/requirements.md  (my job requirements for AI agents)
     notify.py    POST /api/notify/test  (email notifications)
+    google.py    /api/google/status, /api/google/connect, /api/google/callback, /api/google/connection,
+                 /api/google/top-offers  (Gmail and Google Calendar of the user's Google account)
+    google_interviews.py  /api/google/interviews, .../scan, .../<id>/accept, .../<id>/dismiss
     market.py    GET  /api/market/skills, /api/market/salaries  (skill gaps, typical pay)
     applications.py  GET /api/applications/stats  (replies, interviews, rejections)
     rules.py     /api/rules/preview, /api/rules/apply, /api/rules/undo
@@ -39,8 +42,8 @@ DEFAULT_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "fronten
 
 def create_app(*, frontend_dist: Path | None = None) -> Flask:
     """Application factory – called by backend/app.py (start), gunicorn (Docker) and tests."""
-    from api import (admin, applications, auth, caching, cv, docs, export, frontend, health, jobs, market, meta, notify,
-                     offers, requirements, rules, sections, settings)
+    from api import (admin, applications, auth, caching, cv, docs, export, frontend, google, google_interviews, health,
+                     jobs, market, meta, notify, offers, requirements, rules, sections, settings)
 
     app = Flask(__name__, static_folder=None)
     app.json.ensure_ascii = False
@@ -51,8 +54,8 @@ def create_app(*, frontend_dist: Path | None = None) -> Flask:
     auth.init_app(app)
     caching.init_app(app)
 
-    for module in (health, auth, meta, offers, sections, jobs, settings, requirements, notify, market, rules, cv, export,
-                   applications, admin, docs):
+    for module in (health, auth, meta, offers, sections, jobs, settings, requirements, notify, google, google_interviews,
+                   market, rules, cv, export, applications, admin, docs):
         app.register_blueprint(module.bp, url_prefix="/api")
     app.register_blueprint(frontend.bp)  # last: catches all remaining paths
 

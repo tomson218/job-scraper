@@ -173,6 +173,23 @@ describe('settings draft', () => {
 		expect(result).toEqual(expected);
 	});
 
+	it('google: numbers from the form become numbers, empty ones the defaults, the time zone is trimmed', () => {
+		const d = toDraft(makeConfig());
+		d.google = {
+			...d.google,
+			top_count: '5' as unknown as number,
+			scan_days: '' as unknown as number,
+			time_zone: ' Europe/London ',
+		};
+
+		const upd = toConfigUpdate(d).google;
+
+		const result = { topCount: upd?.top_count, scanDays: upd?.scan_days, timeZone: upd?.time_zone };
+		const expected = { topCount: 5, scanDays: 14, timeZone: 'Europe/London' };
+
+		expect(result).toEqual(expected);
+	});
+
 	it('an empty follow-up period falls back to 14 days, a job board without link_pattern sends an empty one', () => {
 		const d = { ...toDraft(makeConfig()), followupDays: 0 };
 		d.sources.solidjobs.link_pattern = undefined;

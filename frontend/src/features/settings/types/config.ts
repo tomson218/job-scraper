@@ -3,6 +3,7 @@ import type { CvDetails } from '@/features/cv/types/cvDetails';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { Requirements } from '@/features/requirements/types/requirements';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { GoogleSettings } from '@/features/google/types/googleSettings';
 import type { Language } from '@/shared/translations/language';
 import type { SavedView } from '@/features/offers/types/savedView';
 
@@ -101,6 +102,8 @@ export interface Config {
 	requirements: Requirements;
 	/** email notifications after a fetch (the password is never returned) */
 	notify: NotifyConfig;
+	/** what the Google integration may do (Gmail and Google Calendar) */
+	google: GoogleSettings;
 	/** the panel language chosen for this account (unset: the one kept in the browser) */
 	ui_language?: Language;
 }

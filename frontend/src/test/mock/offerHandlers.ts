@@ -40,7 +40,7 @@ export const offerHandlers = [
 		const o = db.offers.find(x => x.uid === params.uid);
 		if (!o) return HttpResponse.json({ ok: false });
 		Object.assign(o, withState(o, (await request.json()) as OfferPatch));
-		return HttpResponse.json({ ok: true });
+		return HttpResponse.json({ ok: true, ...db.calendarSync });
 	}),
 	http.patch(api('/admin/offers/:uid'), async ({ params, request }) => {
 		if (db.user?.role !== 'admin')

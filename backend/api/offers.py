@@ -5,11 +5,12 @@ from flask import Blueprint, Response, jsonify, request
 
 from api.common import ALL_ROWS, MAX_PAGE_SIZE, to_int
 from api.offer_page import query_offers
-from api.session import current_user_id
+from api.session import current_user_id, user_cfg
 from api.caching import cached_read
-from api.offer_patch import has_starred, has_status, is_known_status, patch_fields, patch_problem
+from api.offer_patch import has_interview_at, has_starred, has_status, is_known_status, patch_fields, patch_problem
 from scraper.storage import db, db_checks, db_history, db_state
 from scraper.offers import ics
+from scraper.google import google_jobs
 from scraper.common.predicates import is_present, is_string
 
 bp = Blueprint("offers", __name__)
@@ -40,7 +41,20 @@ def patch_offer(uid):
     if is_present(problem):
         message, status = problem
         return jsonify({"error": message}), status
-    return jsonify({"ok": db_state.update_offer(current_user_id(), uid, **patch_fields(body))})
+    user_id = current_user_id()
+    ok = db_state.update_offer(user_id, uid, **patch_fields(body))
+    return jsonify({"ok": ok, **_calendar_sync(user_id, uid, body, ok)})
+
+
+def is_interview_changed(body: dict, ok: bool) -> bool:
+    return ok and has_interview_at(body)
+
+
+def _calendar_sync(user_id: int, uid: str, body: dict, ok: bool) -> dict:
+    """A changed interview date goes to Google Calendar when the user turned that on ({"calendar"} or {"calendar_error"})."""
+    if not is_interview_changed(body, ok):
+        return {}
+    return google_jobs.sync_interview(user_cfg(), user_id, uid) or {}
 
 
 @bp.get("/offers/<uid>/interview.ics")

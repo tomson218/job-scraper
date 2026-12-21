@@ -3,6 +3,7 @@ import { lines } from '@/shared/lib/format';
 import type { Config, ConfigUpdate } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { GoogleSettings } from '@/features/google/types/googleSettings';
 
 export const toDraft = (c: Config): Draft => ({
 	keywords: c.keywords.join('\n'),
@@ -27,6 +28,7 @@ export const toDraft = (c: Config): Draft => ({
 	homeLon: String(c.home?.lon ?? ''),
 	travelAfter: c.travel?.after_scrape !== false,
 	notify: { ...c.notify, password: '' },
+	google: { ...c.google },
 });
 
 const toCoordinate = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
@@ -34,6 +36,16 @@ const toCoordinate = (s: string) => (s.trim() === '' ? null : Number(s.replace('
 /** Without the read-only `password_set`; numbers from the form fields as numbers. */
 function notifyUpdate({ password_set: _set, ...n }: NotifyConfig): NotifyConfig {
 	return { ...n, smtp_port: Number(n.smtp_port) || 0, min_fit: Number(n.min_fit) || 0 };
+}
+
+/** Numbers from the form fields as numbers. */
+function googleUpdate(g: GoogleSettings): GoogleSettings {
+	return {
+		...g,
+		top_count: Number(g.top_count) || 10,
+		scan_days: Number(g.scan_days) || 14,
+		time_zone: g.time_zone.trim(),
+	};
 }
 
 /** Draft -> PUT /api/config body (without cv_profiles – CV profiles are saved by the /cv view). */
@@ -70,5 +82,6 @@ export function toConfigUpdate(d: Draft): ConfigUpdate {
 		home: { name: d.homeName.trim() || 'Jędrzejów', lat: toCoordinate(d.homeLat), lon: toCoordinate(d.homeLon) },
 		travel: { after_scrape: d.travelAfter },
 		notify: notifyUpdate(d.notify),
+		google: googleUpdate(d.google),
 	};
 }

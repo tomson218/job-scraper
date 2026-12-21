@@ -110,6 +110,14 @@ export function makeConfig(over: Partial<Config> = {}): Config {
 			min_fit: 0,
 			panel_url: 'http://127.0.0.1:5055',
 		},
+		google: {
+			top_offers: false,
+			top_count: 10,
+			calendar: false,
+			scan_inbox: false,
+			scan_days: 14,
+			time_zone: 'Europe/Warsaw',
+		},
 		...over,
 	};
 }
