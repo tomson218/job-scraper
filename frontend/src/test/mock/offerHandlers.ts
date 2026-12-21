@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw';
 import type { BulkUpdate, FollowupAction, OfferEdit, OfferPatch } from '@/features/offers/types/requests';
 import type { Offer } from '@/features/offers/types/offer';
+import { withState } from '@/features/offers/lib/offerState';
 import { api, db } from '@/test/mockDb';
 import { chosenSkills, matching, sorted, withSectionsAndHits } from '@/test/mock/offerQuery';
 
@@ -38,7 +39,7 @@ export const offerHandlers = [
 	http.patch(api('/offers/:uid'), async ({ params, request }) => {
 		const o = db.offers.find(x => x.uid === params.uid);
 		if (!o) return HttpResponse.json({ ok: false });
-		Object.assign(o, (await request.json()) as OfferPatch);
+		Object.assign(o, withState(o, (await request.json()) as OfferPatch));
 		return HttpResponse.json({ ok: true });
 	}),
 	http.patch(api('/admin/offers/:uid'), async ({ params, request }) => {
@@ -59,8 +60,10 @@ export const offerHandlers = [
 		hit.forEach(o =>
 			Object.assign(
 				o,
-				body.status ? { status: body.status } : {},
-				body.starred != null ? { starred: body.starred } : {},
+				withState(o, {
+					...(body.status ? { status: body.status } : {}),
+					...(body.starred != null ? { starred: body.starred } : {}),
+				}),
 			),
 		);
 		return HttpResponse.json({ updated: hit.length });

@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request
 
 from api.common import to_int
 from api.session import current_user_id, user_cfg
-from scraper.settings import config, settings_store
+from scraper.settings import config, search_phrases, settings_store
 from scraper.cv import cv_details, cv_files, fit
 from scraper.storage import db
 from scraper.parsing import regions
@@ -105,7 +105,8 @@ def _followup_days(value: object) -> int:
 
 #: list fields: saved when the body has a list, through their check
 _LIST_FIELDS = {"keywords": _phrases, "exclude_keywords": _phrases, "cv_profiles": fit.normalize_profiles,
-                "my_voivodeships": _known_voivodeships}
+                "my_voivodeships": _known_voivodeships, search_phrases.ROLES_KEY: search_phrases.known_roles,
+                search_phrases.SKILLS_KEY: search_phrases.known_skills}
 #: fields saved whenever they are sent, through their check
 _SENT_FIELDS = {"max_pages": int, "headless": bool, "location": str, "rules": rules.normalize_rules,
                 "blacklist": rules.normalize_blacklist, "rules_auto": bool,

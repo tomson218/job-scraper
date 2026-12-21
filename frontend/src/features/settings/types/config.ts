@@ -71,6 +71,10 @@ export interface Home {
 
 export interface Config {
 	keywords: string[];
+	/** roles picked in Settings → Search (category / subcategory keys), searched in English and Polish */
+	search_roles: string[];
+	/** skills picked in Settings → Search (names from meta.skill_names) */
+	search_skills: string[];
 	exclude_keywords: Config['keywords'];
 	location: string;
 	max_pages: number;

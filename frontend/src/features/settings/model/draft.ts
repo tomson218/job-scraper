@@ -6,6 +6,8 @@ import type { NotifyConfig } from '@/features/settings/types/notify';
 
 export const toDraft = (c: Config): Draft => ({
 	keywords: c.keywords.join('\n'),
+	searchRoles: [...(c.search_roles ?? [])],
+	searchSkills: [...(c.search_skills ?? [])],
 	exclude: (c.exclude_keywords ?? []).join('\n'),
 	pages: c.max_pages,
 	location: c.location ?? '',
@@ -52,6 +54,8 @@ export function toConfigUpdate(d: Draft): ConfigUpdate {
 	);
 	return {
 		keywords: lines(d.keywords),
+		search_roles: d.searchRoles,
+		search_skills: d.searchSkills,
 		exclude_keywords: lines(d.exclude),
 		max_pages: d.pages || 2,
 		location: d.location.trim(),

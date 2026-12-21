@@ -51,6 +51,7 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 		],
 		keywords: ['SQL', 'Python Developer'],
 		skill_options: ['SQL', 'Python', 'Power BI', 'Docker'],
+		skill_names: ['Docker', 'Power BI', 'Python', 'React', 'SQL'],
 		voivodeships: [
 			['malopolskie', 'małopolskie'],
 			['swietokrzyskie', 'świętokrzyskie'],
@@ -90,28 +91,48 @@ export function makeMeta(over: Partial<Meta> = {}): Meta {
 			{
 				key: 'data',
 				name: 'Data & BI',
+				titles: ['Data Specialist', 'Specjalista ds. danych'],
 				count: 2,
 				subcategories: [
-					{ key: 'data.analyst', name: 'Data Analyst', count: 1 },
-					{ key: 'data.database', name: 'Database / SQL', count: 1 },
+					{
+						key: 'data.analyst',
+						name: 'Data Analyst',
+						titles: ['Data Analyst', 'Analityk danych', 'Analityczka danych'],
+						count: 1,
+					},
+					{ key: 'data.database', name: 'Database / SQL', titles: ['SQL Developer'], count: 1 },
 				],
 			},
 			{
 				key: 'backend',
 				name: 'Backend',
+				titles: ['Backend Developer', 'Programista Backend'],
 				count: 1,
 				subcategories: [
-					{ key: 'backend.python', name: 'Python', count: 1 },
-					{ key: 'backend.java', name: 'Java', count: 0 },
+					{
+						key: 'backend.python',
+						name: 'Python',
+						titles: ['Python Developer', 'Programista Python'],
+						count: 1,
+					},
+					{ key: 'backend.java', name: 'Java', titles: ['Java Developer', 'Programista Java'], count: 0 },
 				],
 			},
 			{
 				key: 'warehouse',
 				name: 'Warehouse & Logistics',
+				titles: ['Warehouse Worker', 'Magazynier'],
 				count: 0,
-				subcategories: [{ key: 'warehouse.worker', name: 'Warehouse worker', count: 0 }],
+				subcategories: [
+					{
+						key: 'warehouse.worker',
+						name: 'Warehouse worker',
+						titles: ['Warehouse Worker', 'Magazynier'],
+						count: 0,
+					},
+				],
 			},
-			{ key: 'other', name: 'Other', count: 1, subcategories: [] },
+			{ key: 'other', name: 'Other', titles: [], count: 1, subcategories: [] },
 		],
 		followup_days: 14,
 		last_rules: null,

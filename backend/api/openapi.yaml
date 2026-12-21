@@ -1889,6 +1889,8 @@ components:
       type: object
       properties:
         keywords: { type: array, items: { type: string }, description: "Phrases; variants separated with '|' (first one is searched)" }
+        search_roles: { type: array, items: { type: string }, description: "Roles picked in Settings → Search (category / subcategory keys from /meta categories) – each searched by its English and Polish title; unknown keys are dropped", example: [data.analyst] }
+        search_skills: { type: array, items: { type: string }, description: "Skills picked in Settings → Search (names from /meta skill_names) – each searched by its name and matched by its spellings", example: [React] }
         exclude_keywords: { type: array, items: { type: string } }
         location: { type: string }
         max_pages: { type: integer }
@@ -1911,6 +1913,8 @@ components:
       description: Any subset of the editable Config fields
       properties:
         keywords: { type: array, items: { type: string } }
+        search_roles: { type: array, items: { type: string }, description: "Roles picked in Settings → Search (category / subcategory keys from /meta categories) – each searched by its English and Polish title; unknown keys are dropped", example: [data.analyst] }
+        search_skills: { type: array, items: { type: string }, description: "Skills picked in Settings → Search (names from /meta skill_names) – each searched by its name and matched by its spellings", example: [React] }
         exclude_keywords: { type: array, items: { type: string } }
         location: { type: string }
         max_pages: { type: integer }
@@ -1929,7 +1933,8 @@ components:
         sources:
           type: array
           items: { type: object, properties: { key: { type: string }, name: { type: string }, enabled: { type: boolean } }, required: [key, name, enabled] }
-        keywords: { type: array, items: { type: string }, description: Phrase labels (first variant) }
+        keywords: { type: array, items: { type: string }, description: "Phrase labels (first variant) – your own phrases and the picked roles and skills" }
+        skill_names: { type: array, items: { type: string }, description: "Every skill of the dictionary – what Settings → Search can pick" }
         skill_options: { type: array, items: { type: string }, description: "Skills of your CV profiles (no repeats) – quick picks of the skills filter" }
         voivodeships: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
         my_voivodeships: { type: array, items: { type: string } }
@@ -1964,14 +1969,15 @@ components:
             properties:
               key: { type: string, example: backend }
               name: { type: string, example: Backend }
+              titles: { type: array, items: { type: string }, description: "English and Polish job titles a picked role searches for", example: [Backend Developer, Programista Backend] }
               count: { type: integer }
               subcategories:
                 type: array
                 items:
                   type: object
-                  properties: { key: { type: string, example: backend.python }, name: { type: string, example: Python }, count: { type: integer } }
-                  required: [key, name, count]
-            required: [key, name, count, subcategories]
+                  properties: { key: { type: string, example: backend.python }, name: { type: string, example: Python }, titles: { type: array, items: { type: string }, example: [Python Developer, Programista Python] }, count: { type: integer } }
+                  required: [key, name, titles, count]
+            required: [key, name, titles, count, subcategories]
         runs:
           type: array
           items:

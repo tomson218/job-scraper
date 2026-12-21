@@ -91,7 +91,6 @@ export const settingsPl = {
 	'Save changes to the starting place first. Place names from the offers are sent to the public OpenStreetMap services (Nominatim, OSRM); results are stored in the database, so each town is looked up once.':
 		'Najpierw zapisz zmiany miejsca startu. Nazwy miejscowości z ofert trafiają do publicznych usług OpenStreetMap (Nominatim, OSRM); wyniki są zapisywane w bazie, więc każda miejscowość jest wyszukiwana raz.',
 	Search: 'Wyszukiwanie',
-	'Phrases (one per line)': 'Frazy (jedna w wierszu)',
 	'Separate variants with "|" – the first goes to the job board searches, the rest are used for matching, e.g.':
 		'Warianty oddziel „|” – pierwszy trafia do wyszukiwarek portali, pozostałe służą do dopasowania, np.',
 	'Filtering and fetching': 'Filtrowanie i pobieranie',

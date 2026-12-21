@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from scraper.storage.db_migrate_categories import migrate_v15
+from scraper.storage.db_migrate_rejected import migrate_v16
 from scraper.storage.db_migrations import (
     _migrate_v2,
     _migrate_v3,
@@ -60,7 +61,7 @@ def _migrate_v9_with_backup(con: sqlite3.Connection) -> None:
 MIGRATIONS = ((2, _migrate_v2), (3, _migrate_v3), (4, _migrate_v4), (5, _migrate_v5), (6, _migrate_v6),
               (7, _migrate_v7), (8, _migrate_v8), (9, _migrate_v9_with_backup), (10, _migrate_v10),
               (11, _migrate_v11), (12, _migrate_v12), (13, _migrate_v13), (14, _migrate_v14),
-              (15, migrate_v15))
+              (15, migrate_v15), (16, migrate_v16))
 
 
 def add_new_columns(con: sqlite3.Connection) -> None:

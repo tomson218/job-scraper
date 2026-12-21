@@ -20,7 +20,7 @@ from scraper.storage.db_time import now
 
 #: settings every account shares (stored only in data/config.json)
 SHARED_KEYS = ("keywords", "exclude_keywords", "location", "max_pages", "delay_seconds", "headless", "port",
-               "sources", "extra_cities", "alive_check", "_migrations")
+               "sources", "extra_cities", "alive_check", "search_roles", "search_skills", "_migrations")
 
 
 def is_shared_key(key: str) -> bool:

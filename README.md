@@ -102,6 +102,8 @@ blacklists, requirements, sections, saved views, notifications and the commute f
 
 - **Per offer**: ☆ star, 👍 interesting, ✓ applied, ✕ reject, hide, ✎ note, **Block company** (blacklist + hide its
   offers).
+- **Rejected, interesting and starred exclude each other** – rejecting an offer (by hand, in bulk or by a rule)
+  takes its star away; starring a rejected offer brings it back to *new*.
 - **Apply with the best CV** – the **Apply** button lists your CVs from the best match, lets you download one, opens
   the offer and marks it *applied* with that CV. **Tailor CV** makes a Word file for the offer from your profile –
   only the skills you tick, no AI.
@@ -386,8 +388,11 @@ To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` i
 **Settings** (`/settings`) – your own settings; the phrases, job boards and online check are shared and saved to
 `data/config.json`:
 
-- **Search** – phrases (one per line; variants with `|`, e.g. `C#|.NET` – the first goes to the board searches, all
-  are used for matching), titles to skip (`senior`, `lead`), pages per phrase (default 2), *show the browser window*
+- **Search** – **roles to search for**, picked from the job categories and subcategories: each is searched by its
+  English **and** Polish job title (*Data Analyst* and *Analityk danych*), and every title of the role – also feminine
+  forms like *Analityczka danych* – matches offers and puts them in that category; **skills to search for** from the
+  skill dictionary (*React* also matches *React.js* and *ReactJS*); **own phrases** (one per line; variants with `|`,
+  e.g. `C#|.NET` – the first goes to the board searches, all are used for matching), titles to skip (`senior`, `lead`), pages per phrase (default 2), *show the browser window*
   (helps when a board shows a verification screen).
 - **My regions** – the *my regions* shortcut in the filters and rules.
 - **Automatic rules** and **Blacklists** – see [Features](#for-every-account).

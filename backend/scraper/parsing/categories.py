@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from scraper.parsing import role_names
 from scraper.parsing.category_table import CATEGORIES, OTHER, SEPARATOR, Category, Subcategory
 from scraper.parsing.textutil import strip_diacritics
 
@@ -61,11 +62,22 @@ def _tech_sub(category: Category, text: str, tags: str) -> str | None:
     return None
 
 
+def _with_titles(key: str, patterns: tuple[str, ...]) -> tuple[str, ...]:
+    """A category's / subcategory's phrases plus its English and Polish job titles (role_names.py)."""
+    return patterns + role_names.all_titles(key)
+
+
+#: key -> the phrases that alone put an offer there (own patterns + job titles), built once
+_OWN: dict[str, tuple[str, ...]] = {
+    **{c.key: _with_titles(c.key, c.patterns) for c in CATEGORIES},
+    **{s.key: _with_titles(s.key, s.patterns) for c in CATEGORIES for s in c.subcategories}}
+
+
 def _in_category(category: Category, text: str, tags: str) -> tuple[str, str | None] | None:
-    own = next((s.key for s in category.subcategories if _has_any(text, s.patterns)), None)
+    own = next((s.key for s in category.subcategories if _has_any(text, _OWN[s.key])), None)
     if own:
         return category.key, own
-    if _has_any(text, category.patterns):
+    if _has_any(text, _OWN[category.key]):
         return category.key, _tech_sub(category, text, tags)
     return None
 
@@ -105,9 +117,13 @@ def name_of(key: str | None) -> str:
 
 def tree() -> list[dict]:
     """The categories with their subcategories, in display order, "Other" last (for the panel and the rules)."""
-    out = [{"key": c.key, "name": c.name, "subcategories": [{"key": s.key, "name": s.name} for s in c.subcategories]}
-           for c in CATEGORIES]
-    return [*out, {"key": OTHER, "name": "Other", "subcategories": []}]
+    out = [{**_node(c), "subcategories": [_node(s) for s in c.subcategories]} for c in CATEGORIES]
+    return [*out, {"key": OTHER, "name": "Other", "titles": [], "subcategories": []}]
+
+
+def _node(item: Category | Subcategory) -> dict:
+    """key, name and the English / Polish job titles a picked role searches for."""
+    return {"key": item.key, "name": item.name, "titles": list(role_names.all_titles(item.key))}
 
 
 def _is_subcategory(key: str) -> bool:

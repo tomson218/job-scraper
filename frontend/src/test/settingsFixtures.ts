@@ -59,6 +59,8 @@ export function makeTailoredCvPreview(over: Partial<TailoredCvPreview> = {}): Ta
 export function makeConfig(over: Partial<Config> = {}): Config {
 	return {
 		keywords: ['SQL', 'C#|.NET'],
+		search_roles: [],
+		search_skills: [],
 		exclude_keywords: ['senior'],
 		location: 'Polska',
 		max_pages: 2,

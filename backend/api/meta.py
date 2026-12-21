@@ -7,9 +7,10 @@ from api.session import current_user_id, user_cfg
 from scraper.cv import cv_files, fit
 from scraper.storage import db, db_read
 from scraper.offers import skill_filter
-from scraper.parsing import employment, regions
+from scraper.parsing import employment, regions, skills
 from scraper.offers import job_categories
 from scraper.rules import rules
+from scraper.settings import search_phrases
 from scraper.settings.config import keyword_label
 from scraper.parsing.detect import CONTRACT_LABELS
 from scraper.sources import ALL
@@ -38,7 +39,8 @@ def meta():
     profiles = fit.normalize_profiles(cfg.get("cv_profiles"))
     return jsonify({
         "sources": _sources(cfg),
-        "keywords": [keyword_label(k) for k in cfg.get("keywords", [])],
+        "keywords": [keyword_label(k) for k in search_phrases.phrases(cfg)],
+        "skill_names": sorted(skills.SKILLS, key=str.lower),
         "voivodeships": list(regions.VOIVODESHIPS.items()),      # list of pairs – keeps the order
         "my_voivodeships": cfg.get("my_voivodeships", []),
         "contracts": list(CONTRACT_LABELS.items()),
