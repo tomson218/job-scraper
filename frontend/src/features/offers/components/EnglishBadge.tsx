@@ -2,7 +2,7 @@ import { Languages } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/utils';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const LEVEL_LABEL = { a: 'A1/A2', b: 'B1/B2', c: 'C1/C2' } as const;
 

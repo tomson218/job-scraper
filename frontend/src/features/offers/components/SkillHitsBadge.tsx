@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/utils';
 import { chip } from '@/features/offers/common/chip';
 import { BadgeItem } from '@/features/offers/components/BadgeItem';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const hasHits = (o: Offer) => (o.skill_hits ?? []).length > 0;
 

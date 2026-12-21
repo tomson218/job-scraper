@@ -45,6 +45,12 @@ export interface Offer {
 	starred: number;
 	note?: string | null;
 	published_at?: string | null;
+	/** end date: when the online check first found the offer gone (null while it is online) */
+	expired_at?: string | null;
+	/** job category key, e.g. "backend" ("other" when nothing matched) */
+	category?: string | null;
+	/** job subcategory key, e.g. "backend.python" (null = only the category is known) */
+	subcategory?: string | null;
 	first_seen: string;
 	alive?: Alive;
 	alive_note?: string | null;

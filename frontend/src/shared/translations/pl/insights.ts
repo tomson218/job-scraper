@@ -1,7 +1,6 @@
 // Polish texts – insights. Key = the English text in the code, value = its Polish version ("|" separates plural forms:
 // one|few|many, e.g. "{count} oferta|{count} oferty|{count} ofert").
 export const insightsPl = {
-	'Job title group': 'Grupa stanowisk',
 	Offers: 'Oferty',
 	'Learn first – most demanded in your offers, missing from your CV':
 		'Najpierw się naucz – najczęściej wymagane w Twoich ofertach, brak w Twoim CV',
@@ -16,9 +15,6 @@ export const insightsPl = {
 	Skill: 'Umiejętność',
 	'How often': 'Jak często',
 	'In CV': 'W CV',
-	'Add job title groups in Settings to compare salaries.':
-		'Dodaj grupy stanowisk w Ustawieniach, aby porównać pensje.',
-	'No group has {count} offers with a salary in PLN yet.': 'Żadna grupa nie ma jeszcze {count} ofert z pensją w PLN.',
 	'Typical pay': 'Typowa pensja',
 	Region: 'Województwo',
 	'Typical per month': 'Typowo miesięcznie',

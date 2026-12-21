@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { chooseOption, renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const today = () => screen.findByRole('article', { name: 'Today' });
 

@@ -6,8 +6,8 @@ import type { OfferEvent } from '@/features/offers/types/history';
 import type { Offer } from '@/features/offers/types/offer';
 import type { CvNames } from '@/features/offers/types/ui';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer | null;
@@ -24,6 +24,7 @@ const EVENT_LABEL: Record<OfferEvent['event'], TextKey> = {
 	interview: 'Interview',
 	rejected: 'Rejected',
 	hidden: 'Hidden',
+	expired: 'Expired',
 };
 
 /** "CV: Data" – a profile removed since then is shown by its id. */

@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { dateTime } from '@/shared/lib/format';
 import { useOfferText } from '@/features/offers/api/queries/useOfferText';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The saved offer page text – readable before an interview even when the offer is gone from the job board. */
 export function OfferTextDialog({ offer, onClose }: { offer: Offer | null; onClose: () => void }) {

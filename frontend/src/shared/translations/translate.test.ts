@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { dictionary } from '@/shared/i18n/dictionary';
-import { resetLanguage, setLanguage } from '@/shared/i18n/language';
-import { label, t } from '@/shared/i18n/translate';
+import { dictionary } from '@/shared/translations/dictionary';
+import { resetLanguage, setLanguage } from '@/shared/translations/language';
+import { label, t } from '@/shared/translations/translate';
 
 const placeholders = (text: string) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort();
 const isCounted = (key: string) => key.includes('|') && key.includes('{count}');
@@ -41,8 +41,11 @@ describe('t', () => {
 	});
 
 	it('keeps a "|" that is not a plural separator when there is no count', () => {
-		const result = t('One group per line: Name: pattern | pattern');
-		const expected = 'One group per line: Name: pattern | pattern';
+		const text =
+			'Separate variants with "|" – the first goes to the job board searches, the rest are used for matching, e.g.';
+
+		const result = t(text);
+		const expected = text;
 
 		expect(result).toBe(expected);
 	});

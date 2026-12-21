@@ -14,6 +14,7 @@ export const TABS: readonly Tab[] = [
 	'interview',
 	'rejected',
 	'hidden',
+	'expired',
 	'all',
 ];
 const EXPS: readonly ExpFilter[] = ['', '1', '2', '3', '5', 'unknown'];
@@ -57,7 +58,7 @@ export function filtersFromSearch(tab: Tab, sp: URLSearchParams): Filters {
 		hybrid: sp.get('hybrid') === '1',
 		noAbroad: sp.get('no_abroad') === '1',
 		exp: EXPS.includes(sp.get('exp') as ExpFilter) ? (sp.get('exp') as ExpFilter) : d.exp,
-		group: sp.get('group') ?? d.group,
+		categories: list(sp.get('categories')),
 		followup: sp.get('followup') === '1',
 		maxKm: Math.max(0, int(sp.get('max_km'), d.maxKm)),
 		maxMinutes: Math.max(0, int(sp.get('max_min'), d.maxMinutes)),
@@ -105,7 +106,7 @@ export function searchFromFilters(f: Filters, paging: Paging = DEFAULT_PAGING): 
 	set('hybrid', 1, !f.hybrid);
 	set('no_abroad', 1, !f.noAbroad);
 	set('exp', f.exp, !f.exp);
-	set('group', f.group, !f.group);
+	set('categories', f.categories.join(','), !f.categories.length);
 	set('followup', 1, !f.followup);
 	set('hide_applied', 0, f.hideApplied === d.hideApplied);
 	set('max_km', f.maxKm, !f.maxKm);

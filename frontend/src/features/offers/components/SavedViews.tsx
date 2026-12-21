@@ -10,7 +10,7 @@ import type { Filters } from '@/features/offers/types/filters';
 import type { SavedView } from '@/features/offers/types/savedView';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Saved filter views: one click opens them; "Save view" names the current filters. */
 export function SavedViews({ filters }: { filters: Filters }) {

@@ -21,8 +21,6 @@ export interface Draft {
 	blTitles: string;
 	blCompanies: string;
 	blPhrases: string;
-	/** position groups as text: "Name: pattern | pattern" per line */
-	groups: string;
 	followupDays: Config['followup_days'];
 	homeName: Config['home']['name'];
 	/** home coordinates as form field text ('' = look up by name) */

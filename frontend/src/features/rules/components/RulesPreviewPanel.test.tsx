@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { idleJob } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
-import { api, db, server } from '@/test/server';
+import { api, db } from '@/test/mockDb';
+import { server } from '@/test/server';
 import { RulesPreviewPanel } from '@/features/rules/components/RulesPreviewPanel';
 import type { RulesPreview } from '@/features/rules/types/rules';
 

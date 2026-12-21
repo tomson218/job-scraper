@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeUser } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function fillRegister(
 	user: ReturnType<typeof renderRoute>['user'],

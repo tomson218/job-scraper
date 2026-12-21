@@ -1,6 +1,6 @@
 // The interview reminder: how soon it is. `at` is a local "YYYY-MM-DDTHH:MM".
-import { locale } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
+import { locale } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
 export type InterviewTiming = 'past' | 'today' | 'tomorrow' | 'later';
 
 export interface InterviewReminder {

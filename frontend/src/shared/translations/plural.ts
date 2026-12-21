@@ -1,6 +1,6 @@
 // Which plural form a number takes. Forms in a text are separated with "|":
 // English "one|other" ("1 offer|2 offers"), Polish "one|few|many" ("1 oferta|2 oferty|5 ofert").
-import type { Language } from '@/shared/i18n/language';
+import type { Language } from '@/shared/translations/language';
 
 const isOne = (n: number) => n === 1;
 /** 2–4, 22–24, 32–34… but not 12–14 */

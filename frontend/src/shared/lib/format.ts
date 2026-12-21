@@ -1,6 +1,6 @@
 // General formatting (dates, lists) – shared by features.
-import { locale } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
+import { locale } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
 
 const isYesterday = (days: number) => days === 1;
 const isWithinMonth = (days: number) => days < 30;

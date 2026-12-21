@@ -1,6 +1,6 @@
 // The settings form keeps a local copy ("draft") – config <-> draft conversion lives here.
 import { lines } from '@/shared/lib/format';
-import type { Config, ConfigUpdate, TitleGroup } from '@/features/settings/types/config';
+import type { Config, ConfigUpdate } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
 import type { NotifyConfig } from '@/features/settings/types/notify';
 
@@ -19,7 +19,6 @@ export const toDraft = (c: Config): Draft => ({
 	blTitles: (c.blacklist?.titles ?? []).join('\n'),
 	blCompanies: (c.blacklist?.companies ?? []).join('\n'),
 	blPhrases: (c.blacklist?.phrases ?? []).join('\n'),
-	groups: groupsToText(c.title_groups ?? []),
 	followupDays: c.followup_days ?? 14,
 	homeName: c.home?.name ?? 'Jędrzejów',
 	homeLat: String(c.home?.lat ?? ''),
@@ -29,29 +28,6 @@ export const toDraft = (c: Config): Draft => ({
 });
 
 const toCoordinate = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')));
-
-/** [{name: "Magazyn", patterns: ["magazyn", "warehouse"]}] -> "Magazyn: magazyn | warehouse" */
-export const groupsToText = (groups: TitleGroup[]) =>
-	groups.map(g => `${g.name}: ${g.patterns.join(' | ')}`).join('\n');
-
-/** Lines "Name: pattern | pattern" (without a colon: the name is the only pattern). */
-export function textToGroups(text: string): TitleGroup[] {
-	return lines(text)
-		.map(line => {
-			const i = line.indexOf(':');
-			const name = (i < 0 ? line : line.slice(0, i)).trim();
-			const patterns =
-				i < 0
-					? [name]
-					: line
-							.slice(i + 1)
-							.split('|')
-							.map(p => p.trim())
-							.filter(Boolean);
-			return { name, patterns: patterns.length ? patterns : [name] };
-		})
-		.filter(g => g.name);
-}
 
 /** Without the read-only `password_set`; numbers from the form fields as numbers. */
 function notifyUpdate({ password_set: _set, ...n }: NotifyConfig): NotifyConfig {
@@ -86,7 +62,6 @@ export function toConfigUpdate(d: Draft): ConfigUpdate {
 		rules: d.rules,
 		rules_auto: d.rulesAuto,
 		blacklist: { titles: lines(d.blTitles), companies: lines(d.blCompanies), phrases: lines(d.blPhrases) },
-		title_groups: textToGroups(d.groups),
 		followup_days: d.followupDays || 14,
 		home: { name: d.homeName.trim() || 'Jędrzejów', lat: toCoordinate(d.homeLat), lon: toCoordinate(d.homeLon) },
 		travel: { after_scrape: d.travelAfter },

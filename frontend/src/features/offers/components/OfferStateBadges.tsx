@@ -1,6 +1,7 @@
 import { FileCheck2, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/utils';
+import { dateTime } from '@/shared/lib/format';
 import { chip } from '@/features/offers/common/chip';
 import { BadgeItem } from '@/features/offers/components/BadgeItem';
 import { InterviewBadge } from '@/features/offers/components/InterviewBadge';
@@ -8,13 +9,19 @@ import { RepostBadge } from '@/features/offers/components/RepostBadge';
 import { StarredBadge, StatusBadge } from '@/features/offers/components/StatusBadge';
 import type { CvNames, SourceNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer;
 	isNew: boolean;
 	sourceNames: SourceNames;
 	cvNames: CvNames;
+}
+
+/** Why the offer counts as expired and since when (the online check's note and the end date). */
+function expiredTitle(o: Offer): string {
+	const ended = o.expired_at ? t('Ended: {when}', { when: dateTime(o.expired_at) }) : '';
+	return [o.alive_note ?? '', ended].filter(Boolean).join('\n');
 }
 
 /** Badges about the offer itself: expired, new, status, starred, CV sent, job boards, copies. */
@@ -30,9 +37,13 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 				<BadgeItem>
 					<Badge
 						variant='outline'
-						className={cn(chip, 'border-destructive font-semibold text-destructive')}
-						title={o.alive_note ?? ''}>
-						<TriangleAlert /> {t('probably expired')}
+						className={cn(
+							chip,
+							'border-destructive bg-destructive/10 font-bold tracking-wide text-destructive',
+						)}
+						data-status='expired'
+						title={expiredTitle(o)}>
+						<TriangleAlert /> {t('EXPIRED')}
 					</Badge>
 				</BadgeItem>
 			)}

@@ -36,8 +36,8 @@ export interface Filters {
 	noAbroad: boolean;
 	/** required experience: "" = any, "1"/"2"/"3"/"5" = at most that many years, "unknown" = not given */
 	exp: ExpFilter;
-	/** job group (name from the settings) – "" = all */
-	group: string;
+	/** chosen job categories / subcategories (keys) – [] = all */
+	categories: string[];
 	/** only "Aplikowałem" (applied) offers waiting for a follow-up */
 	followup: boolean;
 	/** driving distance from home at most this many km (0 = any) */

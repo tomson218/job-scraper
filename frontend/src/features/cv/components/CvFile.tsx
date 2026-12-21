@@ -8,7 +8,7 @@ import { useDeleteCvFile } from '@/features/cv/api/mutations/useDeleteCvFile';
 import { useUploadCvFile } from '@/features/cv/api/mutations/useUploadCvFile';
 import type { CvFileInfo, CvProfile, CvUploadResult } from '@/features/cv/types/cvProfile';
 import type { CvFileSize, UploadCvFileVars } from '@/features/cv/types/requests';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 export const CV_ACCEPT =
 	'.pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';

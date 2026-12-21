@@ -8,7 +8,7 @@ import {
 	SelectValue,
 } from '@/shared/components/ui/select';
 import type { Section } from '@/features/sections/types/section';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The "+ New section…" item (Radix Select needs a non-empty string value). */
 const NEW = 'new';

@@ -10,7 +10,7 @@ import {
 } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { MAX_SECTION_NAME } from '@/features/sections/lib/sectionName';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	open: boolean;

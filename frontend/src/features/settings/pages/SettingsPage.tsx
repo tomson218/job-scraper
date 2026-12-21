@@ -9,7 +9,7 @@ import type { Meta } from '@/features/meta/types/meta';
 import { lines } from '@/shared/lib/format';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
-import { textToGroups, toConfigUpdate, toDraft } from '@/features/settings/model/draft';
+import { toConfigUpdate, toDraft } from '@/features/settings/model/draft';
 import type { Config, SourceConfig } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
 import { Section, SwitchRow } from '@/shared/components/FormParts';
@@ -24,7 +24,7 @@ import { ChecksSection } from '@/features/settings/components/ChecksSection';
 import { SourcesSection } from '@/features/settings/components/SourcesSection';
 import { RunsSection } from '@/features/settings/components/RunsSection';
 import { AccountSection } from '@/features/auth/components/AccountSection';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The /settings view – phrases, job boards, regions, liveness, scrape history, account (CV profiles: /cv). */
 export function SettingsPage() {
@@ -57,7 +57,6 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 		setD(x => ({ ...x, sources: { ...x.sources, [key]: { ...x.sources[key], ...patch } } }));
 	const previewBody: RulesPreviewBody = {
 		blacklist: { titles: lines(d.blTitles), companies: lines(d.blCompanies), phrases: lines(d.blPhrases) },
-		title_groups: textToGroups(d.groups),
 		my_voivodeships: d.myVoi,
 	};
 

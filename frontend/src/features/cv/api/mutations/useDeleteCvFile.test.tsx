@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { useDeleteCvFile } from '@/features/cv/api/mutations/useDeleteCvFile';
 import { useConfig } from '@/features/settings/api/queries/useConfig';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useDeleteCvFile – deleting a CV file (TanStack Query)', () => {
 	it('deletes the file; after a config refetch the profile has no file', async () => {

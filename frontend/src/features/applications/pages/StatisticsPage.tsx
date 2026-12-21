@@ -3,7 +3,7 @@ import { useApplicationStats } from '@/features/applications/api/queries/useAppl
 import { PaceSection } from '@/features/applications/components/PaceSection';
 import { ApplicationTable } from '@/features/applications/components/ApplicationTable';
 import type { ApplicationStats } from '@/features/applications/types/applicationStats';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const hasApplications = (stats: ApplicationStats) => stats.total.applications > 0;
 

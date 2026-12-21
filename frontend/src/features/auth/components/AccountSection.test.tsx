@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeUser, TEST_PASSWORD } from '@/test/fixtures';
 import { renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function openAccountSection() {
 	const r = renderRoute('/settings');

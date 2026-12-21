@@ -8,7 +8,8 @@ import { DEFAULT_FILTERS } from '@/features/offers/filters/model';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import { makeMeta } from '@/test/fixtures';
 import { createTestQueryClient, renderQueryHook } from '@/test/render';
-import { api, server } from '@/test/server';
+import { api } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 const filters: Filters = { ...DEFAULT_FILTERS, status: 'active' };
 const paging: Paging = { page: 1, size: 150 };

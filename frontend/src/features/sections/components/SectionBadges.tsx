@@ -4,7 +4,7 @@ import { chip } from '@/features/offers/common/chip';
 import { BadgeItem } from '@/features/offers/components/BadgeItem';
 import type { Offer } from '@/features/offers/types/offer';
 import type { SectionNames } from '@/features/sections/types/sectionNames';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const isNamed = (names: SectionNames) => (id: number) => id in names;
 

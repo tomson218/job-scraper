@@ -2,6 +2,13 @@
 // one|few|many, e.g. "{count} oferta|{count} oferty|{count} ofert").
 export const settingsPl = {
 	Account: 'Konto',
+	admin: 'admin',
+	Conditions: 'Warunki',
+	'every new offer': 'każda nowa oferta',
+	or: 'lub',
+	Salary: 'Wynagrodzenie',
+	'Fetches, checks and corrects the offers every account shares':
+		'Pobiera, sprawdza i poprawia oferty wspólne dla wszystkich kont',
 	'Logged in as': 'Zalogowano jako',
 	'Panel language': 'Język panelu',
 	'Saved to your account and applied at once – unsaved changes on this page are discarded.':
@@ -101,12 +108,6 @@ export const settingsPl = {
 	'Excluding phrases in the offer text': 'Wykluczające frazy w treści oferty',
 	'checked during "Check if still online" (and in the title / tags)':
 		'sprawdzane podczas „Sprawdź, czy aktualne” (oraz w tytule / tagach)',
-	'Job title groups': 'Grupy stanowisk',
-	'the "Job titles" tabs above the offer list': 'zakładki „Stanowiska” nad listą ofert',
-	'One group per line: Name: pattern | pattern': 'Jedna grupa w wierszu: Nazwa: wzorzec | wzorzec',
-	'a pattern matches the start of a word in the title, ignoring case and Polish characters –':
-		'wzorzec pasuje do początku słowa w tytule, bez względu na wielkość liter i polskie znaki –',
-	'catches "Magazynier"': 'łapie „Magazynier”',
 	'STARTTLS (port 587)': 'STARTTLS (port 587)',
 	'SSL/TLS (port 465)': 'SSL/TLS (port 465)',
 	'no encryption': 'bez szyfrowania',
@@ -169,6 +170,10 @@ export const settingsPl = {
 	'Delete rule': 'Usuń regułę',
 	Where: 'Gdzie',
 	'any one is enough': 'wystarczy jedno',
+	Abroad: 'Zagranica',
+	'remote from abroad only': 'zdalnie tylko z zagranicy',
+	'Remote offers that can be done only from abroad (e.g. "Remote, Lisbon")':
+		'Oferty zdalne możliwe tylko z zagranicy (np. „Remote, Lisbon”)',
 	'remote from Poland': 'zdalnie z Polski',
 	'my regions': 'moje województwa',
 	'commute up to': 'dojazd do',
@@ -184,9 +189,6 @@ export const settingsPl = {
 	'only:': 'tylko:',
 	'contains:': 'zawiera:',
 	Level: 'Poziom',
-	'Job title group': 'Grupa stanowisk',
-	'any job title group': 'dowolna grupa stanowisk',
-	'group: {name}': 'grupa: {name}',
 	Text: 'Tekst',
 	'title contains': 'tytuł zawiera',
 	'company contains': 'firma zawiera',

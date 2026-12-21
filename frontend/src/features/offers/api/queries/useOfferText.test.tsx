@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { offerKeys } from '@/features/offers/api/keys';
 import { useOfferText } from '@/features/offers/api/queries/useOfferText';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useOfferText – the saved offer page text (TanStack Query)', () => {
 	it('loads the text and stores it under offerKeys.text(uid)', async () => {

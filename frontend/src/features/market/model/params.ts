@@ -9,7 +9,7 @@ export const toSkillGapParams = (f: SkillGapFilters) =>
 			[
 				['days', String(f.days)],
 				['keyword', f.keyword],
-				['group', f.group],
+				['categories', f.categories.join(',')],
 				['cv', f.cv],
 			] as [string, string][]
 		).filter(hasValue),

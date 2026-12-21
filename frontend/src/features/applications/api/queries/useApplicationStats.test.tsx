@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useApplicationStats } from '@/features/applications/api/queries/useApplicationStats';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useApplicationStats', () => {
 	it('returns the report from the API', async () => {

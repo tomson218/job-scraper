@@ -8,7 +8,8 @@ import type { Filters, Paging } from '@/features/offers/types/filters';
 import { ApiError } from '@/shared/lib/http/errors';
 import { makeOffer } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { api, db, server } from '@/test/server';
+import { api, db } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 const all: Filters = { ...DEFAULT_FILTERS, status: 'all' };
 const listQueries = (client: ReturnType<typeof renderQueryHook>['client']) =>

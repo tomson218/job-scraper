@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { ChevronDown, Plus, X } from 'lucide-react';
-import { Badge } from '@/shared/components/ui/badge';
+import { ChevronDown, Plus } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { CheckField } from '@/shared/components/CheckField';
+import { RemovableChips } from '@/shared/components/RemovableChips';
 import {
 	addRole,
 	cleanRole,
@@ -18,7 +18,7 @@ import {
 } from '@/features/cv/model/roles';
 import type { RoleLimits } from '@/features/cv/model/roles';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	/** the profile's titles */
@@ -67,24 +67,11 @@ export function RolePicker({ roles, choices, limits, onChange }: Props) {
 				{t('Job titles (matched against the offer title)')} <span className='tabular-nums'>{countText}</span>
 			</legend>
 			{hasRoles && (
-				<ul className='flex flex-wrap gap-1' aria-label={t('Chosen job titles')}>
-					{roles.map(role => (
-						<li key={role}>
-							<Badge variant='secondary' className='gap-0.5 pr-0.5 text-xs font-normal'>
-								{role}
-								<Button
-									type='button'
-									variant='ghost'
-									size='icon-xs'
-									className='size-4'
-									aria-label={t('Remove {title}', { title: role })}
-									onClick={() => onChange(roles.filter(r => r !== role))}>
-									<X />
-								</Button>
-							</Badge>
-						</li>
-					))}
-				</ul>
+				<RemovableChips
+					items={roles.map(role => ({ key: role, label: role }))}
+					label={t('Chosen job titles')}
+					onRemove={role => onChange(roles.filter(r => r !== role))}
+				/>
 			)}
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger asChild>

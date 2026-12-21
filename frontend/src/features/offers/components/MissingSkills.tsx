@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import type { Fit } from '@/features/offers/types/fit';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** How many skills are listed before "+N more". */
 const SHOWN = 4;

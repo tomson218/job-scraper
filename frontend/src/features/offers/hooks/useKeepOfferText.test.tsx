@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { isTextKept, useKeepOfferText } from '@/features/offers/hooks/useKeepOfferText';
 import { idleJob } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { api, server } from '@/test/server';
+import { api } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 /** Records the bodies of POST /api/alive. */
 function recordAliveRequests() {

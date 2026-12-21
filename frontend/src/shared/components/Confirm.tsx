@@ -9,7 +9,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/shared/components/ui/alert-dialog';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 type ConfirmFn = (title: string, description?: string) => Promise<boolean>;
 const ConfirmCtx = createContext<ConfirmFn>(async () => false);

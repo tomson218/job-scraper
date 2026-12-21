@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const offerItem = (company: string) => screen.getByText(company).closest('li[data-uid]') as HTMLElement;
 const pick = (company: string) => within(offerItem(company)).getByRole('checkbox', { name: 'Select offer' });

@@ -2,8 +2,8 @@ import { ChartColumn, FileText, ListChecks, Settings, Sigma, Target, type Lucide
 import { NavLink, useLocation } from 'react-router';
 import { lastOffersPath } from '@/features/offers/filters/lastPath';
 import { cn } from '@/shared/lib/utils';
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
 	cn(

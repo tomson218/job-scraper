@@ -1,5 +1,5 @@
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** 80.2 km, 62 min -> "80 km · 1 h 2 min" */
 export function formatTravel(o: Offer): string {

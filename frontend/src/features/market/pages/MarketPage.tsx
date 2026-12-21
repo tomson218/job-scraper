@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { PageHeader, PageState } from '@/shared/components/Page';
+import { categoryLabels } from '@/shared/common/categories';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import { useSkillGaps } from '@/features/market/api/queries/useSkillGaps';
@@ -9,9 +10,9 @@ import { MissingSkills } from '@/features/market/components/MissingSkills';
 import { SkillGapFiltersBar } from '@/features/market/components/SkillGapFiltersBar';
 import { SkillGapTable } from '@/features/market/components/SkillGapTable';
 import type { SkillDemand, SkillGapFilters } from '@/features/market/types/skillGaps';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
-const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', group: '', cv: '' };
+const DEFAULT_FILTERS: SkillGapFilters = { days: 30, keyword: '', categories: [], cv: '' };
 
 const isMissing = (s: SkillDemand) => !s.in_cv;
 const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
@@ -27,7 +28,8 @@ export function MarketPage() {
 
 	const profiles: LabeledKey[] = (meta?.cv_profiles ?? []).map(p => [p.id, p.name]);
 	const keywords = meta?.keywords ?? [];
-	const groups = (meta?.title_groups ?? []).map(g => g.name);
+	const tree = meta?.categories ?? [];
+	const role = categoryLabels(tree, filters.categories);
 	const allSkills = report.data?.skills ?? [];
 	const missingSkills = allSkills.filter(isMissing);
 	const skills = onlyMissing ? missingSkills : allSkills;
@@ -56,14 +58,14 @@ export function MarketPage() {
 				onOnlyMissingChange={setOnlyMissing}
 				profiles={profiles}
 				keywords={keywords}
-				groups={groups}
+				categories={tree}
 			/>
 			{report.data ? (
 				<>
 					<p className='text-subtle' aria-live='polite'>
 						{summary}
 					</p>
-					<MissingSkills skills={report.data.missing} role={filters.group} />
+					<MissingSkills skills={report.data.missing} role={role} />
 					{showTable ? (
 						<SkillGapTable skills={skills} />
 					) : (

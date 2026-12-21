@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { useCurrentUser } from '@/features/auth/api/queries/useCurrentUser';
 import { makeUser } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useCurrentUser – the logged-in user (TanStack Query)', () => {
 	it('returns the logged-in user', async () => {

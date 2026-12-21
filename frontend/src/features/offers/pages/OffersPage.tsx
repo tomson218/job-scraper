@@ -5,18 +5,19 @@ import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { exportCsvUrl, exportXlsxUrl } from '@/features/offers/api/links';
 import { useMarkSeen } from '@/features/offers/api/mutations/useMarkSeen';
+import { CheckExpiredButton } from '@/features/offers/components/CheckExpiredButton';
 import { CheckShownButton } from '@/features/offers/components/CheckShownButton';
 import { OfferFilters } from '@/features/offers/components/OfferFilters';
 import { OfferList } from '@/features/offers/components/OfferList';
 import { OfferTabs } from '@/features/offers/components/OfferTabs';
-import { GroupBar } from '@/features/offers/components/GroupBar';
+import { CategoryBar } from '@/features/offers/components/CategoryBar';
 import { SavedViews } from '@/features/offers/components/SavedViews';
 import { SectionBar } from '@/features/sections/components/SectionBar';
 import { RulesButton } from '@/features/rules/components/RulesButton';
 import { rememberOffersPath } from '@/features/offers/filters/lastPath';
 import { isTab } from '@/features/offers/filters/url';
 import { useFilters } from '@/features/offers/filters/useFilters';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** The /offers/:tab view – the tab in the path, filters and page in the URL parameters (they survive a reload). */
 export function OffersPage() {
@@ -41,6 +42,9 @@ function OffersView() {
 					<RulesButton />
 					<li>
 						<CheckShownButton filters={filters} />
+					</li>
+					<li>
+						<CheckExpiredButton />
 					</li>
 					<li>
 						<Button
@@ -75,7 +79,7 @@ function OffersView() {
 				</menu>
 			</header>
 			<SavedViews filters={filters} />
-			<GroupBar filters={filters} update={update} />
+			<CategoryBar filters={filters} update={update} />
 			<SectionBar filters={filters} update={update} />
 			<OfferFilters filters={filters} update={update} clear={clear} />
 			<p className='text-hint hidden md:block'>

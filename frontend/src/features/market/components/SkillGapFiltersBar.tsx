@@ -1,10 +1,12 @@
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { CategoryPicker } from '@/shared/components/CategoryPicker';
 import { CheckField } from '@/shared/components/CheckField';
+import type { CategoryNode } from '@/shared/common/categories';
 import { Field } from '@/shared/components/FormParts';
 import { OptionSelect } from '@/shared/components/OptionSelect';
 import type { LabeledKey } from '@/features/meta/types/meta';
 import type { SkillGapFilters } from '@/features/market/types/skillGaps';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	filters: SkillGapFilters;
@@ -14,8 +16,8 @@ interface Props {
 	/** [id, name] of the CV profiles */
 	profiles: LabeledKey[];
 	keywords: string[];
-	/** job title group names (Settings → Job title groups) */
-	groups: string[];
+	/** the job categories with subcategories (GET /api/meta) */
+	categories: CategoryNode[];
 }
 
 const PERIODS: [number, TextKey][] = [
@@ -25,7 +27,7 @@ const PERIODS: [number, TextKey][] = [
 	[0, 'all'],
 ];
 
-/** Report filters: role (job title group), CV profile, period, phrase, "only missing from the CV". */
+/** Report filters: role (job categories), CV profile, period, phrase, "only missing from the CV". */
 export function SkillGapFiltersBar({
 	filters: f,
 	onChange,
@@ -33,9 +35,8 @@ export function SkillGapFiltersBar({
 	onOnlyMissingChange,
 	profiles,
 	keywords,
-	groups,
+	categories,
 }: Props) {
-	const roleOptions = [{ value: '', label: t('all offers') }, ...groups.map(g => ({ value: g, label: g }))];
 	const cvOptions = [
 		{ value: '', label: t('all profiles') },
 		...profiles.map(([id, name]) => ({ value: id, label: name })),
@@ -46,11 +47,12 @@ export function SkillGapFiltersBar({
 	return (
 		<fieldset className='field-row'>
 			<Field label={t('Role')}>
-				<OptionSelect
-					label={t('Role')}
-					value={f.group}
-					options={roleOptions}
-					onChange={group => onChange({ group })}
+				<CategoryPicker
+					tree={categories}
+					chosen={f.categories}
+					onChange={chosen => onChange({ categories: chosen })}
+					name={t('Role')}
+					className='h-9 min-w-44 text-sm'
 				/>
 			</Field>
 			<Field label={t('Compare with CV')}>

@@ -1,17 +1,16 @@
 import type { ReactNode } from 'react';
-import { Separator } from '@/shared/components/ui/separator';
 import { Switch } from '@/shared/components/ui/switch';
 import { cn } from '@/shared/lib/utils';
 import { Label } from '@/shared/components/ui/label';
 
-/** Settings section with a heading and a separator. */
+/** Form section: a card with a heading and a one-line hint under it. */
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
 	return (
-		<section className='stack-md'>
-			<Separator />
-			<h3 className='text-sm font-semibold'>
-				{title} {hint && <small className='text-sm font-normal text-muted-foreground'>– {hint}</small>}
-			</h3>
+		<section className='stack-md rounded-xl border bg-card/50 p-4 shadow-xs md:p-5'>
+			<hgroup>
+				<h3 className='text-base font-semibold tracking-tight'>{title}</h3>
+				{hint && <p className='text-sm text-muted-foreground'>{hint}</p>}
+			</hgroup>
 			{children}
 		</section>
 	);

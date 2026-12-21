@@ -9,7 +9,7 @@ import { useExtractCvSkills } from '@/features/cv/api/mutations/useExtractCvSkil
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvExtractRequest } from '@/features/cv/types/requests';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	profiles: CvProfile[];

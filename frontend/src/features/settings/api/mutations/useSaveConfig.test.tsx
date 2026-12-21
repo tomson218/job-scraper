@@ -4,7 +4,8 @@ import { metaKeys } from '@/features/meta/api/keys';
 import { configKeys } from '@/features/settings/api/keys';
 import { useSaveConfig } from '@/features/settings/api/mutations/useSaveConfig';
 import type { Config } from '@/features/settings/types/config';
-import { makeConfig, makeMeta } from '@/test/fixtures';
+import { makeMeta } from '@/test/fixtures';
+import { makeConfig } from '@/test/settingsFixtures';
 import { createTestQueryClient, renderQueryHook } from '@/test/render';
 
 describe('useSaveConfig – saving settings (TanStack Query)', () => {

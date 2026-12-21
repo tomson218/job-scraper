@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockCompany } from '@/features/rules/api/mutations/useBlockCompany';
 import { makeOffer } from '@/test/fixtures';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('blockCompany', () => {
 	it('sends the company and returns how many offers were hidden', async () => {

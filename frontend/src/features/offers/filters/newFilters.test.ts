@@ -6,15 +6,22 @@ import { makeOffer } from '@/test/fixtures';
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
 
-describe('new filters: hybrid, abroad, experience, group, follow-up', () => {
+describe('new filters: hybrid, abroad, experience, categories, follow-up', () => {
 	it('toParams sends only the values that are set', () => {
-		const set = toParams(f({ hybrid: true, noAbroad: true, exp: 'unknown', group: 'Magazyn' }));
+		const set = toParams(
+			f({ hybrid: true, noAbroad: true, exp: 'unknown', categories: ['warehouse', 'backend.python'] }),
+		);
 		const empty = toParams(f());
-		const optionalKeys = ['hybrid', 'no_abroad', 'exp', 'group', 'followup'];
+		const optionalKeys = ['hybrid', 'no_abroad', 'exp', 'categories', 'followup'];
 
 		const result = { set: Object.fromEntries(set), keysInEmpty: optionalKeys.filter(k => empty.has(k)) };
 		const expected = {
-			set: expect.objectContaining({ hybrid: '1', no_abroad: '1', exp: 'unknown', group: 'Magazyn' }),
+			set: expect.objectContaining({
+				hybrid: '1',
+				no_abroad: '1',
+				exp: 'unknown',
+				categories: 'warehouse,backend.python',
+			}),
 			keysInEmpty: [],
 		};
 
@@ -52,7 +59,7 @@ describe('new filters: hybrid, abroad, experience, group, follow-up', () => {
 			hybrid: true,
 			noAbroad: true,
 			exp: '2',
-			group: 'Data / BI',
+			categories: ['data', 'backend.python'],
 			voiRemote: true,
 			voi: ['slaskie'],
 		});

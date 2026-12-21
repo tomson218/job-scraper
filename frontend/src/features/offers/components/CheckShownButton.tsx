@@ -6,7 +6,7 @@ import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { useFetchMatchingUids } from '@/features/offers/api/queries/useMatchingUids';
 import type { Filters } from '@/features/offers/types/filters';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /**
  * "Check this tab": the online check for the offers of this tab and filters (e.g. the Remote tab checks only remote offers),

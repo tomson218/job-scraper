@@ -13,7 +13,7 @@ import { Input } from '@/shared/components/ui/input';
 import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const isHttpUrl = (s: string) => /^https?:\/\/\S+$/i.test(s);
 const isEmpty = (s: string) => s === '';

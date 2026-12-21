@@ -2,7 +2,7 @@ import { Field, Section } from '@/shared/components/FormParts';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
 import type { RequirementsDraft } from '@/features/requirements/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: RequirementsDraft;

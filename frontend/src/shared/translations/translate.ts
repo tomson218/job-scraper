@@ -1,9 +1,9 @@
 // t('Offers') – the text in the current language. The English text is the key; the Polish dictionary (dictionary.ts)
 // must have every key (TypeScript checks it), so a missing translation fails the type check.
 // Parameters: t('{count} offer|{count} offers', { count: 3 }) – "|" separates plural forms (see plural.ts).
-import { dictionary, type TextKey } from '@/shared/i18n/dictionary';
-import { getLanguage, type Language } from '@/shared/i18n/language';
-import { hasPluralForms, pluralForm } from '@/shared/i18n/plural';
+import { dictionary, type TextKey } from '@/shared/translations/dictionary';
+import { getLanguage, type Language } from '@/shared/translations/language';
+import { hasPluralForms, pluralForm } from '@/shared/translations/plural';
 
 export type TextParams = Record<string, string | number>;
 

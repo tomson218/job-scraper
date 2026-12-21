@@ -12,7 +12,14 @@ export const LEVELS: [string, string][] = [
 	['senior', 'Senior'],
 	['unknown', 'no level'],
 ];
-export const ANY_GROUP = 'none';
+export const ENGLISH_LEVELS: [string, string][] = [
+	['a', 'A1–A2'],
+	['b', 'B1–B2'],
+	['c', 'C1–C2'],
+	['none', 'not stated'],
+];
+/** the working time of an offer that does not state it */
+export const NOT_STATED: [string, string] = ['none', 'not stated'];
 
 const isStatusAction = (a: RuleAction): a is { status: 'interesting' | 'rejected' | 'hidden' } => 'status' in a;
 export const actionKey = (a: RuleAction) => (isStatusAction(a) ? a.status : 'starred');

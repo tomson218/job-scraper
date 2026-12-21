@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { useLanguage } from '@/shared/i18n/useLanguage';
+import { useLanguage } from '@/shared/translations/useLanguage';
 
 /**
  * Renders the panel again from scratch when the language changes, so every t() call gives the new text. Kept below

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { authKeys } from '@/features/auth/api/keys';
 import { useLogout } from '@/features/auth/api/mutations/useLogout';
 import { configKeys } from '@/features/settings/api/keys';
-import { makeConfig, makeUser } from '@/test/fixtures';
+import { makeUser } from '@/test/fixtures';
+import { makeConfig } from '@/test/settingsFixtures';
 import { renderQueryHook } from '@/test/render';
 
 describe('useLogout – logging out (TanStack Query)', () => {

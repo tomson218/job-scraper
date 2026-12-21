@@ -1,7 +1,7 @@
 import { Handshake, MailCheck, MessageSquare, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { OfferAction } from '@/features/offers/types/actions';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	act: (action: OfferAction) => () => void;

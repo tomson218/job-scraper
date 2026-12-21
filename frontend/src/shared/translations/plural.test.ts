@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pluralForm } from '@/shared/i18n/plural';
+import { pluralForm } from '@/shared/translations/plural';
 
 const POLISH = '{count} oferta|{count} oferty|{count} ofert';
 

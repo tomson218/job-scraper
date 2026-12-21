@@ -9,7 +9,7 @@ import type { RoleLimits } from '@/features/cv/model/roles';
 import { mergeSkills } from '@/features/cv/model/profile';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
 import { Label } from '@/shared/components/ui/label';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	profile: CvProfile;

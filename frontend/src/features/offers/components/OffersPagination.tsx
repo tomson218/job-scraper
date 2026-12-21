@@ -8,7 +8,7 @@ import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { OffersPage } from '@/features/offers/types/requests';
 import { cn } from '@/shared/lib/utils';
 import { Label } from '@/shared/components/ui/label';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Page numbers to show: 1 … (current ±1) … last. */
 export function pageNumbers(page: Paging['page'], pages: Paging['page']): (Paging['page'] | '…')[] {

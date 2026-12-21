@@ -1,8 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { makeRequirements } from '@/test/fixtures';
+import { makeRequirements } from '@/test/settingsFixtures';
 import { renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function openRequirements() {
 	const r = renderRoute('/requirements');

@@ -2,7 +2,7 @@ import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useCreateSection } from '@/features/sections/api/mutations/useCreateSection';
 import { useSections } from '@/features/sections/api/queries/useSections';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 import { renderQueryHook } from '@/test/render';
 
 describe('useCreateSection – a new named section', () => {

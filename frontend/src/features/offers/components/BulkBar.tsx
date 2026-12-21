@@ -5,11 +5,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { STATUS_LABEL } from '@/features/offers/lib/format';
 import { AddToSectionSelect } from '@/features/sections/components/AddToSectionSelect';
 import type { Section } from '@/features/sections/types/section';
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { OfferSelection } from '@/features/offers/types/ui';
 import type { OfferStatus } from '@/features/offers/types/status';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Sections the selected offers can be moved to (same order as the tabs). */
 const MOVE_TARGETS: { status: OfferStatus; label: TextKey }[] = [

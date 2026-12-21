@@ -1,14 +1,14 @@
-import { locale } from '@/shared/i18n/language';
+import { locale } from '@/shared/translations/language';
 import { PageState } from '@/shared/components/Page';
 import { useSalaries } from '@/features/market/api/queries/useSalaries';
 import type { Salaries, SalaryRow } from '@/features/market/types/salaries';
-import { t } from '@/shared/i18n/translate';
+import { label as tl, t } from '@/shared/translations/translate';
 
 function Row({ row }: { row: SalaryRow }) {
 	const typical = row.typical.toLocaleString(locale());
 	return (
 		<tr>
-			<th scope='row'>{row.group}</th>
+			<th scope='row'>{tl(row.group)}</th>
 			<td>{row.region}</td>
 			<td className='num'>{typical} PLN</td>
 			<td className='num'>{row.count}</td>
@@ -16,10 +16,8 @@ function Row({ row }: { row: SalaryRow }) {
 	);
 }
 
-function emptyText({ groups, min_offers }: Salaries): string {
-	if (groups === 0) return t('Add job title groups in Settings to compare salaries.');
-	return t('No group has {count} offers with a salary in PLN yet.', { count: min_offers });
-}
+const emptyText = ({ min_offers }: Salaries) =>
+	t('No job category has {count} offers with a salary in PLN yet.', { count: min_offers });
 
 function SalaryTable({ salaries }: { salaries: Salaries }) {
 	const { rows } = salaries;
@@ -31,7 +29,7 @@ function SalaryTable({ salaries }: { salaries: Salaries }) {
 		<table className='data-table' aria-label={t('Typical pay')}>
 			<thead>
 				<tr>
-					<th scope='col'>{t('Job title group')}</th>
+					<th scope='col'>{t('Job category')}</th>
 					<th scope='col'>{t('Region')}</th>
 					<th scope='col' className='num'>
 						{t('Typical per month')}
@@ -50,7 +48,7 @@ function SalaryTable({ salaries }: { salaries: Salaries }) {
 	);
 }
 
-/** Typical pay per job title group and region (the filters above do not apply here). */
+/** Typical pay per job category and region (the filters above do not apply here). */
 export function SalarySection() {
 	const salaries = useSalaries();
 	return (
