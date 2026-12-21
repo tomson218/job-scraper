@@ -47,6 +47,10 @@ tags:
     description: Panel accounts – register, log in, refresh, log out (JWTs in HttpOnly cookies)
   - name: admin
     description: Admins only – account roles and corrections of the shared offers (anyone else gets 403)
+  - name: google
+    description: >-
+      Gmail and Google Calendar of the user's own Google account – the top-offers e-mail, interview events, interview
+      suggestions read from Gmail. Needs the user's OAuth client in data/google_client_secret.json.
   - name: system
     description: Health check and this documentation
 
@@ -314,7 +318,8 @@ paths:
       summary: Change one offer (status, favourite, note, CV sent)
       description: >-
         Send only the fields to change. `applied_cv` remembers which CV profile was sent with the application.
-        `company_url` is shared by every account, so only an admin may send it (403 otherwise).
+        `company_url` is shared by every account, so only an admin may send it (403 otherwise). A changed
+        `interview_at` also goes to Google Calendar when `google.calendar` is on (`calendar` or `calendar_error`).
       operationId: patchOffer
       parameters:
         - { name: uid, in: path, required: true, schema: { type: string }, example: 9640ebed9d3e5a86 }
@@ -338,7 +343,7 @@ paths:
           description: "`ok` is false when no offer has this uid"
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/OkResult" }
+              schema: { $ref: "#/components/schemas/CalendarSyncResult" }
               example: { ok: true }
         "400":
           description: Invalid status or CV profile id
@@ -793,6 +798,164 @@ paths:
                 required: [sent, to]
         "400":
           description: Missing settings or the SMTP server refused (message in Polish)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/status:
+    get:
+      tags: [google]
+      summary: Whether Google is set up and connected for the logged-in account
+      description: "`redirect_uri` is the address to register in the OAuth client (Authorized redirect URIs). Never returns tokens."
+      operationId: googleStatus
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleStatus" }
+
+  /google/connect:
+    post:
+      tags: [google]
+      summary: Google's consent link for the logged-in account
+      description: >-
+        The panel sends the browser to `url`. The response also sets a short-lived nonce cookie (SameSite=Lax) that the
+        callback checks, so the connection finishes only in the browser that started it.
+      operationId: googleConnect
+      responses:
+        "200":
+          description: The consent link
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string } }, required: [url] }
+        "400":
+          description: No OAuth client in data/google_client_secret.json
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/callback:
+    get:
+      tags: [google]
+      summary: Where Google sends the browser back after the consent screen (public)
+      description: >-
+        Checks the signed `state` (10 minutes, the same browser), saves the tokens and redirects to
+        `/settings?google=connected&email=...` or `/settings?google=error&message=...`.
+      operationId: googleCallback
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string }, description: Set by Google when the user cancelled }
+      security: []
+      responses:
+        "302": { description: Back to the Settings page }
+
+  /google/connection:
+    delete:
+      tags: [google]
+      summary: Disconnect Google
+      description: Revokes the access at Google (best effort) and forgets the tokens and the interview suggestions.
+      operationId: googleDisconnect
+      responses:
+        "200":
+          description: Disconnected
+          content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+
+  /google/top-offers:
+    post:
+      tags: [google]
+      summary: Send the top-offers e-mail now
+      description: >-
+        The `top_count` open offers that match the CV profiles best, sent from and to the connected Gmail address.
+        After every fetch the same e-mail goes out automatically when `google.top_offers` is on and the list changed.
+      operationId: googleSendTopOffers
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { sent: { type: boolean }, offers: { type: integer }, to: { type: string } }
+                required: [sent, offers, to]
+        "400":
+          description: Not connected, no CV profile, no matching offer, or Gmail refused
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews:
+    get:
+      tags: [google]
+      summary: Interview suggestions read from Gmail, waiting for a decision
+      operationId: googleInterviewSuggestions
+      responses:
+        "200":
+          description: Newest e-mail first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { suggestions: { type: array, items: { $ref: "#/components/schemas/InterviewSuggestion" } } }
+                required: [suggestions]
+
+  /google/interviews/scan:
+    post:
+      tags: [google]
+      summary: Read recent interview invitations in Gmail now
+      description: >-
+        Read-only search of the last `google.scan_days` days for interview words; e-mails naming a company you applied
+        to become suggestions (the date from an attached invite, otherwise from the text). Runs after every fetch too
+        when `google.scan_inbox` is on.
+      operationId: googleScanInterviews
+      responses:
+        "200":
+          description: Read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { messages: { type: integer }, suggested: { type: integer } }
+                required: [messages, suggested]
+        "400":
+          description: Not connected or Gmail refused
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews/{suggestion_id}/accept:
+    post:
+      tags: [google]
+      summary: Accept a suggestion – the offer gets the interview date and the status "interview"
+      description: With `google.calendar` on, the interview is also added to Google Calendar.
+      operationId: googleAcceptInterview
+      parameters:
+        - { name: suggestion_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { interview_at: { type: string, example: "2026-12-31T14:30" } }
+              required: [interview_at]
+      responses:
+        "200":
+          description: Accepted
+          content: { application/json: { schema: { $ref: "#/components/schemas/CalendarSyncResult" } } }
+        "400":
+          description: The date is missing or not like 2026-12-31T14:30
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such suggestion waiting for a decision
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews/{suggestion_id}/dismiss:
+    post:
+      tags: [google]
+      summary: Dismiss a suggestion (the same e-mail is never suggested again)
+      operationId: googleDismissInterview
+      parameters:
+        - { name: suggestion_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Dismissed
+          content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+        "404":
+          description: No such suggestion waiting for a decision
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /sections:
@@ -1419,6 +1582,46 @@ components:
       type: object
       properties: { ok: { type: boolean } }
       required: [ok]
+    CalendarSyncResult:
+      type: object
+      description: "`calendar` / `calendar_error` only when the interview date changed and Google Calendar is on"
+      properties:
+        ok: { type: boolean }
+        calendar: { type: string, enum: [created, updated, removed] }
+        calendar_error: { type: string }
+      required: [ok]
+    GoogleStatus:
+      type: object
+      properties:
+        configured: { type: boolean, description: data/google_client_secret.json holds an OAuth client }
+        connected: { type: boolean }
+        email: { type: string }
+        connected_at: { type: string }
+        redirect_uri: { type: string, example: "http://127.0.0.1:5055/api/google/callback" }
+      required: [configured, connected, email, connected_at, redirect_uri]
+    GoogleSettings:
+      type: object
+      description: What the Google integration may do (per account)
+      properties:
+        top_offers: { type: boolean, description: Send the top-offers e-mail after every fetch }
+        top_count: { type: integer, minimum: 1, maximum: 30 }
+        calendar: { type: boolean, description: Put interviews in Google Calendar }
+        scan_inbox: { type: boolean, description: Read Gmail for interview invitations after every fetch }
+        scan_days: { type: integer, minimum: 1, maximum: 60 }
+        time_zone: { type: string, example: Europe/Warsaw }
+    InterviewSuggestion:
+      type: object
+      properties:
+        id: { type: integer }
+        uid: { type: string }
+        title: { type: string }
+        company: { type: string }
+        interview_at: { type: string, description: "YYYY-MM-DDTHH:MM, YYYY-MM-DD (no time found) or '' (no date found)" }
+        subject: { type: string }
+        sender: { type: string }
+        snippet: { type: string }
+        received_at: { type: string }
+      required: [id, uid, title, interview_at, subject, sender, snippet, received_at]
     OfferStatus: { type: string, enum: [new, interesting, applied, interview, rejected, hidden] }
     Tab:
       type: string
@@ -1904,6 +2107,7 @@ components:
         port: { type: integer }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        google: { $ref: "#/components/schemas/GoogleSettings" }
         saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
         ui_language: { type: string, enum: [en, pl], description: "Language of the panel (per account); missing = English" }
@@ -1925,6 +2129,7 @@ components:
         alive_check: { $ref: "#/components/schemas/AliveCheckConfig" }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        google: { $ref: "#/components/schemas/GoogleSettings" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
         ui_language: { type: string, enum: [en, pl], description: "Other values are ignored" }
     Meta:

@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -132,6 +132,31 @@ CREATE TABLE IF NOT EXISTS cv_files (
     size INTEGER NOT NULL,
     uploaded TEXT NOT NULL,
     PRIMARY KEY (user_id, profile_id)
+);
+
+-- each account's link to its own Google account (version 17): Gmail and Calendar used on the user's behalf
+CREATE TABLE IF NOT EXISTS google_accounts (
+    user_id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL DEFAULT '',
+    refresh_token TEXT NOT NULL,
+    access_token TEXT NOT NULL DEFAULT '',
+    expires_at REAL NOT NULL DEFAULT 0,     -- Unix time when access_token stops working
+    connected_at TEXT NOT NULL
+);
+
+-- interviews found in the user's Gmail (version 17), waiting until the user accepts or dismisses them
+CREATE TABLE IF NOT EXISTS interview_suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    message_id TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    interview_at TEXT NOT NULL DEFAULT '',  -- YYYY-MM-DDTHH:MM, '' = the e-mail named no date
+    subject TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    snippet TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'pending',  -- pending / accepted / dismissed
+    UNIQUE (user_id, message_id, uid)
 );
 """
 # columns added in version 2 (ALTER TABLE for existing databases)

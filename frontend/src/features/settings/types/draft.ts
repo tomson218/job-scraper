@@ -2,6 +2,7 @@
 // CV profiles are edited by a separate view (/cv), so they are not here.
 import type { AliveCheckConfig, Config, Rule } from '@/features/settings/types/config';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { GoogleSettings } from '@/features/google/types/googleSettings';
 
 export interface Draft {
 	/** phrases as textarea text (one per line) */
@@ -31,4 +32,5 @@ export interface Draft {
 	travelAfter: boolean;
 	/** email notifications – password: '' = keep the stored one */
 	notify: NotifyConfig;
+	google: GoogleSettings;
 }

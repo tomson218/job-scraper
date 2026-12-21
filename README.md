@@ -142,6 +142,11 @@ automatic rejection) and preferences, also served as Markdown for AI agents at `
 **Account** – log in with e-mail and password; **EN / PL** language saved to the account; e-mail notifications about
 new offers worth a look (any SMTP server).
 
+**Google (Gmail and Calendar)** – connect your own Google account to get your **top N CV matches** by Gmail after every
+fetch, put **interviews in Google Calendar** (moved and removed with the date), and find **interview invitations in
+Gmail**: e-mails from companies you applied to become suggestions with the date read from the invite or the text –
+you accept (or correct) them, nothing goes into the calendar without your click.
+
 ### For admins
 
 Because the offers are shared, only an **admin** changes them. An admin has an **admin** badge next to the e-mail in
@@ -401,6 +406,22 @@ To restore: stop the app, delete `data/offers.db-wal` and `data/offers.db-shm` i
 - **E-mail notifications** – after every fetch, one e-mail with the new offers a rule starred / marked interesting
   and, optionally, those with a CV match of at least N%. Any SMTP server (Gmail: `smtp.gmail.com`, STARTTLS, 587, an
   [app password](https://support.google.com/accounts/answer/185833)); **Send a test e-mail** checks it.
+- **Google (Gmail and Calendar)** – off until you connect it. One-time setup in
+  [Google Cloud Console](https://console.cloud.google.com/): create a project, enable the **Gmail API** and the
+  **Google Calendar API**, set up the **OAuth consent screen** (External, add your Gmail address as a test user) and
+  create an **OAuth client ID** (*Web application*) with the redirect URI shown in Settings
+  (`http://127.0.0.1:5055/api/google/callback` locally). Download its JSON as **`data/google_client_secret.json`**, then
+  click **Connect Google**. While the consent screen is in *Testing*, Google ends the sign-in after 7 days – switch it
+  to *In production* (an unverified app just for you) to stay connected. Then turn on:
+  - **top offers e-mail** – after every fetch, the N open offers that match your CVs best, from and to your Gmail
+    (only when the list changed; **Send now** always sends);
+  - **Google Calendar** – saving an interview date creates or moves its event (reminders a day and an hour before),
+    clearing it removes the event;
+  - **interview invitations** – after every fetch (or **Read Gmail now**) recent e-mails with interview words are read
+    (read-only); those naming a company you applied to are listed under **Interview suggestions**.
+
+  The tokens stay in the local database, nothing read from Gmail leaves your computer, **Disconnect** revokes the access
+  and forgets what was read.
 - **Follow-up** days, **offer liveness** (check after every fetch, check again after N hours), **job boards** on / off
   (and the list URLs of solid.jobs and inhire.io), **recent fetches**, **Account** (role, language, log in with
   another account).
@@ -431,6 +452,8 @@ the specification.
 | `settings.py` | `GET` / `PUT /api/config` |
 | `requirements.py` | `GET /api/requirements.md` |
 | `notify.py` | `POST /api/notify/test` |
+| `google.py` | `GET /api/google/status`, `POST /api/google/connect`, `GET /api/google/callback` (public: Google's redirect), `DELETE /api/google/connection`, `POST /api/google/top-offers` |
+| `google_interviews.py` | `GET /api/google/interviews`, `POST /api/google/interviews/scan`, `POST /api/google/interviews/<id>/accept`, `/dismiss` |
 | `applications.py` | `GET /api/applications/stats` |
 | `market.py` | `GET /api/market/skills`, `GET /api/market/salaries` |
 | `cv.py` | `GET /api/cv/roles`, `POST /api/cv/extract`, `POST` / `GET` / `DELETE /api/cv/<profile_id>/file` (stored as a BLOB), `GET` / `POST /api/cv/tailor/<uid>` |
@@ -467,6 +490,7 @@ backend/                  Python (Flask) – API + scraper
     jobs/                 background jobs: runner, online check (alive.py), commute, notifications; CLI entry points
     cv/                   CV files (BLOBs), details, the tailored CV, match score, job titles of the profiles
     rules/                automatic rules and blacklists
+    google/               Gmail and Google Calendar (OAuth, top offers e-mail, interview events, invitations in Gmail)
     insights/             market, pace, typical pay, application outcomes
     offers/               reposts, interview .ics, job requirements, saved views, the skills filter
     demo/                 made-up offers and a demo account for the README screenshots

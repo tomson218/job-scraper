@@ -8,6 +8,7 @@ from scraper.cv import cv_details, cv_files, fit
 from scraper.storage import db
 from scraper.parsing import regions
 from scraper.jobs import notify
+from scraper.google import google_settings
 from scraper.insights import pace
 from scraper.offers import requirements, requirements_markdown, views
 from scraper.rules import rules
@@ -26,6 +27,7 @@ def config_with_files(cfg: dict) -> dict:
     out["notify"] = notify.public(cfg.get("notify"))  # never the SMTP password
     out["cv_profiles"] = [{**p, "file": cv_files.info(current_user_id(), p["id"])} for p in fit.normalize_profiles(cfg.get("cv_profiles"))]
     out["cv_details"] = cv_details.normalize(cfg.get("cv_details"))
+    out["google"] = google_settings.normalize(cfg.get("google"))
     return out
 
 
@@ -111,7 +113,8 @@ _LIST_FIELDS = {"keywords": _phrases, "exclude_keywords": _phrases, "cv_profiles
 _SENT_FIELDS = {"max_pages": int, "headless": bool, "location": str, "rules": rules.normalize_rules,
                 "blacklist": rules.normalize_blacklist, "rules_auto": bool,
                 "followup_days": _followup_days, "requirements": requirements.normalize,
-                "saved_views": views.normalize, "cv_details": cv_details.normalize}
+                "saved_views": views.normalize, "cv_details": cv_details.normalize,
+                "google": google_settings.normalize}
 
 
 def _save_lists(new: dict, cfg: dict) -> None:

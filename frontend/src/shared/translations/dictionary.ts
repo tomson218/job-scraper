@@ -2,6 +2,7 @@
 import { categoriesPl } from '@/shared/translations/pl/categories';
 import { commonPl } from '@/shared/translations/pl/common';
 import { cvPl } from '@/shared/translations/pl/cv';
+import { googlePl } from '@/shared/translations/pl/google';
 import { insightsPl } from '@/shared/translations/pl/insights';
 import { offerActionsPl } from '@/shared/translations/pl/offerActions';
 import { offerFiltersPl } from '@/shared/translations/pl/offerFilters';
@@ -18,6 +19,7 @@ export const dictionary = {
 	...sectionsPl,
 	...cvPl,
 	...settingsPl,
+	...googlePl,
 	...searchPl,
 	...insightsPl,
 	...categoriesPl,

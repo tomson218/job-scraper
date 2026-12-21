@@ -83,7 +83,7 @@ class Runner:
         stats = self._fetch_all(enabled, ctx, cfg, started)
         if run_options.is_alive_check_wanted(cfg, check_alive) and not self._stop.is_set():
             self._alive(run_options.alive_config(), None)
-        self.state.update(travel={}, rules={}, notify={})
+        self.state.update(travel={}, rules={}, notify={}, google={})
         self._after_fetch_all(started)
         self.state.update(current="", finished=db.now(), phase="")
         self.log("Done.")
@@ -119,14 +119,20 @@ class Runner:
             self._after_fetch(user_id, started)
 
     def _after_fetch(self, user_id: int, started: str) -> None:
-        """One account's part after a fetch: commute from their home, their rules, their e-mail."""
+        """One account's part after a fetch: commute from their home, their rules, their e-mails, Google."""
         ucfg = settings_store.load(user_id)
         if run_options.is_travel_after_fetch(ucfg) and not self._stop.is_set():
             self._travel(ucfg, user_id, None)
         if run_options.is_rules_auto(ucfg) and not self._stop.is_set():
             self._rules(ucfg, user_id)
         if not self._stop.is_set():
-            self._notify(settings_store.load(user_id), user_id, started)
+            self._mail(settings_store.load(user_id), user_id, started)
+
+    def _mail(self, cfg: dict, user_id: int, started: str) -> None:
+        """After the rules (they decide what is starred): the SMTP notification, then Google."""
+        self._notify(cfg, user_id, started)
+        if not self._stop.is_set():
+            self._google(cfg, user_id)
 
     def _backup(self) -> None:
         """A failed backup is reported, but does not stop the fetch."""
@@ -219,6 +225,17 @@ class Runner:
             self.log(f"Notifications: error – {e}")
             res = {"error": str(e)}
         self.state.setdefault("notify", {})[user_id] = res
+        return res
+
+    def _google(self, cfg: dict, user_id: int) -> dict:
+        """The top-offers e-mail and interview invitations from Gmail (when the account connected Google)."""
+        from scraper.google import google_jobs
+        try:
+            res = google_jobs.after_fetch(cfg, user_id, self.log)
+        except Exception as e:
+            self.log(f"Google: error – {e}")
+            res = {"error": str(e)}
+        self.state.setdefault("google", {})[user_id] = res
         return res
 
 

@@ -2,6 +2,7 @@
 import type { Meta } from '@/features/meta/types/meta';
 import type { Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
+import type { CalendarSync } from '@/shared/common/calendarSync';
 
 export interface OffersPage {
 	offers: Offer[];
@@ -49,7 +50,8 @@ export interface EditOfferResult {
 export type FollowupAction = 'reminded' | 'replied' | 'declined' | 'interview';
 
 /** Response of PATCH /api/offers/<uid> – `ok` = false when there is no offer with that uid. */
-export interface PatchOfferResult {
+/** With Google Calendar on, a changed interview date also says what happened to its event. */
+export interface PatchOfferResult extends CalendarSync {
 	ok: boolean;
 }
 

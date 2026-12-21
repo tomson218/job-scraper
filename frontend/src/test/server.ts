@@ -4,6 +4,7 @@
 import { setupServer } from 'msw/node';
 import { authHandlers } from '@/test/mock/authHandlers';
 import { cvHandlers } from '@/test/mock/cvHandlers';
+import { googleHandlers } from '@/test/mock/googleHandlers';
 import { jobHandlers } from '@/test/mock/jobHandlers';
 import { offerHandlers } from '@/test/mock/offerHandlers';
 import { ruleHandlers } from '@/test/mock/ruleHandlers';
@@ -19,6 +20,7 @@ export const handlers = [
 	...sectionHandlers,
 	...cvHandlers,
 	...jobHandlers,
+	...googleHandlers,
 ];
 
 export const server = setupServer(...handlers);

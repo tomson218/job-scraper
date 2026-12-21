@@ -15,6 +15,7 @@ import type { Draft } from '@/features/settings/types/draft';
 import { Section, SwitchRow } from '@/shared/components/FormParts';
 import { RulesEditor } from '@/features/rules/components/RulesEditor';
 import { NotifySection } from '@/features/settings/components/NotifySection';
+import { GoogleSection } from '@/features/google/components/GoogleSection';
 import { TravelSection } from '@/features/settings/components/TravelSection';
 import type { RulesPreviewBody } from '@/features/rules/types/rules';
 
@@ -111,6 +112,8 @@ function SettingsForm({ initial, meta }: { initial: Config; meta: Meta }) {
 			<TravelSection draft={d} onChange={set} />
 
 			<NotifySection draft={d} onChange={set} />
+
+			<GoogleSection settings={d.google} onChange={google => set({ google })} />
 
 			<ChecksSection draft={d} onChange={set} />
 
