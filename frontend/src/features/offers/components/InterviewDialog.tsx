@@ -65,7 +65,7 @@ export function InterviewDialog({ offer, filters, paging, onClose }: Props) {
 					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
-						save({ interview_at: at, status: 'interview' }, t('Interview saved – good luck!'));
+						save({ interview_at: at, status: 'interview' }, t('Interview saved. Good luck!'));
 					}}>
 					<DialogHeader>
 						<DialogTitle>{t('Interview')}</DialogTitle>

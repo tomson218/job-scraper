@@ -120,7 +120,7 @@ export function CvFile({ profileId, profileName, file, onUploaded, onDeleted }: 
 				</fieldset>
 			) : (
 				<p className='text-hint'>
-					{t('No file – upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).')}
+					{t('No file yet. Upload the CV you send with this profile (PDF, DOCX, TXT, up to 10 MB).')}
 				</p>
 			)}
 			<FilePickButton

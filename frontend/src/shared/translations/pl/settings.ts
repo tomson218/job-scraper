@@ -11,7 +11,7 @@ export const settingsPl = {
 		'Pobiera, sprawdza i poprawia oferty wspólne dla wszystkich kont',
 	'Logged in as': 'Zalogowano jako',
 	'Panel language': 'Język panelu',
-	'Saved to your account and applied at once – unsaved changes on this page are discarded.':
+	'Saved to your account and applied at once. Unsaved changes on this page are discarded.':
 		'Zapisywany na koncie i stosowany od razu – niezapisane zmiany na tej stronie przepadają.',
 	'Log in with another account': 'Zaloguj się na inne konto',
 	'Language not saved: {message}': 'Nie zapisano języka: {message}',
@@ -75,8 +75,8 @@ export const settingsPl = {
 	'Offer list addresses': 'Adresy list ofert',
 	'one address per line, {kw} = phrase': 'jeden adres w wierszu, {kw} = fraza',
 	'Offer link pattern': 'Wzorzec linku do oferty',
-	'Computing the commute – progress at the top of the page': 'Liczenie dojazdu – postęp na górze strony',
-	'Another task is running – try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
+	'Computing the commute. Progress shows at the top of the page': 'Liczenie dojazdu – postęp na górze strony',
+	'Another task is running. Try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
 	Commute: 'Dojazd',
 	'distance and driving time from home to the workplace (OpenStreetMap)':
 		'odległość i czas jazdy z domu do miejsca pracy (OpenStreetMap)',
@@ -110,12 +110,12 @@ export const settingsPl = {
 	'STARTTLS (port 587)': 'STARTTLS (port 587)',
 	'SSL/TLS (port 465)': 'SSL/TLS (port 465)',
 	'no encryption': 'bez szyfrowania',
-	'saved – leave empty to keep it': 'zapisane – zostaw puste, aby zachować',
+	'saved. Leave empty to keep it': 'zapisane – zostaw puste, aby zachować',
 	'for Gmail: an app password': 'dla Gmaila: hasło aplikacji',
 	'Test e-mail sent to {to}': 'Wysłano testowy e-mail na {to}',
 	'Not sent: {message}': 'Nie wysłano: {message}',
 	'E-mail notifications': 'Powiadomienia e-mail',
-	'after every fetch – about new offers worth a look': 'po każdym pobraniu – o nowych ofertach wartych uwagi',
+	'after every fetch, about new offers worth a look': 'po każdym pobraniu – o nowych ofertach wartych uwagi',
 	'Send notifications': 'Wysyłaj powiadomienia',
 	'SMTP server': 'Serwer SMTP',
 	'e.g. smtp.gmail.com': 'np. smtp.gmail.com',
@@ -129,19 +129,19 @@ export const settingsPl = {
 	'Also offers with a CV match from (%)': 'Także oferty z dopasowaniem CV od (%)',
 	'0 = do not send by match': '0 = nie wysyłaj według dopasowania',
 	'Send a test e-mail': 'Wyślij testowy e-mail',
-	'uses the saved settings – click "Save" first. The password is stored in data/config.json.':
+	'uses the saved settings, so click "Save" first. The password is stored in data/config.json.':
 		'używa zapisanych ustawień – najpierw kliknij „Zapisz”. Hasło jest przechowywane w data/config.json.',
 	'e.g. analityk, data': 'np. analityk, data',
 	'Undid {count} change|Undid {count} changes':
 		'Cofnięto {count} zmianę|Cofnięto {count} zmiany|Cofnięto {count} zmian',
-	' ({count} you changed by hand – left as they are)': ' ({count} zmienionych ręcznie – zostawione bez zmian)',
+	' ({count} you changed by hand stay as they are)': ' ({count} zmienionych ręcznie – zostawione bez zmian)',
 	'Rules changed {count} offer|Rules changed {count} offers':
 		'Reguły zmieniły {count} ofertę|Reguły zmieniły {count} oferty|Reguły zmieniły {count} ofert',
 	'Rules: nothing to change': 'Reguły: nic do zmiany',
 	'Applies the rules and blacklists from Settings to new offers you have not touched yet':
 		'Stosuje reguły i czarne listy z Ustawień do nowych ofert, których jeszcze nie ruszałeś',
 	'Apply rules': 'Zastosuj reguły',
-	'Last time: {when} – {count} offer|Last time: {when} – {count} offers':
+	'Last time: {when}, {count} offer|Last time: {when}, {count} offers':
 		'Ostatnio: {when} – {count} oferta|Ostatnio: {when} – {count} oferty|Ostatnio: {when} – {count} ofert',
 	'Undo rules': 'Cofnij reguły',
 	'New rule': 'Nowa reguła',
@@ -150,7 +150,7 @@ export const settingsPl = {
 		'Sprawdzanie {count} oferty – potem kliknij ponownie „Podgląd”|Sprawdzanie {count} ofert – potem kliknij ponownie „Podgląd”|Sprawdzanie {count} ofert – potem kliknij ponownie „Podgląd”',
 	'Rules preview': 'Podgląd reguł',
 	'Preview: what will the rules do?': 'Podgląd: co zrobią reguły?',
-	'computed from the unsaved form – nothing changes in the offers':
+	'computed from the unsaved form. Nothing changes in the offers':
 		'liczone z niezapisanego formularza – w ofertach nic się nie zmienia',
 	'The rules will look at {candidates} offers (new, not starred, not touched by rules) and change {total}.':
 		'Reguły przejrzą {candidates} ofert (nowe, bez gwiazdki, nieruszane przez reguły) i zmienią {total}.',
@@ -195,7 +195,7 @@ export const settingsPl = {
 	'Minimum salary (PLN/month)': 'Minimalna pensja (PLN/mies.)',
 	'PLN/month': 'PLN/mies.',
 	Preferences: 'Preferencje',
-	'they do not block offers – they help the AI agent judge what suits you':
+	'they do not block offers. They help the AI agent judge what suits you':
 		'nie blokują ofert – pomagają agentowi AI ocenić, co Ci pasuje',
 	'Expected salary': 'Oczekiwane wynagrodzenie',
 	'PLN gross / month': 'PLN brutto / mies.',
@@ -210,12 +210,12 @@ export const settingsPl = {
 	'Important benefits': 'Ważne benefity',
 	'e.g. private healthcare, Multisport': 'np. prywatna opieka medyczna, Multisport',
 	'Notes for the AI agent': 'Notatki dla agenta AI',
-	'in your own words – what you are looking for and what not': 'własnymi słowami – czego szukasz, a czego nie',
+	'in your own words: what you are looking for and what not': 'własnymi słowami – czego szukasz, a czego nie',
 	'e.g. I am looking for a data job (SQL, Power BI). Warehouse only on an employment contract and no night shifts. Not interested in sales or call centres.':
 		'np. Szukam pracy z danymi (SQL, Power BI). Magazyn tylko na umowę o pracę i bez nocnych zmian. Nie interesuje mnie sprzedaż ani call center.',
 	'What you expect from a job. Also saved to the file': 'Czego oczekujesz od pracy. Zapisywane także do pliku',
 	'preview:': 'podgląd:',
-	'– the AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.':
+	'The AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.':
 		'– agent AI (np. Claude Code) czyta go, gdy pomaga Ci szukać pracy i aplikować.',
 	'My requirements': 'Moje wymagania',
 	'Requirements saved': 'Zapisano wymagania',
@@ -243,7 +243,7 @@ export const settingsPl = {
 	'Technologies I avoid': 'Technologie, których unikam',
 	'one per line or comma-separated, e.g. PHP, WordPress': 'jedna w wierszu lub po przecinku, np. PHP, WordPress',
 	'Role:': 'Rola:',
-	'Admin – you can fetch, check and correct the offers every account shares':
+	'Admin: you can fetch, check and correct the offers every account shares':
 		'Administrator – pobierasz, sprawdzasz i poprawiasz oferty wspólne dla wszystkich kont',
-	'User – you change your own statuses, stars and notes': 'Użytkownik – zmieniasz własne statusy, gwiazdki i notatki',
+	'User: you change your own statuses, stars and notes': 'Użytkownik – zmieniasz własne statusy, gwiazdki i notatki',
 } as const satisfies Record<string, string>;

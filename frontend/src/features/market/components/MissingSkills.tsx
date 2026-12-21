@@ -14,8 +14,8 @@ const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
 export function MissingSkills({ skills, role }: Props) {
 	const heading =
 		role === ''
-			? t('Learn first – most demanded in your offers, missing from your CV')
-			: t('Learn first – most demanded in {role} offers, missing from your CV', { role });
+			? t('Learn first: most demanded in your offers, missing from your CV')
+			: t('Learn first: most demanded in {role} offers, missing from your CV', { role });
 	return (
 		<section className='stack-sm' aria-label={t('Learn first')}>
 			<h2 className='text-sm font-semibold'>{heading}</h2>

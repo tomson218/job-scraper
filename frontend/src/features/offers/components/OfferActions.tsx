@@ -98,13 +98,13 @@ export function OfferActions({ offer: o, act, onApply }: Props) {
 					</span>
 				)}
 				<ApplyWithCv offer={o} onApply={onApply} />
-				<menu className='flex gap-1' aria-label={t('Offer actions')}>
+				<menu className='flex flex-wrap gap-1' aria-label={t('Offer actions')}>
 					<li>
 						<ActionButton
 							on={!!o.starred}
 							label={t('Starred')}
 							onClick={act('star')}
-							className={o.starred ? 'border-star text-star bg-transparent!' : ''}>
+							className={o.starred ? 'text-star' : ''}>
 							<Star className={o.starred ? 'fill-current' : ''} />
 						</ActionButton>
 					</li>

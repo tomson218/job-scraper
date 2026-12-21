@@ -13,8 +13,8 @@ import { t } from '@/shared/translations/translate';
 const offerName = (s: InterviewSuggestion) => [s.title, s.company].filter(Boolean).join(' – ');
 
 function dateHint(s: InterviewSuggestion): string | undefined {
-	if (!s.interview_at) return t('no date in the e-mail – type it');
-	return isDateOnly(s.interview_at) ? t('no time in the e-mail – check it') : undefined;
+	if (!s.interview_at) return t('no date in the e-mail. Type it in');
+	return isDateOnly(s.interview_at) ? t('no time in the e-mail. Check it') : undefined;
 }
 
 /** One interview found in Gmail: the user confirms (or corrects) the date, or dismisses it. */
@@ -30,7 +30,7 @@ export function SuggestionRow({ suggestion: s }: { suggestion: InterviewSuggesti
 			{ id: s.id, interview_at: at },
 			{
 				onSuccess: r => {
-					toast.success(t('Interview saved – good luck!'));
+					toast.success(t('Interview saved. Good luck!'));
 					toastCalendarSync(r);
 				},
 				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),

@@ -23,7 +23,7 @@ const hasExpired = (stats: Stats) => stats.dead > 0;
 function describeDatabase(isError: boolean, stats?: Stats, run?: Run): string {
 	if (isError) return t('No connection to the server');
 	if (!stats) return t('loading…');
-	if (!hasOffers(stats)) return t('The database is empty – start by fetching offers');
+	if (!hasOffers(stats)) return t('The database is empty. Start by fetching offers');
 	const variants = hasVariants(stats) ? t(' (+{count} collapsed duplicates)', { count: stats.variants }) : '';
 	const lastFetch = run ? ago(run.finished) : '—';
 	const expired = hasExpired(stats) ? t(' · {count} probably expired', { count: stats.dead }) : '';
@@ -120,7 +120,7 @@ export function Header() {
 											if (!r.started)
 												toast.warning(
 													r.running
-														? t('A fetch is already running – the check will run after it')
+														? t('A fetch is already running. The check starts when it ends')
 														: t('Could not start'),
 												);
 										},

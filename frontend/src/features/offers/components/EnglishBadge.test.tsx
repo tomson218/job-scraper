@@ -33,7 +33,7 @@ describe('EnglishBadge', () => {
 		const result = [notStated.getAttribute('title'), notRead.getAttribute('title')];
 		const expected = [
 			'The offer does not state the required English level',
-			'The offer page has not been read yet – the level appears after the "still online" check',
+			'The offer page has not been read yet. The level appears after the "still online" check',
 		];
 
 		expect(result).toEqual(expected);

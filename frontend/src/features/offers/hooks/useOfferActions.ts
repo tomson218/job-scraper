@@ -106,7 +106,7 @@ export function useOfferActions(
 						toast.success(t('Applied with CV "{name}"', { name: cv.profile_name }), {
 							description: cv.has_file
 								? t('Download the CV file from the "Apply" list.')
-								: t('This profile has no file – add it in "My CVs".'),
+								: t('This profile has no file. Add one in "My CVs".'),
 						});
 						keepText([o.uid], 'applied');
 					},

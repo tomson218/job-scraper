@@ -92,10 +92,12 @@ blacklists, requirements, sections, saved views, notifications and the commute f
 - the **CV match** of your best (or chosen) CV profile; hover it for the skills you **have** and the ones you are
   **missing**, with a link to **Market**;
 - the salary converted to PLN per month, compared with the **typical pay** of its role in its region;
-- badges: status, source board (*+ board* when the same offer is listed elsewhere – one card per offer), level,
-  contract, working time, work mode, **commute** (road distance and drive time from your home, OpenStreetMap),
-  required **English**, *? experience*, *You applied / rejected this before* on a reposted ad, a **⚠ requirements**
+- one line of plain facts about the job: contract (UoP stands out), working time, level, work mode, **commute** (road
+  distance and drive time from your home, OpenStreetMap), years of experience and required **English**;
+- badges only for what needs your attention: status, source board (*+ board* when the same offer is listed elsewhere –
+  one card per offer), *? experience*, *You applied / rejected this before* on a reposted ad, a **⚠ requirements**
   badge when it breaks one of your hard requirements, and the **EXPIRED** label;
+- the **technologies** the offer asks for, on their own row;
 - when it was **published**, found, checked online and – for an expired offer – when it **ended**.
 
 **Acting on offers**
@@ -220,8 +222,9 @@ chosen ones show as chips, and each card names its category, e.g. *Backend › P
 
 ![The job categories dropdown](screenshots/28-categories.png)
 
-**The list** – each card: title, its job category, company, badges, CV match with the missing skills, salary against the typical pay,
-dates, and one row of actions at the bottom:
+**The list** – each card: title, its job category, company, a line of job facts, badges for status and warnings, the
+technologies, CV match with the missing skills, salary against the typical pay, dates, and one row of actions at the
+bottom with **Apply** as the main button:
 
 ![The offer list](screenshots/03-offers.png)
 
@@ -279,7 +282,7 @@ application; the **interview** date and reminders:
 
 ### Settings and CVs
 
-**Automatic rules** – each rule folded into a summary of its conditions:
+**Automatic rules** – one row per rule, folded into a summary of its conditions:
 
 ![Automatic rules in Settings](screenshots/17-settings-rules.png)
 
@@ -297,9 +300,10 @@ and salary:
 ![Creating an account](screenshots/01-register.png)
 ![Logging in](screenshots/02-login.png)
 
-On a phone the views, the admin buttons and the language hide behind a hamburger button, the filters fold behind a
-**Filters** button with the number of active filters, long chip rows show two lines with **+N more**, and the tabs
-are one line you swipe:
+On a phone the views, the admin buttons and the language hide behind a hamburger button; the list actions (rules,
+checks, *Mark all as seen*, export) fold behind **List actions**; saved views, job categories and **My sections** fold
+behind one button with the number of chosen categories and sections; the filters fold behind a **Filters** button with
+the number of active filters; long chip rows show two lines with **+N more**, and the tabs are one line you swipe:
 
 <img src="screenshots/18-mobile.png" alt="The offer list on a phone" width="260"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="260"> <img src="screenshots/20-mobile-filters.png" alt="The filter panel open on a phone" width="260">
 

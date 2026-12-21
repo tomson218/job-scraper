@@ -9,7 +9,7 @@ const offerItem = (company: string) => screen.getByText(company).closest('li[dat
 async function openTailoring() {
 	const r = renderRoute('/offers/interesting');
 	await waitForOffers('Gamma');
-	await r.user.click(within(offerItem('Gamma')).getByRole('button', { name: /^Apply – best CV/ }));
+	await r.user.click(within(offerItem('Gamma')).getByRole('button', { name: /^Apply with the best CV/ }));
 	await r.user.click(await screen.findByRole('button', { name: 'Tailor CV Data for this offer' }));
 	const dialog = await screen.findByRole('dialog');
 	await within(dialog).findByText('Python');
@@ -70,7 +70,7 @@ describe('TailorCvDialog – a CV made for one offer', () => {
 		};
 		const expected = {
 			savesBeforeTicking: null,
-			matched: 'Your skills this offer asks for – listed firstSQL',
+			matched: 'Your skills this offer asks for, listed firstSQL',
 			sent: { profile: 'cv1', skills: ['Power BI'], save_skills: true },
 			downloads: ['CV Jan Kowalski - Alfa.docx'],
 			profileSkills: ['SQL', 'Power BI'],

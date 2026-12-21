@@ -62,7 +62,7 @@ describe('applying with the best-fitting CV', () => {
 		const gamma = offerItem('Gamma');
 		const alfaApply = within(offerItem('Alfa')).queryByRole('button', { name: /Apply –/ });
 
-		await user.click(within(gamma).getByRole('button', { name: 'Apply – best CV: Data' }));
+		await user.click(within(gamma).getByRole('button', { name: 'Apply with the best CV: Data' }));
 		const list = await screen.findByRole('list', { name: 'CV profiles from the best' });
 		const rows = within(list).getAllByRole('listitem');
 		const shown = {

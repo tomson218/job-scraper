@@ -25,7 +25,7 @@ export function CheckShownButton({ filters }: { filters: Filters }) {
 			const { uids } = await fetchUids(filters);
 			if (!uids.length) return void toast(t('No offers to check here'));
 			const result = await alive.mutateAsync(uids);
-			if (!result.started) return void toast.warning(t('Another task is running – try again in a moment'));
+			if (!result.started) return void toast.warning(t('Another task is running. Try again in a moment'));
 			toast(
 				t('Checking {count} offer of this tab…|Checking {count} offers of this tab…', {
 					count: Math.min(uids.length, MAX_ALIVE_UIDS),

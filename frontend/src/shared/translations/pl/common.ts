@@ -13,10 +13,10 @@ export const commonPl = {
 	'{count} min ago': '{count} min temu',
 	'{count} h ago': '{count} godz. temu',
 	'The server did not answer in time': 'Serwer nie odpowiedział na czas',
-	'No connection to the server – is the app running (docker compose up -d)?':
+	'No connection to the server. Is the app running (docker compose up -d)?':
 		'Brak połączenia z serwerem – czy aplikacja działa (docker compose up -d)?',
 	'No connection to the server': 'Brak połączenia z serwerem',
-	'The database is empty – start by fetching offers': 'Baza jest pusta – zacznij od pobrania ofert',
+	'The database is empty. Start by fetching offers': 'Baza jest pusta – zacznij od pobrania ofert',
 	' (+{count} collapsed duplicates)':
 		' (+{count} zwinięty duplikat| (+{count} zwinięte duplikaty| (+{count} zwiniętych duplikatów',
 	' · {count} probably expired':
@@ -37,7 +37,8 @@ export const commonPl = {
 	'Background tasks': 'Zadania w tle',
 	'Checks on the job boards whether saved offers are still listed (404 / redirect / "offer expired")':
 		'Sprawdza na portalach, czy zapisane oferty są nadal dostępne (404 / przekierowanie / „oferta wygasła”)',
-	'A fetch is already running – the check will run after it': 'Pobieranie już trwa – sprawdzenie uruchomi się po nim',
+	'A fetch is already running. The check starts when it ends':
+		'Pobieranie już trwa – sprawdzenie uruchomi się po nim',
 	'Could not start': 'Nie udało się uruchomić',
 	'Check if still online': 'Sprawdź, czy aktualne',
 	'Fetch new offers': 'Pobierz nowe oferty',
@@ -51,7 +52,7 @@ export const commonPl = {
 	Senior: 'Senior',
 	'no level': 'bez poziomu',
 	Undo: 'Cofnij',
-	'Another task is running – try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
+	'Another task is running. Try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
 	any: 'dowolnie',
 	'Show less': 'Pokaż mniej',
 	'Scroll left': 'Przewiń w lewo',

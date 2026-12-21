@@ -44,7 +44,7 @@ export function InterviewSuggestions() {
 				</ul>
 			) : (
 				<p className='text-hint'>
-					{t('No interview invitations waiting – e-mails from companies you applied to show up here.')}
+					{t('No interview invitations waiting. E-mails from companies you applied to show up here.')}
 				</p>
 			)}
 		</section>

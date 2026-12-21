@@ -17,7 +17,7 @@ export function FilterRow({
 }) {
 	return (
 		<fieldset className='relative m-0 min-w-0 border-0 p-0 md:flex md:min-h-8 md:flex-wrap md:items-center md:gap-2 md:pl-32'>
-			<legend className='mb-1.5 p-0 text-xs font-semibold text-muted-foreground md:absolute md:top-1.5 md:left-0 md:mb-0 md:w-30 md:text-[13px] md:tracking-wide md:uppercase'>
+			<legend className='mb-1.5 p-0 text-xs font-semibold text-muted-foreground md:absolute md:top-1.5 md:left-0 md:mb-0 md:w-30 md:text-sm md:font-medium md:text-foreground/80'>
 				{legend}
 			</legend>
 			<ChipRow className='md:contents' rowClassName='md:contents' lines={collapse ? 2 : Infinity}>

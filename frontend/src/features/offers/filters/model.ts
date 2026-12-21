@@ -65,6 +65,12 @@ export function countActiveFilters(f: Filters): number {
 	return keys.filter(isPanelFilter).filter(key => isChanged(f, key)).length;
 }
 
+/** How many shortcuts above the filters narrow the list: each chosen category and an open section. */
+export function countActiveShortcuts(f: Filters): number {
+	const sectionCount = f.section ? 1 : 0;
+	return f.categories.length + sectionCount;
+}
+
 /** "Hide expired" – except on the "Expired" tab, which lists exactly those offers. */
 export const hidesDead = (f: Filters) => f.hideDead && f.status !== 'expired';
 

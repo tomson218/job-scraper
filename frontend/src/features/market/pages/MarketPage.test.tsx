@@ -74,7 +74,7 @@ describe('/market view – skill gap report', () => {
 		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&categories=backend.python'));
 
 		const result = screen.getByRole('heading', { name: /Learn first/ }).textContent;
-		const expected = 'Learn first – most demanded in Backend › Python offers, missing from your CV';
+		const expected = 'Learn first: most demanded in Backend › Python offers, missing from your CV';
 
 		expect(result).toBe(expected);
 	});

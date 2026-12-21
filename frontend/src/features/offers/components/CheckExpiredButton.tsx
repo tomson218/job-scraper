@@ -16,7 +16,7 @@ export function CheckExpiredButton() {
 	async function handleClick() {
 		try {
 			const result = await alive.mutateAsync(undefined);
-			if (!result.started) return void toast.warning(t('Another task is running – try again in a moment'));
+			if (!result.started) return void toast.warning(t('Another task is running. Try again in a moment'));
 			toast(t('Checking which offers have expired…'));
 		} catch (e) {
 			toast.error(t('Could not start the check: {message}', { message: (e as Error).message }));

@@ -23,7 +23,7 @@ export function OfferCategory({ offer: o, names, linkTo }: Props) {
 			to={{ search: linkTo(key) }}
 			className='inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline'
 			title={t('Show the offers of this category')}
-			aria-label={t('Category: {name} – show related offers', { name })}>
+			aria-label={t('Category: {name}. Show related offers', { name })}>
 			<Tags className='size-3.5' aria-hidden='true' />
 			{name}
 		</Link>

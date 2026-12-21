@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
 import {
 	countActiveFilters,
+	countActiveShortcuts,
 	DEFAULT_FILTERS,
 	fitsTab,
 	minSkillsFor,
@@ -166,6 +167,17 @@ describe('minSkillsFor', () => {
 		const result = countActiveFilters(f({ section: 3 }));
 		const expected = 0;
 
+		expect(result).toBe(expected);
+	});
+});
+
+describe('countActiveShortcuts', () => {
+	it('counts each chosen category and an open section', () => {
+		const filters = { ...DEFAULT_FILTERS, categories: ['backend', 'qa'], section: 3 };
+
+		const result = countActiveShortcuts(filters);
+
+		const expected = 3;
 		expect(result).toBe(expected);
 	});
 });

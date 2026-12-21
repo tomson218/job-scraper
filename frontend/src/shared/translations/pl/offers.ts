@@ -4,7 +4,7 @@ export const offersPl = {
 	'Not saved: {message}': 'Nie zapisano: {message}',
 	Interview: 'Rozmowa',
 	loading: 'wczytywanie',
-	'Another task is running – try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
+	'Another task is running. Try again in a moment': 'Trwa inne zadanie – spróbuj za chwilę',
 	'breaks {count} requirement|breaks {count} requirements':
 		'łamie {count} wymaganie|łamie {count} wymagania|łamie {count} wymagań',
 	'Breaks your requirements:': 'Łamie Twoje wymagania:',
@@ -26,12 +26,12 @@ export const offersPl = {
 	'The company goes to your blacklist (Settings). Its new offers that you have not touched move to Hidden, also after every fetch. Companies whose name contains these words are matched too.':
 		'Firma trafia na Twoją czarną listę (Ustawienia). Jej nowe oferty, których nie ruszałeś, przechodzą do Ukrytych, także po każdym pobraniu. Pasują też firmy, których nazwa zawiera te słowa.',
 	'Block "{company}"?': 'Zablokować „{company}”?',
-	'"{company}" blocked – {count} offer hidden|"{company}" blocked – {count} offers hidden':
+	'"{company}" blocked, {count} offer hidden|"{company}" blocked, {count} offers hidden':
 		'Zablokowano „{company}” – ukryto {count} ofertę|Zablokowano „{company}” – ukryto {count} oferty|Zablokowano „{company}” – ukryto {count} ofert',
 	'block company': 'zablokuj firmę',
 	'The offer requires English at level {level}': 'Oferta wymaga angielskiego na poziomie {level}',
 	'The offer does not state the required English level': 'Oferta nie podaje wymaganego poziomu angielskiego',
-	'The offer page has not been read yet – the level appears after the "still online" check':
+	'The offer page has not been read yet. The level appears after the "still online" check':
 		'Strona oferty nie została jeszcze odczytana – poziom pojawi się po sprawdzeniu aktualności',
 	'EN no info': 'EN brak info',
 	'Follow-up': 'Dalszy kontakt',
@@ -85,12 +85,13 @@ export const offersPl = {
 	'Delete view {name}': 'Usuń widok {name}',
 	'View "{name}" deleted': 'Usunięto widok „{name}”',
 	'Saved views': 'Zapisane widoki',
-	'CV match: {score}% ({name}) – details': 'Dopasowanie CV: {score}% ({name}) – szczegóły',
+	'Views, categories, sections': 'Widoki, kategorie, sekcje',
+	'CV match: {score}% ({name}). Show details': 'Dopasowanie CV: {score}% ({name}) – szczegóły',
 	match: 'dopasowania',
 	Profile: 'Profil',
 	'✓ you have': '✓ masz',
 	'✗ missing': '✗ brakuje',
-	'no technology list – scored from the title and level': 'brak listy technologii – ocena z tytułu i poziomu',
+	'no technology list, so scored from the title and level': 'brak listy technologii – ocena z tytułu i poziomu',
 	'offer level': 'poziom oferty',
 	'required {count} years': 'wymagane lata: {count}',
 	'Without permission the browser opens only one tab per click. Allow pop-ups for this site (icon at the right of the address bar) and click Open again – or open the rest one by one:':
@@ -99,7 +100,7 @@ export const offersPl = {
 	'The browser blocked {count} tab|The browser blocked {count} tabs':
 		'Przeglądarka zablokowała {count} kartę|Przeglądarka zablokowała {count} karty|Przeglądarka zablokowała {count} kart',
 	'Open next ({count} left)': 'Otwórz następną (zostało {count})',
-	'The selected offers are on other pages of the list – go there to open them':
+	'The selected offers are on other pages of the list. Go there to open them':
 		'Zaznaczone oferty są na innych stronach listy – przejdź tam, aby je otworzyć',
 	'Open {count} offer in new tabs?|Open {count} offers in new tabs?':
 		'Otworzyć {count} ofertę w nowych kartach?|Otworzyć {count} oferty w nowych kartach?|Otworzyć {count} ofert w nowych kartach?',
@@ -120,6 +121,8 @@ export const offersPl = {
 	'Changed {count} offer|Changed {count} offers':
 		'Zmieniono {count} ofertę|Zmieniono {count} oferty|Zmieniono {count} ofert',
 	'List actions': 'Akcje listy',
+	'About the job': 'O pracy',
+	Technologies: 'Technologie',
 	'Everything you see now stops being marked as new': 'Wszystko, co teraz widzisz, przestaje być oznaczone jako nowe',
 	'Everything marked as seen': 'Wszystko oznaczono jako przejrzane',
 	'Mark all as seen': 'Oznacz wszystko jako przejrzane',

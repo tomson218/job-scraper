@@ -83,7 +83,7 @@ export function useBulkActions({
 		if (a.type === 'alive') {
 			return alive.mutate(uids, {
 				onSuccess: r => {
-					if (!r.started) return void toast.warning(t('Another task is running – try again in a moment'));
+					if (!r.started) return void toast.warning(t('Another task is running. Try again in a moment'));
 					toast(
 						t('Checking {count} offer…|Checking {count} offers…', {
 							count: Math.min(uids.length, MAX_ALIVE_UIDS),

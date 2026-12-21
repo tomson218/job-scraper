@@ -28,7 +28,7 @@ export function SearchPicks({ draft: d, onChange: set, tree, skillNames }: Props
 				hint={
 					titles.length
 						? t('Searched in English and Polish: {titles}', { titles: titles.join(', ') })
-						: t('Pick a category or a role – it is searched by its English and Polish job titles')
+						: t('Pick a category or a role. It is searched by its English and Polish job titles')
 				}>
 				<span className='flex flex-wrap items-center gap-2'>
 					<CategoryPicker

@@ -24,7 +24,7 @@ export function RequirementsPage() {
 			<a className='underline' href={MARKDOWN_URL} target='_blank' rel='noreferrer'>
 				requirements.md
 			</a>
-			) {t('– the AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.')}
+			). {t('The AI agent (e.g. Claude Code) reads it when it helps you look for jobs and apply.')}
 		</>
 	);
 	return (

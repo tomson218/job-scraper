@@ -6,7 +6,9 @@ import { OfferActions } from '@/features/offers/components/OfferActions';
 import { OfferAside } from '@/features/offers/components/OfferAside';
 import { OfferCategory } from '@/features/offers/components/OfferCategory';
 import { OfferJobBadges } from '@/features/offers/components/OfferJobBadges';
+import { OfferSkills } from '@/features/offers/components/OfferSkills';
 import { OfferStateBadges } from '@/features/offers/components/OfferStateBadges';
+import { OfferWarnings } from '@/features/offers/components/OfferWarnings';
 import { SkillHitsBadge } from '@/features/offers/components/SkillHitsBadge';
 import { SectionBadges } from '@/features/sections/components/SectionBadges';
 import type { SectionNames } from '@/features/sections/types/sectionNames';
@@ -57,8 +59,6 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 				aria-labelledby={titleId}
 				className={cn(
 					'relative grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
-					isNew &&
-						'before:absolute before:top-3 before:bottom-3 before:-left-px before:w-[3px] before:rounded-r before:bg-primary',
 					selected && 'border-primary bg-accent/40',
 					p.active && 'ring-2 ring-primary/60',
 					(['rejected', 'hidden', 'expired'].includes(o.status) || dead) && 'opacity-60',
@@ -98,12 +98,16 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 						)}
 					</p>
 					<OfferCategory offer={o} names={p.categoryNames} linkTo={p.categoryLink} />
-					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
+					<ul className='fact-line mt-1' aria-label={t('About the job')}>
+						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
+					</ul>
+					<ul className='mt-2 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
 						<OfferStateBadges offer={o} isNew={isNew} sourceNames={p.sourceNames} cvNames={p.cvNames} />
 						<SectionBadges offer={o} names={p.sectionNames} />
 						<SkillHitsBadge offer={o} />
-						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
+						<OfferWarnings offer={o} />
 					</ul>
+					<OfferSkills offer={o} />
 				</header>
 
 				<OfferAside offer={o} showProfileName={p.showProfileName} />

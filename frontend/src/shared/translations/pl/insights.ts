@@ -2,9 +2,9 @@
 // one|few|many, e.g. "{count} oferta|{count} oferty|{count} ofert").
 export const insightsPl = {
 	Offers: 'Oferty',
-	'Learn first – most demanded in your offers, missing from your CV':
+	'Learn first: most demanded in your offers, missing from your CV':
 		'Najpierw się naucz – najczęściej wymagane w Twoich ofertach, brak w Twoim CV',
-	'Learn first – most demanded in {role} offers, missing from your CV':
+	'Learn first: most demanded in {role} offers, missing from your CV':
 		'Najpierw się naucz – najczęściej wymagane w ofertach {role}, brak w Twoim CV',
 	'Learn first': 'Najpierw się naucz',
 	'{share}% of offers': '{share}% ofert',
@@ -40,7 +40,8 @@ export const insightsPl = {
 	Phrase: 'Fraza',
 	'all phrases': 'wszystkie frazy',
 	'Only missing from CV': 'Tylko brakujące w CV',
-	'No applications yet – mark an offer as applied.': 'Jeszcze brak aplikacji – oznacz ofertę jako zaaplikowaną.',
+	'No applications yet. Mark an offer as applied to see it here.':
+		'Jeszcze brak aplikacji – oznacz ofertę jako zaaplikowaną.',
 	'All applications': 'Wszystkie aplikacje',
 	Total: 'Razem',
 	'By job board': 'Według portalu',
