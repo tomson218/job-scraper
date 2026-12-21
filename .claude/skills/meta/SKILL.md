@@ -13,7 +13,7 @@ Backend (`backend/`):
 
 - api/meta.py
 - api/health.py
-- scraper/storage/db.py (stats)
+- scraper/storage/db_read.py (stats)
 
 Frontend: `frontend/src/features/meta/`
 
@@ -35,7 +35,7 @@ Follow `CLAUDE.md` and the `ai-docs/` files it lists. The ones most often missed
 
 ## Verify
 
-- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_api.py`
+- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_api.py tests/test_api_settings.py`
 - `cd frontend && npx vitest run src/features/meta`, then `npm run typecheck`, `npm run lint`, `npm run format`
   (use an upper-case drive letter: `C:\...`).
 - Finish with the full backend and frontend suites.

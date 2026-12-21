@@ -1,0 +1,98 @@
+@startuml database
+!include _style.iuml
+title Database (SQLite) – shared offers, per-account state
+hide circle
+hide methods
+skinparam linetype ortho
+
+entity "offers\n(shared by every account)" as offers {
+  * uid : TEXT <<PK>>
+  --
+  source, title, company, location, url
+  remote, work_mode, abroad, voivodeship
+  salary_* , contract, employment, english
+  level, req_years, tags, page_skills
+  published_at, first_seen, last_seen
+  alive, alive_checked, alive_note
+  expired_at  (end date)
+  dup_key, dup_of, edited_fields
+}
+
+entity "users" as users {
+  * id : INTEGER <<PK>>
+  --
+  email, password_hash
+  role (admin / user), created_at
+}
+
+entity "offer_state\n(one account's view)" as state {
+  * user_id <<FK>>
+  * uid <<FK>>
+  --
+  status, starred, note
+  applied_cv, rule_applied
+  followup_at, interview_at
+  travel_km, travel_min, travel_place
+}
+
+entity "user_settings" as settings {
+  * user_id <<PK, FK>>
+  --
+  settings : JSON (CV profiles, rules,
+  blacklists, home, notifications…)
+}
+
+entity "cv_files" as cv {
+  * user_id <<FK>>
+  * profile_id
+  --
+  name, data : BLOB, size, uploaded
+}
+
+entity "offer_events" as events {
+  * id <<PK>>
+  --
+  uid, user_id, event, cv, at
+}
+
+entity "offer_sections" as sections {
+  * id <<PK>>
+  --
+  user_id, name, created_at
+}
+
+entity "offer_section_items" as items {
+  * section_id <<FK>>
+  * uid <<FK>>
+  --
+  added_at
+}
+
+entity "rule_log" as rulelog {
+  batch, user_id, uid, rule
+  prev_* / new_* status and star
+}
+
+entity "refresh_tokens" as tokens {
+  * jti <<PK>>
+  --
+  user_id, expires_at, revoked_at
+}
+
+entity "runs · meta · geocache · routecache" as misc {
+  fetch statistics, schema version,
+  cached coordinates and routes
+}
+
+users ||--o{ state
+offers ||--o{ state
+users ||--|| settings
+users ||--o{ cv
+users ||--o{ events
+offers ||--o{ events
+users ||--o{ sections
+sections ||--o{ items
+offers ||--o{ items
+users ||--o{ rulelog
+users ||--o{ tokens
+@enduml

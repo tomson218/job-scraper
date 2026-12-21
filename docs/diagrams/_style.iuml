@@ -1,0 +1,34 @@
+' shared look of every diagram (included with !include _style.iuml)
+!pragma layout smetana
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+skinparam ArrowFontSize 11
+skinparam TitleFontSize 17
+skinparam TitleFontStyle bold
+skinparam NoteBackgroundColor #FEF9C3
+skinparam NoteBorderColor #CA8A04
+skinparam ClassBackgroundColor #F8FAFC
+skinparam ClassBorderColor #64748B
+skinparam ClassHeaderBackgroundColor #E0E7FF
+skinparam ComponentBackgroundColor #EEF2FF
+skinparam ComponentBorderColor #6366F1
+skinparam NodeBackgroundColor #F1F5F9
+skinparam NodeBorderColor #64748B
+skinparam DatabaseBackgroundColor #ECFDF5
+skinparam DatabaseBorderColor #059669
+skinparam ActorBorderColor #334155
+skinparam UsecaseBackgroundColor #F0F9FF
+skinparam UsecaseBorderColor #0284C7
+skinparam StateBackgroundColor #F8FAFC
+skinparam StateBorderColor #64748B
+skinparam PackageBorderColor #94A3B8
+skinparam PackageBackgroundColor #FFFFFF
+skinparam ParticipantBackgroundColor #EEF2FF
+skinparam ParticipantBorderColor #6366F1
+skinparam SequenceLifeLineBorderColor #94A3B8
+skinparam SequenceGroupBorderColor #94A3B8

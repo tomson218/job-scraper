@@ -108,6 +108,39 @@ def rules(page: Page, out: Path) -> None:
     section.screenshot(path=out)
 
 
+def expired(page: Page, out: Path) -> None:
+    """The "Expired" tab: offers gone from their job board, with the EXPIRED label and the end date."""
+    open_view(page, "/offers/expired")
+    scroll_to(page, _list(page))
+    _viewport(page, out)
+
+
+def header(page: Page, out: Path) -> None:
+    """The top of the panel for an admin: role badge, fetch / online check, tabs with "Expired", "Check expired offers"."""
+    open_view(page, "/offers/active")
+    page.screenshot(path=out, clip={"x": 0, "y": 0, "width": 1280, "height": 360})
+
+
+def rule_conditions(page: Page, out: Path) -> None:
+    """One rule unfolded: where, abroad, English, working time, experience, contract, level, text, salary."""
+    open_view(page, "/settings")
+    page.add_style_tag(content=".sticky-bar { display: none !important }")
+    page.get_by_role("button", name="Conditions").nth(2).click()
+    settle(page)
+    card = page.locator("li", has=page.get_by_role("button", name="Conditions", expanded=True)).last
+    card.scroll_into_view_if_needed()
+    card.screenshot(path=out)
+
+
+def categories(page: Page, out: Path) -> None:
+    """The job categories dropdown: categories as header checkboxes, subcategories below, counts, chosen chips."""
+    open_view(page, "/offers/active?cv=best&categories=data,backend.python")
+    page.evaluate("window.scrollTo(0, 0)")
+    page.get_by_role("navigation", name="Job categories").get_by_role("combobox", name="Job categories").click()
+    settle(page)
+    page.screenshot(path=out, clip={"x": 0, "y": 0, "width": 1280, "height": 760})
+
+
 def skills_filter(page: Page, out: Path) -> None:
     open_view(page, f"/offers/active?skills={quote(SKILLS)}&min_skills=3")
     scroll_to(page, page.get_by_role("group", name="Skills"))
@@ -180,6 +213,10 @@ DESKTOP: dict[str, Shot] = {
     "22-missing-skills.png": missing_skills,
     "23-sections.png": sections,
     "24-cv-job-titles.png": cv_job_titles,
+    "25-expired.png": expired,
+    "27-header-admin.png": header,
+    "26-rule-conditions.png": rule_conditions,
+    "28-categories.png": categories,
 }
 
 PHONE: dict[str, Shot] = {"18-mobile.png": phone_list, "19-mobile-menu.png": phone_menu,

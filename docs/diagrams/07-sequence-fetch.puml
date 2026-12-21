@@ -1,0 +1,42 @@
+@startuml sequence-fetch
+!include _style.iuml
+title Fetch run – admin button or the scheduler
+autonumber
+
+actor "Admin / scheduler" as admin
+participant "API /scrape" as api
+participant "Runner" as runner
+participant "Source\n(each board)" as src
+participant "Redis\nOfferCache" as redis
+participant "Job board" as board
+participant "storage (db)" as db
+participant "online check\n(alive)" as alive
+participant "rules · commute ·\ne-mail" as after
+
+admin -> api : POST /api/scrape (admin only)
+api -> runner : start(only)
+activate runner
+runner -> db : backup + migrate
+loop every enabled job board
+  runner -> src : fetch()
+  loop every search phrase
+    src -> redis : cached search result?
+    alt not cached
+      src -> board : API / HTML / browser
+      board --> src : listing
+      src -> redis : remember result
+    end
+  end
+  src --> runner : offers
+  runner -> redis : skip known expired URLs
+  runner -> db : upsert(new offers)
+end
+runner -> alive : check offers due (after_scrape)
+alive -> db : save_alive, release_gone
+loop every account
+  runner -> after : commute, own rules, own e-mail
+  after -> db : offer_state
+end
+runner --> api : statistics (panel polls /scrape/status)
+deactivate runner
+@enduml

@@ -6,7 +6,7 @@
     .venv\\Scripts\\python.exe scripts\\readme_media\\run.py --tour       only the tour
     .venv\\Scripts\\python.exe scripts\\readme_media\\run.py --video      also the tour as a WebM video (not committed)
 
-Needs the local Python environment (scripts\\setup-env.bat: Playwright + Chromium) and Node for the build.
+Needs a local Python environment in .venv (backend/requirements.txt, Playwright + Chromium) and Node for the build.
 Your data/ folder is never used, and the browser opens nothing but the local demo panel.
 """
 from __future__ import annotations
