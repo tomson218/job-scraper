@@ -2,7 +2,8 @@
 Pracuj often puts up bot protection – then we switch to the browser."""
 from urllib.parse import quote
 
-from scraper.web.generic import offers_from_json, offers_from_links, walk
+from scraper.web.generic import offers_from_links
+from scraper.web.generic_json import offers_from_json, walk
 from scraper.parsing.models import Offer
 from scraper.parsing.detect import normalize_level, work_mode_from
 from scraper.parsing.salary import parse_salary_text

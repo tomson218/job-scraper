@@ -7,8 +7,8 @@ import smtplib
 
 import pytest
 
-from scraper.settings import config, settings_store
-from scraper.storage import db
+from scraper.settings import settings_store
+from scraper.storage import db, db_state
 from scraper.parsing import models
 from scraper.jobs import notify
 from scraper.jobs.runner import Runner
@@ -171,7 +171,7 @@ def test_missing_server_is_reported_before_connecting():
 def test_run_sends_one_email_with_new_marked_offers_only(seed):
     since = db.now()
     starred, plain = seed(offer(1), offer(2))
-    db.update_offer(USER, starred, starred=1)
+    db_state.update_offer(USER, starred, starred=1)
     save_notify()
 
     res = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
@@ -185,7 +185,7 @@ def test_run_sends_one_email_with_new_marked_offers_only(seed):
 def test_run_does_nothing_when_disabled(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(USER, uid, starred=1)
+    db_state.update_offer(USER, uid, starred=1)
     save_notify(enabled=False)
 
     result = notify.run(settings_store.load(USER), USER, since, lambda _m: None, smtp=FakeSmtp)
@@ -196,7 +196,7 @@ def test_run_does_nothing_when_disabled(seed):
 def test_run_reports_send_errors_without_raising(seed):
     since = db.now()
     uid, = seed(offer(1))
-    db.update_offer(USER, uid, starred=1)
+    db_state.update_offer(USER, uid, starred=1)
     save_notify()
     log: list[str] = []
 

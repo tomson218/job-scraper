@@ -231,7 +231,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -290,7 +290,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -471,7 +471,7 @@ paths:
     post:
       tags: [rules]
       summary: What the rules would change (nothing is saved)
-      description: Optional body overrides the saved `rules`, `blacklist`, `title_groups`, `my_voivodeships` (preview before saving).
+      description: Optional body overrides the saved `rules`, `blacklist`, `my_voivodeships` (preview before saving).
       operationId: previewRules
       requestBody:
         content: { application/json: { schema: { type: object } } }
@@ -1003,7 +1003,7 @@ paths:
     post:
       tags: [cv]
       summary: Upload the profile's CV file (replaces the previous one)
-      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in data/users/<account id>/cv/<profile_id>/ – each account has its own files. The profile does not have to be saved yet.
+      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in the database (table cv_files, a BLOB) – each account has its own files. The profile does not have to be saved yet.
       operationId: uploadCvFile
       requestBody:
         required: true
@@ -1115,14 +1115,14 @@ paths:
   /market/salaries:
     get:
       tags: [market]
-      summary: Typical pay per job title group and region
+      summary: Typical pay per job category and region
       description: |
-        Median of the middle of the monthly PLN range, from all offers in Poland with a salary. Only groups / regions
-        with at least `min_offers` offers are listed. `groups` is the number of configured job title groups.
+        Median of the middle of the monthly PLN range, from all offers in Poland with a salary. Only categories /
+        regions with at least `min_offers` offers are listed ("Other" is never).
       operationId: getSalaries
       responses:
         "200":
-          description: Rows in the order of the groups, "all Poland" first
+          description: Rows in the order of the categories, "all Poland" first
           content:
             application/json:
               schema:
@@ -1133,15 +1133,13 @@ paths:
                     items:
                       type: object
                       properties:
-                        group: { type: string }
+                        group: { type: string, description: Category name }
                         region: { type: string }
                         typical: { type: integer }
                         count: { type: integer }
-                  groups: { type: integer }
                   min_offers: { type: integer }
               example:
-                rows: [{ group: Data, region: all Poland, typical: 12000, count: 40 }]
-                groups: 1
+                rows: [{ group: Data & BI, region: all Poland, typical: 12000, count: 40 }]
                 min_offers: 5
 
   /market/skills:
@@ -1150,13 +1148,13 @@ paths:
       summary: Skill gap report
       description: |
         Skills most often required by the active offers (not rejected / hidden), compared with the CV profiles.
-        Offer skills = board tags + title + technologies read from the offer page. `group` narrows the offers to one
-        job group (a role, e.g. "Data"); `missing` lists the most demanded skills the CVs do not have.
+        Offer skills = board tags + title + technologies read from the offer page. `categories` narrows the offers to job
+        categories / subcategories (a role, e.g. "data" or "backend.python"); `missing` lists the most demanded skills the CVs do not have.
       operationId: getSkillGaps
       parameters:
         - { name: days, in: query, description: "Only offers found in the last N days (0 = all)", schema: { type: integer, minimum: 0 }, example: 30 }
         - $ref: "#/components/parameters/keyword"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - { name: cv, in: query, description: "CV profile id to compare with (empty = all profiles)", schema: { type: string } }
       responses:
         "200":
@@ -1182,7 +1180,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -1213,7 +1211,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -1353,7 +1351,7 @@ components:
     status:
       name: status
       in: query
-      description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected/hidden)"
+      description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected / hidden / expired)"
       schema: { $ref: "#/components/schemas/Tab" }
       example: active
     q: { name: q, in: query, description: "Full-text search (title, company, city, technology, note, saved offer text)", schema: { type: string }, example: python }
@@ -1366,7 +1364,7 @@ components:
     voi_remote: { name: voi_remote, in: query, description: "1 = with voi, also include remote offers from all of Poland", schema: { type: string, enum: ["1"] } }
     max_level: { name: max_level, in: query, description: "Maximum level: 1 = junior/internship, 2 = mid (absent = all)", schema: { type: integer, enum: [1, 2] } }
     level_unknown: { name: level_unknown, in: query, description: "0 = exclude offers without a level (default 1)", schema: { type: string, enum: ["0", "1"] } }
-    hide_dead: { name: hide_dead, in: query, description: "1 = hide offers that are probably expired", schema: { type: string, enum: ["1"] } }
+    hide_dead: { name: hide_dead, in: query, description: "1 = hide offers that are probably expired (ignored on the expired tab, which lists exactly those)", schema: { type: string, enum: ["1"] } }
     remote: { name: remote, in: query, description: "1 = remote only", schema: { type: string, enum: ["1"] } }
     salary: { name: salary, in: query, description: "1 = with salary range only", schema: { type: string, enum: ["1"] } }
     days: { name: days, in: query, description: Found in the last N days, schema: { type: integer, minimum: 0 }, example: 7 }
@@ -1375,7 +1373,7 @@ components:
     hybrid: { name: hybrid, in: query, description: "1 = hybrid work (with remote=1: remote OR hybrid)", schema: { type: string, enum: ["1"] } }
     no_abroad: { name: no_abroad, in: query, description: "1 = hide offers located only abroad (e.g. 'Remote, Lisbon')", schema: { type: string, enum: ["1"] } }
     exp: { name: exp, in: query, description: "Required experience: a number N = at most N years (known only), 'unknown' = not stated", schema: { type: string }, example: "2" }
-    group: { name: group, in: query, description: "Job title group name (from /meta title_groups)", schema: { type: string }, example: Magazyn }
+    categories: { name: categories, in: query, description: "Job categories and / or subcategories (keys from /meta categories), comma separated – any one is enough; a category takes all its subcategories. Unknown keys are ignored. With Redis on, the matching offers come from the category index", schema: { type: string }, example: "backend.python,data" }
     followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
     reviewed: { name: reviewed, in: query, description: "1 = the note contains \"Reviewed\" or the older Polish \"Przejrzane\" (any case); 0 = it does not", schema: { type: string, enum: ["0", "1"] } }
     hide_applied: { name: hide_applied, in: query, description: "1 = leave out offers already applied to (status applied or interview) – the Remote tab sends it by default", schema: { type: string, enum: ["0", "1"] } }
@@ -1424,9 +1422,9 @@ components:
     OfferStatus: { type: string, enum: [new, interesting, applied, interview, rejected, hidden] }
     Tab:
       type: string
-      enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, all]
+      enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, expired, all]
       default: active
-      description: "remote = remote offers from Poland, without rejected / hidden / applied / interview ones"
+      description: "remote = remote offers from Poland, without rejected / hidden / expired / applied / interview ones; expired = offers gone from their job board"
     Level: { type: string, enum: [junior, mid, senior] }
     Fit:
       type: object
@@ -1484,7 +1482,10 @@ components:
         employment: { type: array, items: { type: string }, description: "Employment types (working time): full, part, temp; empty = not stated" }
         voivodeship: { type: string, nullable: true, description: "Internal: voivodeships packed as ',malopolskie,'" }
         voivodeships: { type: array, items: { type: string } }
-        status: { $ref: "#/components/schemas/OfferStatus" }
+        status:
+          type: string
+          enum: [new, interesting, applied, interview, rejected, hidden, expired]
+          description: "The account's status. `expired` (read-only) = the online check found the offer gone and the account had it as new / interesting; applied / interview / rejected / hidden offers keep their status"
         status_changed: { type: string, nullable: true }
         starred: { type: integer, enum: [0, 1] }
         note: { type: string, nullable: true }
@@ -1495,6 +1496,9 @@ components:
         alive: { type: string, nullable: true, enum: [ok, dead, unknown, "", null] }
         alive_note: { type: string, nullable: true }
         alive_checked: { type: string, nullable: true }
+        expired_at: { type: string, nullable: true, description: "End date: when the online check first found the offer gone (null while it is online)" }
+        category: { type: string, nullable: true, description: "Job category key read from the title, e.g. backend; other = none matched (/meta categories)" }
+        subcategory: { type: string, nullable: true, description: "Job subcategory key, e.g. backend.python; null = only the category is known" }
         dup_key: { type: string, nullable: true, description: "Internal: key for detecting the same offer on several boards" }
         dup_of: { type: string, nullable: true, description: "Internal: uid of the main offer if this is a collapsed copy" }
         also_on: { type: array, items: { type: object, properties: { source: { type: string }, url: { type: string } }, required: [source, url] } }
@@ -1502,11 +1506,11 @@ components:
         salary_compare:
           type: object
           nullable: true
-          description: "The pay against the typical one of its job title group and region (only on the returned page)"
+          description: "The pay against the typical one of its job category and region (only on the returned page)"
           properties:
             verdict: { type: string, enum: [above, below, typical] }
             difference: { type: integer, description: Percent }
-            group: { type: string }
+            group: { type: string, description: Category name }
             region: { type: string }
             typical: { type: integer }
             count: { type: integer }
@@ -1952,6 +1956,22 @@ components:
             variants: { type: integer }
           required: [by_status, by_source, by_voivodeship, starred, total, dead, variants]
         last_seen_at: { type: string }
+        categories:
+          type: array
+          description: "Job categories in display order (\"other\" last) with the account's active offers in each"
+          items:
+            type: object
+            properties:
+              key: { type: string, example: backend }
+              name: { type: string, example: Backend }
+              count: { type: integer }
+              subcategories:
+                type: array
+                items:
+                  type: object
+                  properties: { key: { type: string, example: backend.python }, name: { type: string, example: Python }, count: { type: integer } }
+                  required: [key, name, count]
+            required: [key, name, count, subcategories]
         runs:
           type: array
           items:
@@ -1960,7 +1980,7 @@ components:
               finished: { type: string }
               stats: { type: object, additionalProperties: { $ref: "#/components/schemas/SourceStat" } }
             required: [finished, stats]
-      required: [sources, keywords, voivodeships, my_voivodeships, contracts, cv_profiles, stats, last_seen_at, runs]
+      required: [sources, keywords, voivodeships, my_voivodeships, contracts, cv_profiles, stats, categories, last_seen_at, runs]
 
   # Shared examples inserted where "$ref_example: <name>" appears (docs.py expands them before serving the spec).
   x-examples:
@@ -1982,6 +2002,8 @@ components:
       salary_text: "7 000–9 000 PLN/mies."
       keywords: Data Analyst
       tags: "SQL, Power BI, UoP"
+      category: data
+      subcategory: data.analyst
       page_skills: null
       req_years: null
       english: b

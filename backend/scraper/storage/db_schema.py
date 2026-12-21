@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 15
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -122,6 +122,17 @@ CREATE TABLE IF NOT EXISTS offer_section_items (
     added_at TEXT NOT NULL,
     PRIMARY KEY (section_id, uid)
 );
+
+-- the CV file of each CV profile, kept in the database (version 14; before that: files in data/users/<id>/cv/)
+CREATE TABLE IF NOT EXISTS cv_files (
+    user_id INTEGER NOT NULL,
+    profile_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    data BLOB NOT NULL,
+    size INTEGER NOT NULL,
+    uploaded TEXT NOT NULL,
+    PRIMARY KEY (user_id, profile_id)
+);
 """
 # columns added in version 2 (ALTER TABLE for existing databases)
 NEW_COLUMNS = {
@@ -158,4 +169,11 @@ NEW_COLUMNS = {
     "employment": "TEXT DEFAULT ''",      # working time ',full,part,' (scraper/parsing/employment.py), '' = not stated
     # version 13
     "edited_fields": "TEXT DEFAULT ''",   # columns an admin corrected ',title,salary_min,' – a new fetch keeps them
+    # version 14
+    "expired_at": "TEXT",                 # when the online check first found the offer gone (its end date);
+                                          # cleared when the offer is online again
+    # version 15
+    # job category from the title, e.g. 'backend' – 'other' when none fits (scraper/parsing/categories.py)
+    "category": "TEXT NOT NULL DEFAULT 'other'",
+    "subcategory": "TEXT",                # e.g. 'backend.python', NULL = only the category is known
 }

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify
 
-from api.common import user_cfg
+from api.session import user_cfg
 from scraper.jobs import notify
 
 bp = Blueprint("notify", __name__)

@@ -1,6 +1,6 @@
 """Email notifications after fetching offers (SMTP).
 
-refresh.bat and the Docker scheduler fetch offers with nobody watching – after the rules run, the user gets one
+`python -m scraper.jobs.run` and the Docker scheduler fetch offers with nobody watching – after the rules run, the user gets one
 email listing the NEW offers of this run that a rule starred / marked interesting, or that match a CV well enough.
 
 Settings live in config.json under "notify". The SMTP password is stored there too (plain text, like the rest of
@@ -13,7 +13,7 @@ import ssl
 from email.message import EmailMessage
 from typing import Callable
 
-from scraper.storage import db
+from scraper.storage import db_checks
 from scraper.cv import fit
 
 SECURITY = ("starttls", "ssl", "none")
@@ -221,7 +221,7 @@ def run(cfg: dict, user_id: int, since: str, log: Callable[[str], None], smtp: S
     settings = normalize(cfg.get("notify"))
     if not settings["enabled"]:
         return {"sent": 0, "offers": 0}
-    offers = pick(db.offers_found_since(user_id, since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
+    offers = pick(db_checks.offers_found_since(user_id, since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
     if not offers:
         log("Notifications: no new matching offers – no e-mail sent")
         return {"sent": 0, "offers": 0}

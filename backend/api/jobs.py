@@ -5,7 +5,7 @@ commute is each account's own and anyone can compute it.
 """
 from flask import Blueprint, jsonify, request
 
-from api.common import admin_required, current_user_id
+from api.session import admin_required, current_user_id
 from scraper.jobs.runner import RUNNER
 
 bp = Blueprint("jobs", __name__)

@@ -6,7 +6,7 @@ from scraper.storage import db
 
 def add(user_id: int, uid: str, event: str) -> None:
     """An event that is not a status change (those are recorded by the database triggers)."""
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         con.execute("INSERT INTO offer_events(user_id, uid, event, at) VALUES (?,?,?,?)",
                     (user_id, uid, event, db.now()))
 

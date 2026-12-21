@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from flask import Blueprint, jsonify, request
 
-from api.common import current_user_id, cv_profiles, to_int, user_cfg
+from api.common import cv_profiles, to_int
+from api.session import current_user_id, user_cfg
 from scraper.insights import application_stats, pace
 from scraper.storage import db_history
 from scraper.sources import ALL

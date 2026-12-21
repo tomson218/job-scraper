@@ -1,6 +1,6 @@
 """Quick test of every job board with one search phrase – nothing is saved to the database.
 
-    python -m scraper.jobs.diagnose [phrase]      (or scripts\\diagnostics.bat)
+    python -m scraper.jobs.diagnose [phrase]      (in Docker: docker compose exec backend python -m ...)
 
 The report is also written to data/diagnostics.txt – if a job board stops working,
 that file shows exactly what went wrong."""

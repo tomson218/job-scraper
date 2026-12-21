@@ -1,7 +1,7 @@
 """Automatic rules: preview (what would happen), apply and undo the last application."""
 from flask import Blueprint, jsonify, request
 
-from api.common import current_user_id, user_cfg
+from api.session import current_user_id, user_cfg
 from scraper.rules import rules
 from scraper.settings import settings_store
 
@@ -16,7 +16,7 @@ def _cfg_with_overrides() -> dict:
     """Saved config + (optionally) unsaved rules from the form – so the preview works before saving."""
     cfg = dict(user_cfg())
     body = request.get_json(silent=True) or {}
-    for key in ("rules", "blacklist", "title_groups", "my_voivodeships"):
+    for key in ("rules", "blacklist", "my_voivodeships"):
         if is_overridden(key, body):
             cfg[key] = body[key]
     return cfg

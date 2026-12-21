@@ -2,11 +2,13 @@
 from flask import Blueprint, jsonify
 
 from api.caching import cached_read
-from api.common import current_user_id, followup_days, user_cfg
+from api.common import followup_days
+from api.session import current_user_id, user_cfg
 from scraper.cv import cv_files, fit
-from scraper.storage import db
+from scraper.storage import db, db_read
 from scraper.offers import skill_filter
-from scraper.parsing import employment, geo
+from scraper.parsing import employment, regions
+from scraper.offers import job_categories
 from scraper.rules import rules
 from scraper.settings.config import keyword_label
 from scraper.parsing.detect import CONTRACT_LABELS
@@ -37,14 +39,14 @@ def meta():
     return jsonify({
         "sources": _sources(cfg),
         "keywords": [keyword_label(k) for k in cfg.get("keywords", [])],
-        "voivodeships": list(geo.VOIVODESHIPS.items()),      # list of pairs – keeps the order
+        "voivodeships": list(regions.VOIVODESHIPS.items()),      # list of pairs – keeps the order
         "my_voivodeships": cfg.get("my_voivodeships", []),
         "contracts": list(CONTRACT_LABELS.items()),
         "employment_types": list(employment.LABELS.items()),
         "cv_profiles": _profiles_with_files(user_id, profiles),
         "skill_options": skill_filter.unique_names([s for p in profiles for s in p["skills"]]),
-        "stats": {**db.stats(user_id), "followup": db.followup_count(user_id, followup_days(cfg))},
-        "title_groups": rules.group_counts(cfg, user_id),
+        "stats": {**db_read.stats(user_id), "followup": db_read.followup_count(user_id, followup_days(cfg))},
+        "categories": job_categories.tree_with_counts(user_id),
         "followup_days": followup_days(cfg),
         "home": _home_name(cfg),
         "last_rules": rules.last_batch(user_id),

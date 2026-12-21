@@ -12,9 +12,14 @@ def clean(s) -> str:
     return re.sub(r"\s+", " ", str(s)).strip()
 
 
+def strip_diacritics(s: str) -> str:
+    """Lowercase, without Polish (and other) diacritics: "Łódź" -> "lodz"."""
+    s = unicodedata.normalize("NFKD", (s or "").lower().replace("ł", "l"))
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
 def norm(s: str) -> str:
-    s = unicodedata.normalize("NFKD", (s or "").lower())
-    s = "".join(c for c in s if not unicodedata.combining(c)).replace("ł", "l")
+    s = strip_diacritics(s)
     s = re.sub(r"\((m|k|f|x)[/ ]*(k|m|x|f)?[/ ]*(x|n)?\)", " ", s)    # (k/m/x)
     return re.sub(r"[^a-z0-9#+]+", " ", s).strip()
 
