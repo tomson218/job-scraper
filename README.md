@@ -228,6 +228,10 @@ bottom with **Apply** as the main button:
 
 ![The offer list](screenshots/03-offers.png)
 
+**One card up close** – the facts line, the badges that need attention, the technologies and **Apply** with the CV match:
+
+![One offer card up close](screenshots/31-offer-card.png)
+
 **Filters** – every row under its own title: contract, working time, work mode, location, level, skills, English:
 
 ![The filter panel](screenshots/04-filters.png)
@@ -306,6 +310,8 @@ behind one button with the number of chosen categories and sections; the filters
 the number of active filters; long chip rows show two lines with **+N more**, and the tabs are one line you swipe:
 
 <img src="screenshots/18-mobile.png" alt="The offer list on a phone" width="260"> <img src="screenshots/19-mobile-menu.png" alt="The hamburger menu open on a phone" width="260"> <img src="screenshots/20-mobile-filters.png" alt="The filter panel open on a phone" width="260">
+
+<img src="screenshots/29-mobile-list-actions.png" alt="The list actions open on a phone" width="260"> <img src="screenshots/30-mobile-views-sections.png" alt="Saved views, job categories and sections open on a phone" width="260">
 
 ## Quick start (Docker)
 

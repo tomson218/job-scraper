@@ -190,6 +190,20 @@ def phone_filters(page: Page, out: Path) -> None:
     _viewport(page, out)
 
 
+def offer_card(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?cv=best")
+    page.locator("article", has_text="Missing:").first.screenshot(path=out)
+
+
+def _phone_opened(button: str) -> Shot:
+    def shot(page: Page, out: Path) -> None:
+        open_view(page, "/offers/active")
+        page.get_by_role("button", name=re.compile(f"^{button}")).click()
+        settle(page)
+        _viewport(page, out)
+    return shot
+
+
 #: screenshots of the login pages (no account in the browser)
 LOGGED_OUT: dict[str, Shot] = {"01-register.png": register, "02-login.png": login}
 
@@ -217,7 +231,10 @@ DESKTOP: dict[str, Shot] = {
     "27-header-admin.png": header,
     "26-rule-conditions.png": rule_conditions,
     "28-categories.png": categories,
+    "31-offer-card.png": offer_card,
 }
 
 PHONE: dict[str, Shot] = {"18-mobile.png": phone_list, "19-mobile-menu.png": phone_menu,
-                          "20-mobile-filters.png": phone_filters}
+                          "20-mobile-filters.png": phone_filters,
+                          "29-mobile-list-actions.png": _phone_opened("List actions"),
+                          "30-mobile-views-sections.png": _phone_opened("Views, categories, sections")}
