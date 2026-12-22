@@ -17,7 +17,7 @@ const TEXT: Record<Repost['kind'], TextKey> = {
 
 const KIND_CLASS: Record<Repost['kind'], string> = {
 	applied: 'border-warn bg-warn/15 text-warn',
-	rejected: 'border-destructive text-destructive',
+	rejected: 'text-muted-foreground',
 	hidden: 'text-muted-foreground',
 	reposted: 'text-muted-foreground',
 };

@@ -54,7 +54,6 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 						title={best.profile_name}
 						aria-label={t('Apply with the best CV: {name}', { name: best.profile_name })}>
 						<Send /> {t('Apply')}
-						<span className='font-normal tabular-nums opacity-80'>{best.score}%</span>
 					</Button>
 				</PopoverTrigger>
 				<PopoverContent align='end' className='w-96'>

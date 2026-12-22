@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { makeOffer } from '@/test/fixtures';
+import { makeMeta, makeOffer } from '@/test/fixtures';
 import { renderRoute } from '@/test/render';
 import { api, db } from '@/test/mockDb';
 import { server } from '@/test/server';
@@ -127,11 +127,13 @@ describe('offer list – filters in the URL', () => {
 
 	it('empty database -> a prompt to scrape offers', async () => {
 		db.offers = [];
+		const meta = makeMeta();
+		server.use(http.get(api('/meta'), () => HttpResponse.json({ ...meta, stats: { ...meta.stats, total: 0 } })));
 
 		renderRoute('/offers/active');
 
-		const result = (await screen.findByText('Empty')).textContent;
-		const expected = 'Empty';
+		const result = (await screen.findByText('No offers yet')).textContent;
+		const expected = 'No offers yet';
 
 		expect(result).toBe(expected);
 	});

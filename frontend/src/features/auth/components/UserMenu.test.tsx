@@ -18,7 +18,7 @@ describe('UserMenu – role badge', () => {
 	it('a plain user has no badge', async () => {
 		db.user = makeUser({ role: 'user' });
 		renderRoute('/settings');
-		await screen.findByText(makeUser().email);
+		await screen.findAllByText(makeUser().email); // header and phone menu
 
 		const result = screen.queryByText('admin');
 		const expected = null;

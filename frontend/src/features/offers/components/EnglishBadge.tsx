@@ -15,9 +15,9 @@ function badgeTitle(english: Offer['english']): string {
 	return t('The offer page has not been read yet. The level appears after the "still online" check');
 }
 
-/** Required English from the offer page as plain text in the facts line: "EN B1/B2", "EN C1/C2"… or "EN no info". */
+/** Required English from the offer page as plain text in the facts line: "English B1/B2", "English C1/C2"… or "English: not stated". */
 export function EnglishBadge({ english }: { english: Offer['english'] }) {
-	const label = isStated(english) ? `EN ${LEVEL_LABEL[english]}` : t('EN no info');
+	const label = isStated(english) ? t('English {level}', { level: LEVEL_LABEL[english] }) : t('English: not stated');
 	const title = badgeTitle(english);
 	const stated = isStated(english);
 	const advanced = isAdvanced(english);

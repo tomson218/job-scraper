@@ -22,21 +22,21 @@ import type { OffersPage } from '@/features/offers/types/requests';
 import { useOfferSelection } from '@/features/offers/hooks/useOfferSelection';
 import { useOfferActions } from '@/features/offers/hooks/useOfferActions';
 import { useBulkActions } from '@/features/offers/hooks/useBulkActions';
-import { EmptyState } from '@/features/offers/components/EmptyState';
+import { OfferListEmpty, OfferListError, OfferListLoading } from '@/features/offers/components/OfferListStates';
 import { useSections } from '@/features/sections/api/queries/useSections';
 import { NewSectionDialog } from '@/features/sections/components/NewSectionDialog';
 import { sectionNames } from '@/features/sections/lib/sectionName';
 import type { SectionNames } from '@/features/sections/types/sectionNames';
-import { t } from '@/shared/translations/translate';
 
 interface Props {
 	filters: Filters;
 	paging: Paging;
 	setPaging: PagingUpdate;
+	onClearFilters: () => void;
 }
 
 /** A page of offers + selection (also "all matching" – from all pages) and bulk actions. */
-export function OfferList({ filters, paging, setPaging }: Props) {
+export function OfferList({ filters, paging, setPaging, onClearFilters }: Props) {
 	const { data: meta } = useMeta();
 	const { data: sections = [] } = useSections();
 	const offersQuery = useOffers(filters, paging);
@@ -112,7 +112,9 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 	const homeName = meta?.home ?? 'Jędrzejów';
 	const selectedCount = selected.size;
 	const isEmptyResult = offersQuery.isSuccess && !total;
-	const isNewOffer = (offer: Offer) => offer.status === 'new' && (!lastSeen || offer.first_seen > lastSeen);
+	// on the "New" tab every offer is new – the badge would say nothing there
+	const isNewOffer = (offer: Offer) =>
+		filters.status !== 'fresh' && offer.status === 'new' && (!lastSeen || offer.first_seen > lastSeen);
 
 	return (
 		<>
@@ -131,10 +133,9 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 					selectAllMatching={selectAllMatching}
 				/>
 
+				{offersQuery.isPending && <OfferListLoading />}
 				{offersQuery.isError && (
-					<EmptyState title={t('Error')}>
-						{t('Could not load offers: {message}', { message: offersQuery.error.message })}
-					</EmptyState>
+					<OfferListError message={offersQuery.error.message} onRetry={() => void offersQuery.refetch()} />
 				)}
 
 				<ol className='stack-sm'>
@@ -162,16 +163,11 @@ export function OfferList({ filters, paging, setPaging }: Props) {
 				</ol>
 
 				{isEmptyResult && (
-					<EmptyState title={t('Empty')}>
-						{meta?.stats.total ? (
-							t('Nothing matches the filters. Try clearing them or switch to another tab.')
-						) : (
-							<>
-								{t('Click')} <b>{t('Fetch new offers')}</b>{' '}
-								{t('to collect offers from all job boards.')}
-							</>
-						)}
-					</EmptyState>
+					<OfferListEmpty
+						filters={filters}
+						hasAnyOffers={!!meta?.stats.total}
+						onClearFilters={onClearFilters}
+					/>
 				)}
 
 				{total > 0 && (

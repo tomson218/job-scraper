@@ -11,11 +11,11 @@ export const offersPl = {
 	'+{count} more': '+{count} więcej',
 	'Missing:': 'Brakuje:',
 	'Skill gap report for this CV': 'Raport braków umiejętności dla tego CV',
-	market: 'rynek',
+	'Skill gap': 'Luki w umiejętnościach',
 	'Add to your calendar (.ics)': 'Dodaj do kalendarza (.ics)',
 	'▲ {percent}% above typical': '▲ {percent}% powyżej typowej',
 	'▼ {percent}% below typical': '▼ {percent}% poniżej typowej',
-	'typical pay': 'typowa pensja',
+	'typical for the role': 'typowa dla roli',
 	'{group}, {region}: typically {typical} PLN/month ({count} offers)':
 		'{group}, {region}: typowo {typical} PLN/mies. ({count} ofert)',
 	'You applied to this before': 'Już tu aplikowałeś',
@@ -28,12 +28,13 @@ export const offersPl = {
 	'Block "{company}"?': 'Zablokować „{company}”?',
 	'"{company}" blocked, {count} offer hidden|"{company}" blocked, {count} offers hidden':
 		'Zablokowano „{company}” – ukryto {count} ofertę|Zablokowano „{company}” – ukryto {count} oferty|Zablokowano „{company}” – ukryto {count} ofert',
-	'block company': 'zablokuj firmę',
+	'Block company': 'Zablokuj firmę',
 	'The offer requires English at level {level}': 'Oferta wymaga angielskiego na poziomie {level}',
 	'The offer does not state the required English level': 'Oferta nie podaje wymaganego poziomu angielskiego',
 	'The offer page has not been read yet. The level appears after the "still online" check':
 		'Strona oferty nie została jeszcze odczytana – poziom pojawi się po sprawdzeniu aktualności',
-	'EN no info': 'EN brak info',
+	'English: not stated': 'Angielski: nie podano',
+	'English {level}': 'Angielski {level}',
 	'Follow-up': 'Dalszy kontakt',
 	'Reply from the company?': 'Odpowiedź od firmy?',
 	'Sent a reminder': 'Wysłałem przypomnienie',
@@ -121,6 +122,9 @@ export const offersPl = {
 	'Changed {count} offer|Changed {count} offers':
 		'Zmieniono {count} ofertę|Zmieniono {count} oferty|Zmieniono {count} ofert',
 	'List actions': 'Akcje listy',
+	'Change undone': 'Cofnięto zmianę',
+	'Moved {count} offer to "{status}"|Moved {count} offers to "{status}"':
+		'Przeniesiono {count} ofertę do „{status}”|Przeniesiono {count} oferty do „{status}”|Przeniesiono {count} ofert do „{status}”',
 	'About the job': 'O pracy',
 	Technologies: 'Technologie',
 	'Everything you see now stops being marked as new': 'Wszystko, co teraz widzisz, przestaje być oznaczone jako nowe',

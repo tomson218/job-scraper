@@ -27,7 +27,7 @@ const TABS: [Tab, TextKey, ReactNode?][] = [
 
 const isAppliedTab = (tab: Tab) => tab === 'applied';
 
-/** Offer sections as links (/offers/:tab) – the filters stay, the page goes back to 1. */
+/** Offer status tabs as links (/offers/:tab) – the filters stay, the page goes back to 1. */
 export function OfferTabs({ filters }: { filters: Filters }) {
 	const st = useMeta().data?.stats;
 	const fresh = useFreshCount().data;
@@ -51,7 +51,7 @@ export function OfferTabs({ filters }: { filters: Filters }) {
 		all: st?.total,
 	};
 	return (
-		<nav aria-label={t('Offer sections')} className='w-full min-w-0 border-b md:w-auto'>
+		<nav aria-label={t('Offer status')} className='w-full min-w-0 border-b md:w-auto'>
 			<ScrollStrip>
 				{TABS.map(([tab, label, icon]) => (
 					<li key={tab} className='flex-none'>

@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import Page
 
-from browser import fake_online_check, open_view, scroll_to, settle
+from browser import fake_online_check, more_action, open_view, scroll_to, settle, toggle_filters
 from scraper.demo import catalog
 
 Shot = Callable[[Page, Path], None]
@@ -17,7 +17,7 @@ SKILLS = "Python,SQL,Docker,Airflow,Spark,Power BI,dbt,Pandas"
 
 
 def _list(page: Page):
-    return page.get_by_role("button", name=re.compile(r"^Select all matching"))
+    return page.get_by_role("checkbox", name="Select all on this page")
 
 
 def _viewport(page: Page, out: Path) -> None:
@@ -48,8 +48,10 @@ def login(page: Page, out: Path) -> None:
 
 def filters(page: Page, out: Path) -> None:
     open_view(page, "/offers/active?employment=full&english=b,none&max_min=60")
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Contract"))
     _viewport(page, out)
+    toggle_filters(page)
 
 
 def one_card(page: Page, out: Path) -> None:
@@ -78,15 +80,13 @@ def bulk(page: Page, out: Path) -> None:
 
 def history(page: Page, out: Path) -> None:
     open_view(page, "/offers/applied")
-    page.get_by_role("button", name="History").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "History")
     _viewport(page, out)
 
 
 def interview_date(page: Page, out: Path) -> None:
     open_view(page, "/offers/interview")
-    page.get_by_role("button", name="Interview date").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "Interview date")
     _viewport(page, out)
 
 
@@ -143,8 +143,10 @@ def categories(page: Page, out: Path) -> None:
 
 def skills_filter(page: Page, out: Path) -> None:
     open_view(page, f"/offers/active?skills={quote(SKILLS)}&min_skills=3")
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Skills"))
     _viewport(page, out)
+    toggle_filters(page)
 
 
 def missing_skills(page: Page, out: Path) -> None:
@@ -185,9 +187,10 @@ def phone_menu(page: Page, out: Path) -> None:
 
 def phone_filters(page: Page, out: Path) -> None:
     open_view(page, "/offers/active")
-    page.get_by_role("button", name=re.compile("^Filters")).click()
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Job boards"), offset=120)
     _viewport(page, out)
+    toggle_filters(page)
 
 
 def offer_card(page: Page, out: Path) -> None:

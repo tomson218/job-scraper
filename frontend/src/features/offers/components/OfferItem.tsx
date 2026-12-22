@@ -57,11 +57,14 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 		<li data-uid={o.uid}>
 			<article
 				aria-labelledby={titleId}
+				// j / k move the focus here; the ring below shows it
+				tabIndex={-1}
 				className={cn(
-					'relative grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
+					'relative grid grid-cols-[auto_1fr] gap-x-3.5 outline-none gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
 					selected && 'border-primary bg-accent/40',
 					p.active && 'ring-2 ring-primary/60',
-					(['rejected', 'hidden', 'expired'].includes(o.status) || dead) && 'opacity-60',
+					// dimmed, but muted text stays at 4.98:1 (WCAG AA)
+					(['rejected', 'hidden', 'expired'].includes(o.status) || dead) && 'opacity-85',
 				)}>
 				<Checkbox
 					className='mt-1'
@@ -74,7 +77,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 				/>
 
 				<header className='min-w-0'>
-					<h3 id={titleId} className='text-[15.5px] font-semibold tracking-tight'>
+					<h3 id={titleId} className='text-base font-semibold tracking-tight'>
 						<a
 							className='hover:underline hover:underline-offset-3 visited:text-muted-foreground'
 							href={o.url}
@@ -92,7 +95,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 							</span>
 						)}
 						{voi.length > 0 && (
-							<span className='text-[12.5px]' title={t('Region')}>
+							<span className='text-xs' title={t('Region')}>
 								({voi.join(', ')})
 							</span>
 						)}

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
+import { chooseMoreAction } from '@/test/offerList';
 import { db } from '@/test/mockDb';
 
 describe('InterviewDialog – the interview date', () => {
@@ -10,7 +11,7 @@ describe('InterviewDialog – the interview date', () => {
 		const { user } = renderRoute('/offers/all');
 		await waitForOffers('Alfa');
 
-		await user.click(screen.getByRole('button', { name: 'Interview date' }));
+		await chooseMoreAction(user, 'Interview date');
 		const dialog = await screen.findByRole('dialog');
 		fireEvent.change(within(dialog).getByLabelText('Date and time'), { target: { value: '2099-12-10T14:30' } });
 		await user.click(within(dialog).getByRole('button', { name: 'Save' }));

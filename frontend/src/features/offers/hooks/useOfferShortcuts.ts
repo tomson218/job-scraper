@@ -24,8 +24,11 @@ const hasOffers = (offers: Offer[]) => offers.length > 0;
 const isPicked = (index: number) => index >= 0;
 const clamp = (i: number, length: number) => Math.min(Math.max(i, 0), length - 1);
 
+/** Brings the active offer into view and moves the focus to it, so a screen reader reads its title. */
 function scrollToOffer(uid: Offer['uid']) {
-	document.querySelector(`[data-uid="${CSS.escape(uid)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	const item = document.querySelector(`[data-uid="${CSS.escape(uid)}"]`);
+	item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	item?.querySelector<HTMLElement>('article')?.focus({ preventScroll: true });
 }
 
 interface Handlers {

@@ -13,7 +13,7 @@ from typing import Callable
 from playwright.sync_api import Browser, Page
 
 import apng
-from browser import log_in, new_context, settle, scroll_to
+from browser import log_in, more_action, new_context, scroll_to, settle, toggle_filters
 
 SIZE = dict(viewport={"width": 1200, "height": 760}, device_scale_factor=1)
 #: (what the step shows, how long its frame stays, what to do)
@@ -21,7 +21,7 @@ Step = tuple[str, int, Callable[[Page], None]]
 
 
 def _list(page: Page):
-    return page.get_by_role("button", name=re.compile(r"^Select all matching"))
+    return page.get_by_role("checkbox", name="Select all on this page")
 
 
 def _offers(page: Page) -> None:
@@ -43,9 +43,11 @@ def _data_group(page: Page) -> None:
 
 
 def _sort_by_fit(page: Page) -> None:
+    toggle_filters(page)
     page.get_by_label("Sorting").click()
     page.get_by_role("option", name="Best CV match").click()
     settle(page)
+    toggle_filters(page)
     _to_list(page)
 
 
@@ -69,8 +71,7 @@ def _applied(page: Page) -> None:
 
 
 def _history(page: Page) -> None:
-    page.get_by_role("button", name="History").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "History")
 
 
 def _interview(page: Page) -> None:

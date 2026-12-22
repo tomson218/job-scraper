@@ -22,7 +22,7 @@ const isYearsKnown = (o: Offer) => o.req_years != null;
 const isUop = (contract: string) => contract === 'uop';
 
 const LEVEL_TONE: Partial<Record<NonNullable<Offer['level']>, string>> = {
-	junior: 'font-semibold text-primary',
+	junior: 'font-semibold text-foreground',
 	senior: 'text-warn',
 };
 
@@ -47,7 +47,7 @@ export function OfferJobBadges({ offer: o, contractNames, homeName }: Props) {
 	return (
 		<>
 			{o.contracts.map(c => (
-				<Fact key={c} className={cn(isUop(c) && 'font-semibold text-primary')}>
+				<Fact key={c} className={cn(isUop(c) && 'font-semibold text-foreground')}>
 					{tl(contractNames[c] ?? c)}
 				</Fact>
 			))}

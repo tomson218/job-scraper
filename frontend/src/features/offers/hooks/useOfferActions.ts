@@ -72,11 +72,23 @@ export function useOfferActions(
 			const body = isStarAction(act)
 				? { starred: o.starred ? 0 : 1 }
 				: { status: (o.status === act ? 'new' : act) as OfferStatus };
+			// a status change can take the offer out of the tab (and its star away) – Undo puts both back as they were
+			const undo = () =>
+				patchMutate(
+					{ uid: o.uid, patch: { status: o.status, starred: o.starred } },
+					{
+						onSuccess: () => toast.success(t('Change undone')),
+						onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
+					},
+				);
 			patchMutate(
 				{ uid: o.uid, patch: body },
 				{
 					onSuccess: () => {
-						if (body.status) toast.success(t(DONE_MSG[body.status] ?? 'Saved'));
+						if (body.status)
+							toast.success(t(DONE_MSG[body.status] ?? 'Saved'), {
+								action: { label: t('Undo'), onClick: undo },
+							});
 						keepText([o.uid], body.status);
 					},
 					onError: e => toast.error(t('Not saved: {message}', { message: e.message })),

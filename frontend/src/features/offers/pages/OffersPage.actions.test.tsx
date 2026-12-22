@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/test/mockDb';
-import { offerItem, renderOffers } from '@/test/offerList';
+import { chooseMoreAction, offerItem, renderOffers } from '@/test/offerList';
 
 const findOffer = (uid: string) => db.offers.find(o => o.uid === uid)!;
 
@@ -37,14 +37,14 @@ describe('follow-up and employer link', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('no link: "search at employer" + adding a link by hand; with a link: "Apply at employer"', async () => {
+	it('no link: "Search at employer" + adding a link by hand; with a link: "Apply at employer"', async () => {
 		const { user } = await renderOffers();
 		const item = offerItem('Alfa');
 		const searchHref = within(item)
-			.getByRole('link', { name: /search at employer/ })
+			.getByRole('link', { name: /Search at employer/ })
 			.getAttribute('href');
 
-		await user.click(within(item).getByRole('button', { name: 'add link' }));
+		await chooseMoreAction(user, 'Link to the employer’s site', item);
 		const input = await screen.findByRole('textbox', { name: /Offer address/ });
 		await user.type(input, 'ftp://zle');
 		const saveDisabledForInvalidUrl = screen.getByRole('button', { name: 'Save' }).matches(':disabled');
@@ -102,6 +102,16 @@ describe('keyboard shortcuts', () => {
 		expect(result).toEqual(expected);
 	});
 
+	it('"j" moves the focus to the offer it highlights, so a screen reader reads it', async () => {
+		const { user } = await renderOffers();
+
+		await user.keyboard('j');
+
+		const result = document.activeElement === offerItem('Alfa').querySelector('article');
+		const expected = true;
+		expect(result).toBe(expected);
+	});
+
 	it('letters typed in the search field are not shortcuts', async () => {
 		const { user } = await renderOffers();
 
@@ -121,7 +131,8 @@ describe('rules', () => {
 
 		await user.click(screen.getByRole('button', { name: /Apply rules/ }));
 		await waitFor(() => expect(findOffer('a').status).toBe('rejected'));
-		await user.click(await screen.findByRole('button', { name: 'Undo' }));
+		const notice = (await screen.findByText(/Rules changed/)).closest('[data-sonner-toast]') as HTMLElement;
+		await user.click(within(notice).getByRole('button', { name: 'Undo' }));
 		await waitFor(() => expect(findOffer('a').status).toBe('new'));
 
 		const result = findOffer('a').status;

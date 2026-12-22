@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -59,6 +60,19 @@ def scroll_to(page: Page, locator, offset: int = 16) -> None:
     top = locator.first.evaluate("el => el.getBoundingClientRect().top + window.scrollY")
     page.evaluate(f"window.scrollTo(0, {top} - {offset})")
     page.wait_for_timeout(300)
+
+
+def toggle_filters(page: Page) -> None:
+    """Opens or closes the filter panel (closed by default; the browser remembers it, so close what you open)."""
+    page.get_by_role("button", name=re.compile(r"^Filters")).click()
+    page.wait_for_timeout(300)
+
+
+def more_action(page: Page, card, name: str) -> None:
+    """Picks an item of an offer's "More actions" menu."""
+    card.get_by_role("button", name="More actions").click()
+    page.get_by_role("menuitem", name=name).click()
+    settle(page)
 
 
 _CHECK_STATUS = {"running": True, "phase": "alive", "current": "justjoin.it", "done": 9, "total": 23, "stats": {},

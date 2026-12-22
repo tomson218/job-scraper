@@ -16,11 +16,11 @@ export function MissingSkills({ fit }: { fit: Fit }) {
 	const more = hasMore(rest) ? ` ${t('+{count} more', { count: rest })}` : '';
 	const target = `/market?cv=${encodeURIComponent(fit.profile)}`;
 	return (
-		<p className='max-w-56 text-xs text-muted-foreground md:text-right'>
+		<p className='max-w-56 text-xs text-pretty text-muted-foreground md:text-right'>
 			{t('Missing:')} <span className='text-foreground'>{names}</span>
 			{more}{' '}
 			<Link className='underline underline-offset-2' to={target} title={t('Skill gap report for this CV')}>
-				{t('market')}
+				{t('Skill gap')}
 			</Link>
 		</p>
 	);

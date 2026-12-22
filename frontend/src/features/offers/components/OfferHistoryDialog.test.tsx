@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeMeta, makeOffer } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
+import { chooseMoreAction, openMoreActions } from '@/test/offerList';
 import { db } from '@/test/mockDb';
 
 const offerItem = (company: string) => screen.getByText(company).closest('li[data-uid]') as HTMLElement;
@@ -20,9 +21,11 @@ describe('OfferHistoryDialog – the application timeline', () => {
 		];
 		const { user } = renderRoute('/offers/applied');
 		await waitForOffers('Alfa');
-		const betaHasButton = within(offerItem('Beta')).queryByRole('button', { name: 'History' }) !== null;
+		const betaMenu = await openMoreActions(user, offerItem('Beta'));
+		const betaHasButton = within(betaMenu).queryByRole('menuitem', { name: 'History' }) !== null;
+		await user.keyboard('{Escape}');
 
-		await user.click(within(offerItem('Alfa')).getByRole('button', { name: 'History' }));
+		await chooseMoreAction(user, 'History', offerItem('Alfa'));
 		const dialog = await screen.findByRole('dialog');
 		await within(dialog).findByText('The company replied');
 
