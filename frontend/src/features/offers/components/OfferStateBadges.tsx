@@ -49,7 +49,9 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 			)}
 			{isNew && (
 				<BadgeItem>
-					<Badge className={cn(chip, 'font-bold tracking-wide')}>{t('NEW')}</Badge>
+					<Badge variant='outline' className={cn(chip, 'border-primary/50 font-semibold text-primary')}>
+						{t('NEW')}
+					</Badge>
 				</BadgeItem>
 			)}
 			<BadgeItem>
@@ -81,13 +83,13 @@ export function OfferStateBadges({ offer: o, isNew, sourceNames: names, cvNames 
 				</BadgeItem>
 			)}
 			<BadgeItem>
-				<Badge variant='secondary' className={cn(chip, 'font-semibold')}>
+				<Badge variant='outline' className={cn(chip, 'text-muted-foreground')}>
 					{names[o.source] ?? o.source}
 				</Badge>
 			</BadgeItem>
 			{o.also_on?.map(d => (
 				<BadgeItem key={d.url}>
-					<Badge variant='secondary' className={chip} asChild>
+					<Badge variant='outline' className={cn(chip, 'text-muted-foreground')} asChild>
 						<a
 							href={d.url}
 							target='_blank'

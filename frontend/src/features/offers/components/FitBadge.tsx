@@ -22,10 +22,10 @@ export function FitBadge({ fit: f, showProfileName }: { fit: Fit; showProfileNam
 						name: f.profile_name,
 					})}
 					className={cn(
-						'h-auto cursor-help px-2 py-0.5 text-[12.5px] font-normal whitespace-nowrap text-muted-foreground',
+						'h-auto cursor-help px-2 py-0.5 text-xs font-normal whitespace-nowrap text-muted-foreground',
 						tone === 'hi' && 'border-primary bg-accent',
 					)}>
-					<b className={cn('text-[13.5px] tabular-nums', toneClass)}>{f.score}%</b>{' '}
+					<b className={cn('text-sm tabular-nums', toneClass)}>{f.score}%</b>{' '}
 					{showProfileName ? f.profile_name : t('match')}
 				</Button>
 			</TooltipTrigger>

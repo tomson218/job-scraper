@@ -1,10 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useConfirm } from '@/shared/components/Confirm';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
-import { useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
+import { invalidateOfferData } from '@/features/offers/api/keys';
+import { bulkUpdate, useBulkUpdate } from '@/features/offers/api/mutations/useBulkUpdate';
 import { useKeepOfferText } from '@/features/offers/hooks/useKeepOfferText';
 import { useOpenSelected } from '@/features/offers/hooks/useOpenSelected';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
+import { previousStates } from '@/features/offers/lib/previousStates';
 import { useAddToSection } from '@/features/sections/api/mutations/useAddToSection';
 import { useRemoveFromSection } from '@/features/sections/api/mutations/useRemoveFromSection';
 import type { BulkAction } from '@/features/offers/types/actions';
@@ -42,6 +45,7 @@ export function useBulkActions({
 	setNoteForMany,
 	setNewSectionFor,
 }: Options) {
+	const qc = useQueryClient();
 	const confirm = useConfirm();
 	const bulk = useBulkUpdate();
 	const alive = useStartAlive();
@@ -106,11 +110,25 @@ export function useBulkActions({
 		)
 			return;
 		const body = bulkBody(a);
+		const before = previousStates(offers, uids);
+		const undo = () =>
+			Promise.all(before.map(([state, group]) => bulkUpdate({ ...state, uids: group })))
+				.then(() => toast.success(t('Change undone')))
+				.catch((e: Error) => toast.error(e.message))
+				.finally(() => invalidateOfferData(qc));
 		bulk.mutate(
 			{ ...body, uids },
 			{
 				onSuccess: r => {
-					toast.success(t('Changed {count} offer|Changed {count} offers', { count: r.updated }));
+					const message =
+						a.type === 'move'
+							? t('Moved {count} offer to "{status}"|Moved {count} offers to "{status}"', {
+									count: r.updated,
+									status: t(STATUS_LABEL[a.status]),
+								})
+							: t('Changed {count} offer|Changed {count} offers', { count: r.updated });
+					// Undo only when every changed offer is on this page – their earlier state is known
+					toast.success(message, before.length ? { action: { label: t('Undo'), onClick: undo } } : undefined);
 					clearSelection();
 					keepText(uids, 'status' in body ? body.status : undefined);
 				},

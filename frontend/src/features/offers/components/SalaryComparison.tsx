@@ -13,7 +13,7 @@ function verdictText({ verdict, difference }: SalaryCompare): string {
 	const percent = Math.abs(difference);
 	if (verdict === 'above') return t('▲ {percent}% above typical', { percent });
 	if (verdict === 'below') return t('▼ {percent}% below typical', { percent });
-	return t('typical pay');
+	return t('typical for the role');
 }
 
 /** "▲ 20% above typical" under the salary; the tooltip says what it was compared with. */

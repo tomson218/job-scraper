@@ -14,7 +14,9 @@ const isPhrase = (tag: string, phrases: string[]) => phrases.includes(tag.toLowe
 /** The job's technologies in their own quiet row: my search phrases first, then up to 6 tags of the job board
  * (without contract tags and phrases already shown). Nothing when the offer names none. */
 export function OfferSkills({ offer: o }: { offer: Offer }) {
-	const kws = splitList(o.keywords);
+	// a phrase the title already says ("Data Analyst" in "Data Analyst – Power BI") is not repeated as a chip
+	const title = o.title.toLowerCase();
+	const kws = splitList(o.keywords).filter(k => !title.includes(k.toLowerCase()));
 	const kwLower = kws.map(k => k.toLowerCase());
 	const tags = splitList(o.tags)
 		.filter(tag => !isContractTag(tag) && !isPhrase(tag, kwLower))

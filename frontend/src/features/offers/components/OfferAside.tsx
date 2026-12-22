@@ -32,14 +32,14 @@ export function OfferAside({ offer: o, showProfileName }: Props) {
 	const sal = salaryLabel(o);
 	const shownDate = o.published_at || o.first_seen;
 	const whenTitle = describeDates(o);
-	// without a chosen CV the badge shows the best profile – hovering it lists the missing skills of any offer
+	// without a chosen CV the badge shows the best profile – hovering it lists the missing skills of any offer; its
+	// name (the same on most cards) shows only when the list is matched against "best CV"
 	const fit = shownFit(o);
-	const isBestProfile = !o.fit;
 	return (
 		<aside
 			className='col-start-2 flex flex-col items-start gap-1 md:col-start-auto md:min-w-48 md:items-end'
 			aria-label={t('Offer summary')}>
-			{fit && <FitBadge fit={fit} showProfileName={showProfileName || isBestProfile} />}
+			{fit && <FitBadge fit={fit} showProfileName={showProfileName} />}
 			{o.fit && <MissingSkills fit={o.fit} />}
 			{sal.main ? (
 				<data

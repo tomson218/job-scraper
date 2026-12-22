@@ -87,7 +87,7 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value={NO_CV}>{t('CV: no matching')}</SelectItem>
+					<SelectItem value={NO_CV}>{t('CV match: off')}</SelectItem>
 					<SelectItem value='best'>{t('CV: best of my profiles')}</SelectItem>
 					{meta?.cv_profiles.map(p => (
 						<SelectItem key={p.id} value={p.id}>
@@ -134,7 +134,7 @@ export function ViewFilters({ filters: f, update, clear }: Props) {
 				</SelectContent>
 			</Select>
 			<Button variant='ghost' size='sm' onClick={clear}>
-				<X /> {t('clear filters')}
+				<X /> {t('Clear filters')}
 			</Button>
 		</FilterRow>
 	);

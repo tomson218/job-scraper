@@ -51,7 +51,8 @@ export function OfferListHeader({
 }: Props) {
 	const loadedSelected = offers.filter(o => selected.has(o.uid)).length;
 	const allLoadedSelected = offers.length > 0 && loadedSelected === offers.length;
-	const canSelectAllMatching = total > 0 && !allMatching;
+	// only when the filters match more offers than this page holds – otherwise the page checkbox does the same
+	const canSelectAllMatching = total > offers.length && !allMatching;
 
 	return (
 		<header className='flex flex-wrap items-center justify-between gap-2 px-0.5 py-2.5 text-sm'>

@@ -24,12 +24,17 @@ function describeDatabase(isError: boolean, stats?: Stats, run?: Run): string {
 	if (isError) return t('No connection to the server');
 	if (!stats) return t('loading…');
 	if (!hasOffers(stats)) return t('The database is empty. Start by fetching offers');
-	const variants = hasVariants(stats) ? t(' (+{count} collapsed duplicates)', { count: stats.variants }) : '';
-	const lastFetch = run ? ago(run.finished) : '—';
+	const fetched = run ? ` · ${t('fetched {when}', { when: ago(run.finished) })}` : '';
 	const expired = hasExpired(stats) ? t(' · {count} probably expired', { count: stats.dead }) : '';
 	const total = t('{count} offer in the database|{count} offers in the database', { count: stats.total });
-	return `${total}${variants} · ${t('last fetch {when}', { when: lastFetch })}${expired}`;
+	return `${total}${fetched}${expired}`;
 }
+
+/** The tooltip of that line: the same offer listed on several boards counts once. */
+const describeDuplicates = (stats?: Stats) =>
+	stats && hasVariants(stats)
+		? t('+{count} duplicates on other boards, shown as one card', { count: stats.variants })
+		: undefined;
 
 /** Below the `lg` breakpoint the view menu and the header buttons hide behind a hamburger button. */
 const collapsedClass = (open: boolean) =>
@@ -76,7 +81,7 @@ export function Header() {
 					</span>
 					<span className='min-w-0'>
 						<h1 className='text-xl font-semibold tracking-tight'>{t('Job offers')}</h1>
-						<p className='text-subtle truncate' aria-live='polite'>
+						<p className='text-subtle truncate' aria-live='polite' title={describeDuplicates(st)}>
 							{subtitle}
 						</p>
 					</span>
@@ -147,6 +152,7 @@ export function Header() {
 							</Button>
 						</li>
 					)}
+					<UserMenu inMenu />
 				</menu>
 			</div>
 		</header>

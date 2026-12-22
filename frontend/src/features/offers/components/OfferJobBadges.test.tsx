@@ -23,7 +23,7 @@ function renderBadges(over: Partial<Offer>) {
 describe('OfferJobBadges', () => {
 	it('a bare offer shows only the English badge', () => {
 		const result = renderBadges({});
-		const expected = ['EN no info'];
+		const expected = ['English: not stated'];
 
 		expect(result).toEqual(expected);
 	});
@@ -37,7 +37,17 @@ describe('OfferJobBadges', () => {
 			work_mode: 'hybrid',
 			abroad: 1,
 		});
-		const expected = ['UoP', 'staz', 'Full-time', 'shift', 'Junior', 'Remote', 'Hybrid', 'abroad', 'EN no info'];
+		const expected = [
+			'UoP',
+			'staz',
+			'Full-time',
+			'shift',
+			'Junior',
+			'Remote',
+			'Hybrid',
+			'abroad',
+			'English: not stated',
+		];
 
 		expect(result).toEqual(expected);
 	});

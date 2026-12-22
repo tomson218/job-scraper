@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
 import { api, db } from '@/test/mockDb';
 import { server } from '@/test/server';
-import { offerItem, shownCompanies, tabs, renderOffers } from '@/test/offerList';
+import { chooseMoreAction, offerItem, shownCompanies, tabs, renderOffers } from '@/test/offerList';
 
 describe('offer actions', () => {
 	it('star: PATCH starred=1 and the change is visible at once', async () => {
@@ -55,7 +55,7 @@ describe('offer actions', () => {
 	it('note: saved through a dialog', async () => {
 		const { user } = await renderOffers();
 
-		await user.click(within(offerItem('Beta')).getByRole('button', { name: 'Note' }));
+		await chooseMoreAction(user, 'Note', offerItem('Beta'));
 		const dialog = await screen.findByRole('dialog');
 		await user.type(within(dialog).getByRole('textbox'), 'rozmowa w piątek');
 		await user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -79,10 +79,10 @@ describe('offer actions', () => {
 		const selected = within(bar).getByText(/Selected: 3/).textContent;
 		const move = within(bar).getByRole('button', { name: 'Move' }) as HTMLButtonElement;
 		const moveDisabledBeforeSection = move.disabled; // pick a section first
-		await user.click(within(bar).getByRole('combobox', { name: 'Move to section' }));
+		await user.click(within(bar).getByRole('combobox', { name: 'Move to status' }));
 		await user.click(await screen.findByRole('option', { name: 'Applied' }));
 		await user.click(move);
-		const toast = (await screen.findByText('Changed 3 offers')).textContent;
+		const toast = (await screen.findByText('Moved 3 offers to "Applied"')).textContent;
 		await waitFor(() => expect(screen.queryByRole('toolbar')).not.toBeInTheDocument());
 		await user.click(within(tabs()).getByRole('link', { name: /Applied/ }));
 		await waitFor(() => expect(shownCompanies()).toEqual(['Alfa', 'Beta', 'Gamma']));
@@ -91,7 +91,7 @@ describe('offer actions', () => {
 		const expected = {
 			selected: expect.stringMatching(/Selected: 3/),
 			moveDisabledBeforeSection: true,
-			toast: 'Changed 3 offers',
+			toast: 'Moved 3 offers to "Applied"',
 			applied: ['Alfa', 'Beta', 'Gamma'],
 		};
 
@@ -121,7 +121,7 @@ describe('offer actions', () => {
 		await user.click(screen.getByRole('button', { name: /Select all matching the filters \(160\)/ }));
 		const bar = await screen.findByRole('toolbar', { name: 'Actions on selected' });
 		const selected = within(bar).getByText('Selected: 160 (all matching)').textContent;
-		await user.click(within(bar).getByRole('combobox', { name: 'Move to section' }));
+		await user.click(within(bar).getByRole('combobox', { name: 'Move to status' }));
 		await user.click(await screen.findByRole('option', { name: 'Hidden' }));
 		await user.click(within(bar).getByRole('button', { name: 'Move' }));
 		const dialogText = (await screen.findByRole('alertdialog')).textContent ?? '';
@@ -131,12 +131,12 @@ describe('offer actions', () => {
 		};
 		await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
 		const summaryAfterCancel = screen.getByText('160 offers · page 1 of 2').textContent; // nothing changed
-		await user.click(within(bar).getByRole('combobox', { name: 'Move to section' }));
+		await user.click(within(bar).getByRole('combobox', { name: 'Move to status' }));
 		await user.click(await screen.findByRole('option', { name: 'Hidden' }));
 		await user.click(within(bar).getByRole('button', { name: 'Move' }));
 		await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Yes' }));
-		const toast = (await screen.findByText('Changed 160 offers')).textContent; // also the 10 offers from page 2
-		const emptyList = (await screen.findByText(/Nothing matches the filters/)).textContent;
+		const toast = (await screen.findByText('Moved 160 offers to "Hidden"')).textContent; // also the 10 offers from page 2
+		const emptyList = (await screen.findByText(/All caught up/)).textContent;
 
 		const result = { summaryBefore, selected, dialog, summaryAfterCancel, toast, emptyList };
 		const expected = {
@@ -144,8 +144,8 @@ describe('offer actions', () => {
 			selected: 'Selected: 160 (all matching)',
 			dialog: { asksToMove: true, mentionsOtherPages: true },
 			summaryAfterCancel: '160 offers · page 1 of 2',
-			toast: 'Changed 160 offers',
-			emptyList: expect.stringMatching(/Nothing matches the filters/),
+			toast: 'Moved 160 offers to "Hidden"',
+			emptyList: expect.stringMatching(/All caught up/),
 		};
 
 		expect(result).toEqual(expected);
@@ -154,7 +154,7 @@ describe('offer actions', () => {
 	it('changing filters (another tab) clears the selection', async () => {
 		const { user } = await renderOffers();
 
-		await user.click(screen.getByRole('button', { name: /Select all matching/ }));
+		await user.click(screen.getByRole('checkbox', { name: 'Select all on this page' }));
 		const toolbarBefore = (await screen.findByRole('toolbar')).getAttribute('role');
 		await user.click(within(tabs()).getByRole('link', { name: /Starred/ }));
 		await waitFor(() => expect(screen.queryByRole('toolbar')).not.toBeInTheDocument());

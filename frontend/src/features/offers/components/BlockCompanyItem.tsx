@@ -1,6 +1,6 @@
 import { Ban } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/shared/components/ui/button';
+import { DropdownMenuItem } from '@/shared/components/ui/dropdown-menu';
 import { useConfirm } from '@/shared/components/Confirm';
 import { useBlockCompany } from '@/features/rules/api/mutations/useBlockCompany';
 
@@ -10,8 +10,8 @@ import { t } from '@/shared/translations/translate';
 const EXPLANATION: TextKey =
 	'The company goes to your blacklist (Settings). Its new offers that you have not touched move to Hidden, also after every fetch. Companies whose name contains these words are matched too.';
 
-/** "Block company" on an offer – asks first. */
-export function BlockCompanyButton({ company }: { company: string }) {
+/** "Block company" in the "More actions" menu of an offer – asks first. */
+export function BlockCompanyItem({ company }: { company: string }) {
 	const confirm = useConfirm();
 	const block = useBlockCompany();
 
@@ -30,13 +30,8 @@ export function BlockCompanyButton({ company }: { company: string }) {
 	};
 
 	return (
-		<Button
-			variant='link'
-			size='sm'
-			className='h-auto p-0 text-xs text-muted-foreground'
-			disabled={block.isPending}
-			onClick={run}>
-			<Ban className='size-3' /> {t('block company')}
-		</Button>
+		<DropdownMenuItem variant='destructive' disabled={block.isPending} onSelect={() => void run()}>
+			<Ban /> {t('Block company')}
+		</DropdownMenuItem>
 	);
 }

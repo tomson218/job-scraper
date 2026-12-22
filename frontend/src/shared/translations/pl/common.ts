@@ -17,13 +17,13 @@ export const commonPl = {
 		'Brak połączenia z serwerem – czy aplikacja działa (docker compose up -d)?',
 	'No connection to the server': 'Brak połączenia z serwerem',
 	'The database is empty. Start by fetching offers': 'Baza jest pusta – zacznij od pobrania ofert',
-	' (+{count} collapsed duplicates)':
-		' (+{count} zwinięty duplikat| (+{count} zwinięte duplikaty| (+{count} zwiniętych duplikatów',
+	'+{count} duplicates on other boards, shown as one card':
+		'+{count} duplikat z innych portali, pokazany jako jedna karta|+{count} duplikaty z innych portali, pokazane jako jedna karta|+{count} duplikatów z innych portali, pokazanych jako jedna karta',
 	' · {count} probably expired':
 		' · {count} prawdopodobnie wygasła| · {count} prawdopodobnie wygasły| · {count} prawdopodobnie wygasłych',
 	'{count} offer in the database|{count} offers in the database':
 		'{count} oferta w bazie|{count} oferty w bazie|{count} ofert w bazie',
-	'last fetch {when}': 'ostatnie pobranie {when}',
+	'fetched {when}': 'pobrano {when}',
 	'Job offers': 'Oferty pracy',
 	Views: 'Widoki',
 	'Open menu': 'Otwórz menu',

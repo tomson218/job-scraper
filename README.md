@@ -74,7 +74,8 @@ blacklists, requirements, sections, saved views, notifications and the commute f
   (remote / hybrid / *no abroad-only*), **location** (voivodeships with a *my regions* shortcut, *+ remote from
   Poland*, commute distance and drive time), **level** (junior / mid / senior, required years), **skills** (*at least
   N of* the chosen ones), **English** (A1–A2 / B1–B2 / C1–C2 / not stated) and more: with salary, *hide expired*,
-  reviewed notes, CV match, period and sorting.
+  reviewed notes, CV match, period and sorting. The filters fold behind a **Filters** button (with the number of
+  active filters) on every screen, so the list starts near the top; the panel stays open once you open it.
 - **Everything is in the address** – tab, filters and page are in the URL, so refresh, *Back* and bookmarks keep the
   view. **Saved views** name a set of filters; **My sections** are your own named lists of offers.
 - **Job categories** – every offer gets a role, like the categories of the big job boards: a main category with a
@@ -102,8 +103,11 @@ blacklists, requirements, sections, saved views, notifications and the commute f
 
 **Acting on offers**
 
-- **Per offer**: ☆ star, 👍 interesting, ✓ applied, ✕ reject, hide, ✎ note, **Block company** (blacklist + hide its
-  offers).
+- **Per offer**: **Apply**, then ☆ star, 👍 interesting, ✕ reject and hide on the card; **More actions** (⋯) holds the
+  rest: *Mark applied* (without the Apply flow), note, interview date, history, saved text and **Block company**
+  (blacklist + hide its offers). An offer that has ended shows no Apply.
+- **Undo** – the notice after rejecting, hiding or moving an offer has an **Undo** button that puts back its earlier
+  status and star; moving selected offers says where they went and can be undone the same way.
 - **Rejected, interesting and starred exclude each other** – rejecting an offer (by hand, in bulk or by a rule)
   takes its star away; starring a rejected offer brings it back to *new*.
 - **Apply with the best CV** – the **Apply** button lists your CVs from the best match, lets you download one, opens
@@ -228,11 +232,12 @@ bottom with **Apply** as the main button:
 
 ![The offer list](screenshots/03-offers.png)
 
-**One card up close** – the facts line, the badges that need attention, the technologies and **Apply** with the CV match:
+**One card up close** – the facts line, the badges that need attention, the technologies, the CV match and **Apply**
+next to the four quick toggles and **More actions**:
 
 ![One offer card up close](screenshots/31-offer-card.png)
 
-**Filters** – every row under its own title: contract, working time, work mode, location, level, skills, English:
+**Filters** (opened with the **Filters** button) – every row under its own title: contract, working time, work mode, location, level, skills, English:
 
 ![The filter panel](screenshots/04-filters.png)
 

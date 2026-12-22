@@ -62,7 +62,8 @@ describe('/login view', () => {
 		const { user, location } = renderRoute('/offers/active');
 		await waitForOffers();
 
-		await user.click(screen.getByRole('button', { name: 'Log out' }));
+		// the header button (the second one lives in the phone menu)
+		await user.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
 		await screen.findByRole('heading', { name: 'Log in' });
 
 		const result = { path: location(), loggedIn: db.user };

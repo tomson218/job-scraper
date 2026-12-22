@@ -37,7 +37,7 @@ function OffersView() {
 				<kbd>i</kbd> {t('interesting')} · <kbd>r</kbd> {t('reject')} · <kbd>h</kbd> {t('hide')} · <kbd>a</kbd>{' '}
 				{t('applied')} · <kbd>o</kbd> {t('open')} · <kbd>x</kbd> {t('select')}
 			</p>
-			<OfferList filters={filters} paging={paging} setPaging={setPaging} />
+			<OfferList filters={filters} paging={paging} setPaging={setPaging} onClearFilters={clear} />
 		</main>
 	);
 }
