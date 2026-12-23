@@ -1,0 +1,59 @@
+%% Component diagram – runtime containers, backend packages and external systems
+flowchart TB
+    browser["«client»<br/>Web browser"]
+
+    subgraph FE["«component» frontend (React + TypeScript, Vite build served by nginx)"]
+        direction LR
+        app["app/<br/>routes · AppLayout · providers"]
+        feats["features/<br/>offers · sections · jobs · cv · rules ·<br/>market · applications · requirements ·<br/>settings · auth · meta"]
+        shared["shared/<br/>http client (axios + CSRF + token refresh) ·<br/>i18n (en / pl) · UI components"]
+        app --> feats --> shared
+    end
+
+    subgraph BE["«component» backend (Flask + gunicorn)"]
+        direction TB
+        subgraph API["api/ – one Blueprint per entity"]
+            gate["auth.login_gate<br/>(JWT cookies)"]
+            bps["health · auth · meta · offers · sections ·<br/>jobs · settings · requirements · notify ·<br/>market · applications · rules · cv · export · docs"]
+            spa["frontend.py<br/>(serves dist/, SPA fallback)"]
+            gate --> bps
+        end
+        subgraph SCR["scraper/ – domain logic"]
+            jobs["jobs/<br/>Runner · alive · travel · notify · run (CLI)"]
+            sources["sources/<br/>13 job board adapters"]
+            offers["offers/ · rules/ · cv/ · insights/<br/>requirements · rules_match · fit · market"]
+            parsing["parsing/<br/>Offer model · detect · salary · geo · skills"]
+            web["web/<br/>Http (requests) · Browser (Playwright)"]
+            accounts["accounts/<br/>users · refresh_tokens · secret_key"]
+            settings["settings/<br/>config.json · settings_store"]
+            storage["storage/<br/>db · schema · migrations · pool ·<br/>filters · sections · watch · cache · backup"]
+        end
+        bps --> jobs & offers & accounts & settings & storage
+        jobs --> sources --> web
+        sources --> parsing
+        jobs --> offers
+        offers --> storage
+        jobs --> storage
+        accounts --> storage
+        settings --> storage
+    end
+
+    sched["«container» scheduler<br/>python -m scraper.jobs.run"]
+    redis[("«cache» Redis<br/>search results · expired URLs")]
+    sqlite[("«database» SQLite<br/>data/offers.db")]
+    files[["«files» data/<br/>config.json · cv/ · backups/"]]
+    ext_boards["«external» Job boards<br/>JSON APIs / HTML / Chromium"]
+    ext_osm["«external» Nominatim + OSRM"]
+    ext_smtp["«external» SMTP"]
+
+    browser -->|HTTP /| FE
+    shared -->|"REST /api (JSON, cookies)"| gate
+    sched --> jobs
+    storage --> sqlite
+    storage --> redis
+    settings --> files
+    offers --> files
+    web -->|HTTPS| ext_boards
+    jobs -->|alive check HTTPS| ext_boards
+    jobs -->|commute| ext_osm
+    jobs -->|e-mail| ext_smtp

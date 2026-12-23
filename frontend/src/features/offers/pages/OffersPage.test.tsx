@@ -1,22 +1,18 @@
-// Offer list view: the "Remote" tab, job groups, follow-up, employer link, keyboard shortcuts, rules.
+// Offer list view: the "Remote" tab, job categories, English, work mode, working time, expired offers.
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
-import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { waitForOffers } from '@/test/render';
+import { db } from '@/test/mockDb';
+import { offerItem, renderOffers } from '@/test/offerList';
 
-const offerItem = (company: string) => screen.getByText(company).closest('li')!;
 const findOffer = (uid: string) => db.offers.find(o => o.uid === uid)!;
+
 const shownCount = () => screen.getAllByRole('listitem').filter(li => li.dataset.uid).length;
+
 const hasText = (container: HTMLElement, text: string | RegExp) => within(container).queryByText(text) !== null;
 
-async function renderOffers(path = '/offers/active', firstCompany = 'Alfa') {
-	const r = renderRoute(path);
-	await waitForOffers(firstCompany);
-	return r;
-}
-
-describe('tabs and job groups', () => {
+describe('tabs and job categories', () => {
 	it('the "Remote" tab shows only remote offers from Poland', async () => {
 		db.offers.push(makeOffer({ uid: 'abroad', company: 'Lizbona', remote: 1, abroad: 1 }));
 		await renderOffers('/offers/remote', 'Beta');
@@ -27,18 +23,64 @@ describe('tabs and job groups', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('a group chip filters the list and goes to the URL', async () => {
-		db.offers.push(makeOffer({ uid: 'm', title: 'Magazynier', company: 'Hurtownia' }));
+	it('a category ticked in the dropdown filters the list, goes to the URL and shows a removable chip', async () => {
+		db.offers.push(
+			makeOffer({
+				uid: 'm',
+				title: 'Magazynier',
+				company: 'Hurtownia',
+				category: 'warehouse',
+				subcategory: 'warehouse.worker',
+			}),
+		);
 		const { user, location } = await renderOffers();
-		const groups = screen.getByRole('navigation', { name: 'Job title groups' });
+		const bar = screen.getByRole('navigation', { name: 'Job categories' });
 
-		await user.click(within(groups).getByRole('button', { name: /Magazyn/ }));
+		await user.click(within(bar).getByRole('combobox', { name: 'Job categories' }));
+		await user.click(await screen.findByRole('checkbox', { name: /Warehouse & Logistics/ }));
 		await waitFor(() => expect(shownCount()).toBe(1));
 
-		const result = { shown: shownCount(), groupOfferShown: hasText(document.body, 'Hurtownia'), url: location() };
-		const expected = { shown: 1, groupOfferShown: true, url: '/offers/active?group=Magazyn' };
+		const result = {
+			shown: shownCount(),
+			categoryOfferShown: hasText(document.body, 'Hurtownia'),
+			url: location(),
+			chips: within(within(bar).getByRole('list', { name: 'Chosen categories' })).getByText(
+				'Warehouse & Logistics',
+			).textContent,
+		};
+		const expected = {
+			shown: 1,
+			categoryOfferShown: true,
+			url: '/offers/active?categories=warehouse',
+			chips: 'Warehouse & Logistics',
+		};
 
 		expect(result).toEqual(expected);
+	});
+
+	it('the category link on an offer lists the related offers', async () => {
+		const { user, location } = await renderOffers();
+
+		await user.click(within(offerItem('Gamma')).getByRole('link', { name: /Data & BI › Data Analyst/ }));
+		await waitFor(() => expect(shownCount()).toBe(1));
+
+		const result = { url: location(), gammaShown: hasText(document.body, 'Gamma') };
+		const expected = { url: '/offers/active?categories=data.analyst', gammaShown: true };
+
+		expect(result).toEqual(expected);
+	});
+
+	it('removing the chip shows all offers again', async () => {
+		const { user, location } = await renderOffers('/offers/active?categories=backend', 'Beta');
+		const bar = screen.getByRole('navigation', { name: 'Job categories' });
+
+		await user.click(within(bar).getByRole('button', { name: 'Remove Backend' }));
+		await waitForOffers('Alfa');
+
+		const result = location();
+		const expected = '/offers/active';
+
+		expect(result).toBe(expected);
 	});
 });
 
@@ -73,6 +115,56 @@ describe('online check of a tab', () => {
 	});
 });
 
+describe('expired offers', () => {
+	it('an expired offer leaves the Remote tab and is listed on the Expired tab with its label', async () => {
+		Object.assign(findOffer('b'), { status: 'expired', alive: 'dead', expired_at: '2026-12-01T10:00:00+00:00' });
+		db.offers.push(makeOffer({ uid: 'r2', company: 'Zdalna 2', remote: 1 }));
+		await renderOffers('/offers/remote', 'Zdalna 2');
+		const remoteTabShowsIt = hasText(document.body, 'Beta');
+
+		await renderOffers('/offers/expired', 'Beta');
+
+		const result = { remoteTabShowsIt, labelled: hasText(offerItem('Beta'), 'EXPIRED') };
+		const expected = { remoteTabShowsIt: false, labelled: true };
+
+		expect(result).toEqual(expected);
+	});
+
+	it('"Check expired offers" starts the online check of every saved offer', async () => {
+		db.lastAliveUids = ['left over'];
+		const { user } = await renderOffers();
+
+		await user.click(screen.getByRole('button', { name: 'Check expired offers' }));
+		await screen.findByText('Checking which offers have expired…');
+
+		const result = db.lastAliveUids;
+		const expected = undefined;
+
+		expect(result).toBe(expected);
+	});
+});
+
+describe('work mode', () => {
+	it('the work mode options sit under their own title and filter the list', async () => {
+		const { user, location } = await renderOffers();
+		const workMode = screen.getByRole('group', { name: 'Work mode' });
+		const options = within(workMode)
+			.getAllByRole('button')
+			.map(b => b.textContent);
+
+		await user.click(within(workMode).getByRole('button', { name: 'Remote' }));
+		await waitFor(() => expect(location()).toBe('/offers/active?remote=1'));
+
+		const result = {
+			options,
+			pressed: within(workMode).getByRole('button', { name: 'Remote' }).getAttribute('aria-pressed'),
+		};
+		const expected = { options: ['Remote', 'Hybrid', 'No abroad-only'], pressed: 'true' };
+
+		expect(result).toEqual(expected);
+	});
+});
+
 describe('working time', () => {
 	it('a working-time chip filters the list, goes to the URL, and the offer shows its badge', async () => {
 		db.offers.push(makeOffer({ uid: 'p', company: 'Pół etatu sp.', employment: ['part'] }));
@@ -84,146 +176,6 @@ describe('working time', () => {
 
 		const result = { badgeShown: hasText(offerItem('Pół etatu sp.'), 'Part-time'), url: location() };
 		const expected = { badgeShown: true, url: '/offers/active?employment=part' };
-
-		expect(result).toEqual(expected);
-	});
-});
-
-describe('follow-up and employer link', () => {
-	it('an offer awaiting a reply: badge, and "Interview" moves it to the new tab', async () => {
-		Object.assign(findOffer('a'), { status: 'applied', followup_due: 16 });
-		const { user } = await renderOffers('/offers/applied');
-		const item = offerItem('Alfa');
-		const badgeShown = hasText(item, /16 days without a reply/);
-
-		await user.click(within(item).getByRole('button', { name: 'Interview' }));
-		await waitFor(() => expect(findOffer('a').status).toBe('interview'));
-
-		const result = { badgeShown, status: findOffer('a').status };
-		const expected = { badgeShown: true, status: 'interview' };
-
-		expect(result).toEqual(expected);
-	});
-
-	it('"Sent a reminder" saves a note and removes the badge', async () => {
-		Object.assign(findOffer('a'), { status: 'applied', followup_due: 20 });
-		const { user } = await renderOffers('/offers/applied');
-
-		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Sent a reminder/ }));
-		await waitFor(() => expect(hasText(document.body, /days without a reply/)).toBe(false));
-
-		const result = { badgeShown: hasText(document.body, /days without a reply/), note: findOffer('a').note };
-		const expected = { badgeShown: false, note: expect.stringContaining('reminder') };
-
-		expect(result).toEqual(expected);
-	});
-
-	it('no link: "search at employer" + adding a link by hand; with a link: "Apply at employer"', async () => {
-		const { user } = await renderOffers();
-		const item = offerItem('Alfa');
-		const searchHref = within(item)
-			.getByRole('link', { name: /search at employer/ })
-			.getAttribute('href');
-
-		await user.click(within(item).getByRole('button', { name: 'add link' }));
-		const input = await screen.findByRole('textbox', { name: /Offer address/ });
-		await user.type(input, 'ftp://zle');
-		const saveDisabledForInvalidUrl = screen.getByRole('button', { name: 'Save' }).matches(':disabled');
-		await user.clear(input);
-		await user.type(input, 'https://kariera.alfa.pl/1');
-		await user.click(screen.getByRole('button', { name: 'Save' }));
-		await waitFor(() => expect(findOffer('a').company_url).toBe('https://kariera.alfa.pl/1'));
-		const applyLink = await within(offerItem('Alfa')).findByRole('link', { name: /Apply at employer/ });
-
-		const result = {
-			searchHref,
-			saveDisabledForInvalidUrl,
-			companyUrl: findOffer('a').company_url,
-			applyHref: applyLink.getAttribute('href'),
-		};
-		const expected = {
-			searchHref: expect.stringContaining('google'),
-			saveDisabledForInvalidUrl: true,
-			companyUrl: 'https://kariera.alfa.pl/1',
-			applyHref: 'https://kariera.alfa.pl/1',
-		};
-
-		expect(result).toEqual(expected);
-	});
-
-	it('"? experience" only on starred offers without given years; known years always', async () => {
-		Object.assign(findOffer('a'), { req_years: 2 });
-		await renderOffers();
-
-		const result = {
-			alfaYears: hasText(offerItem('Alfa'), /requires 2 years/),
-			betaUnknown: hasText(offerItem('Beta'), '? experience'), // Beta is starred
-			gammaUnknown: hasText(offerItem('Gamma'), '? experience'),
-		};
-		const expected = { alfaYears: true, betaUnknown: true, gammaUnknown: false };
-
-		expect(result).toEqual(expected);
-	});
-});
-
-describe('keyboard shortcuts', () => {
-	it('j – first offer, r – reject, s – star the next one', async () => {
-		const { user } = await renderOffers();
-
-		await user.keyboard('j');
-		await user.keyboard('r');
-		await waitFor(() => expect(findOffer('a').status).toBe('rejected'));
-		await waitFor(() => expect(hasText(document.body, 'Alfa')).toBe(false));
-		await user.keyboard('s'); // the position stays -> now Beta (it was starred -> the star is removed)
-		await waitFor(() => expect(findOffer('b').starred).toBe(0));
-
-		const result = { aStatus: findOffer('a').status, bStarred: findOffer('b').starred };
-		const expected = { aStatus: 'rejected', bStarred: 0 };
-
-		expect(result).toEqual(expected);
-	});
-
-	it('letters typed in the search field are not shortcuts', async () => {
-		const { user } = await renderOffers();
-
-		await user.type(screen.getByPlaceholderText(/Search:/), 'jr');
-
-		const result = findOffer('a').status;
-		const expected = 'new';
-
-		expect(result).toBe(expected);
-	});
-});
-
-describe('rules', () => {
-	it('"Apply rules" and "Undo" from the notification', async () => {
-		Object.assign(findOffer('a'), { contracts: ['b2b'] });
-		const { user } = await renderOffers();
-
-		await user.click(screen.getByRole('button', { name: /Apply rules/ }));
-		await waitFor(() => expect(findOffer('a').status).toBe('rejected'));
-		await user.click(await screen.findByRole('button', { name: 'Undo' }));
-		await waitFor(() => expect(findOffer('a').status).toBe('new'));
-
-		const result = findOffer('a').status;
-		const expected = 'new';
-
-		expect(result).toBe(expected);
-	});
-});
-
-describe('export', () => {
-	it('CSV and Excel download the list with the current filters', async () => {
-		await renderOffers('/offers/active?q=sql', 'Alfa');
-
-		const href = (name: string) => new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'http://x');
-		const csv = href('CSV');
-		const excel = href('Excel');
-		const result = {
-			csv: [csv.pathname, csv.searchParams.get('q')],
-			sameFilters: csv.search === excel.search,
-		};
-		const expected = { csv: ['/api/export.csv', 'sql'], sameFilters: true };
 
 		expect(result).toEqual(expected);
 	});

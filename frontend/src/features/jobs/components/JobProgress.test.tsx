@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { idleJob } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 import { JobProgress } from '@/features/jobs/components/JobProgress';
 import type { JobStatus } from '@/features/jobs/types/jobStatus';
 

@@ -4,19 +4,19 @@ import { EnglishBadge } from '@/features/offers/components/EnglishBadge';
 import type { Offer } from '@/features/offers/types/offer';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, renderWithProviders, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('EnglishBadge', () => {
 	it.each([
-		['a', 'EN A1/A2'],
-		['b', 'EN B1/B2'],
-		['c', 'EN C1/C2'],
-		['', 'EN no info'],
-		[null, 'EN no info'],
+		['a', 'English A1/A2'],
+		['b', 'English B1/B2'],
+		['c', 'English C1/C2'],
+		['', 'English: not stated'],
+		[null, 'English: not stated'],
 	] as [Offer['english'], string][])('level %o -> "%s"', (english, expected) => {
 		renderWithProviders(<EnglishBadge english={english} />);
 
-		const result = screen.getByText(/^EN /).textContent?.trim();
+		const result = screen.getByText(/^English/).textContent?.trim();
 
 		expect(result).toBe(expected);
 	});
@@ -28,12 +28,12 @@ describe('EnglishBadge', () => {
 				<EnglishBadge english={null} />
 			</>,
 		);
-		const [notStated, notRead] = screen.getAllByText('EN no info');
+		const [notStated, notRead] = screen.getAllByText('English: not stated');
 
 		const result = [notStated.getAttribute('title'), notRead.getAttribute('title')];
 		const expected = [
 			'The offer does not state the required English level',
-			'The offer page has not been read yet – the level appears after the "still online" check',
+			'The offer page has not been read yet. The level appears after the "still online" check',
 		];
 
 		expect(result).toEqual(expected);
@@ -46,10 +46,14 @@ describe('EnglishBadge', () => {
 		const item = (company: string) => screen.getByText(company).closest('li[data-uid]') as HTMLElement;
 
 		const result = {
-			alfa: within(item('Alfa')).getByText(/^EN /).textContent?.trim(),
-			beta: within(item('Beta')).getByText(/^EN /).textContent?.trim(),
+			alfa: within(item('Alfa'))
+				.getByText(/^English/)
+				.textContent?.trim(),
+			beta: within(item('Beta'))
+				.getByText(/^English/)
+				.textContent?.trim(),
 		};
-		const expected = { alfa: 'EN C1/C2', beta: 'EN no info' };
+		const expected = { alfa: 'English C1/C2', beta: 'English: not stated' };
 
 		expect(result).toEqual(expected);
 	});

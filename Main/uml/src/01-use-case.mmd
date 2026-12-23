@@ -1,0 +1,33 @@
+%% Use case diagram (Mermaid has no native use case type – actors are stadiums, use cases are ellipses)
+flowchart LR
+    user(["👤 Job seeker<br/>(panel account)"])
+    sched(["⏱ Scheduler<br/>(Docker profile /<br/>Task Scheduler)"])
+
+    subgraph panel["job-scraper panel"]
+        direction TB
+        UC1(["Register / log in"])
+        UC2(["Browse and filter offers<br/>(tabs, filters, sort by CV fit)"])
+        UC3(["Change offer status, star,<br/>note, interview date"])
+        UC4(["Bulk actions and named sections"])
+        UC8(["Manage CV profiles,<br/>upload and tailor CV"])
+        UC9(["Define automatic rules and<br/>blacklists, preview, undo"])
+        UC10(["Edit settings and job requirements"])
+        UC11(["View market report and<br/>application stats"])
+        UC12(["Export CSV / XLSX,<br/>interview .ics"])
+        UC5(["Start / stop a scrape<br/>«include» online check, then per account:<br/>commute, rules, e-mail"])
+        UC6(["Check whether offers<br/>are still online"])
+        UC7(["Compute commute"])
+        UC13(["Send e-mail with new<br/>offers worth seeing"])
+    end
+
+    boards(["🌐 Job boards"])
+    osm(["🗺 OpenStreetMap<br/>Nominatim + OSRM"])
+    smtp(["✉ SMTP server"])
+
+    user --> UC1 & UC2 & UC3 & UC4 & UC8 & UC9 & UC10 & UC11 & UC12 & UC5 & UC6 & UC7
+    sched --> UC5
+    UC5 --> boards
+    UC6 --> boards
+    UC7 --> osm
+    UC13 --> smtp
+    UC5 -.->|«include»| UC13

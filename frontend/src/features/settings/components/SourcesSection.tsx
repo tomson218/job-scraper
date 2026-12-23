@@ -3,7 +3,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Config, SourceConfig } from '@/features/settings/types/config';
 import type { Draft } from '@/features/settings/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;

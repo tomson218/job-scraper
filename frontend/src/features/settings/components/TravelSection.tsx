@@ -5,7 +5,7 @@ import { Input } from '@/shared/components/ui/input';
 import { useStartTravel } from '@/features/jobs/api/mutations/useStartTravel';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import type { Draft } from '@/features/settings/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;
@@ -19,8 +19,8 @@ export function TravelSection({ draft: d, onChange }: Props) {
 		travel.mutate(undefined, {
 			onSuccess: r =>
 				r.started
-					? toast(t('Computing the commute – progress at the top of the page'))
-					: toast.warning(t('Another task is running – try again in a moment')),
+					? toast(t('Computing the commute. Progress shows at the top of the page'))
+					: toast.warning(t('Another task is running. Try again in a moment')),
 			onError: e => toast.error(e.message),
 		});
 

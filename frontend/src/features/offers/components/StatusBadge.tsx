@@ -3,7 +3,7 @@ import { Badge } from '@/shared/components/ui/badge';
 import { cn } from '@/shared/lib/utils';
 import { STATUS_LABEL } from '@/features/offers/lib/format';
 import type { OfferStatus } from '@/features/offers/types/status';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const chip = 'h-5 rounded-md px-1.5 text-[11.5px] font-semibold';
 
@@ -16,15 +16,18 @@ const STATUS_COLOR: Record<Exclude<OfferStatus, 'new'>, string> = {
 		'border-violet-300 bg-violet-100 text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200',
 	rejected: 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300',
 	hidden: 'border-border bg-muted text-muted-foreground',
+	expired: 'border-destructive font-bold tracking-wide text-destructive uppercase',
 };
 
 const STARRED_COLOR = 'border-star bg-star/15 text-star';
 
 const isNew = (status: OfferStatus): status is 'new' => status === 'new';
+// an expired offer already has the EXPIRED badge (OfferStateBadges)
+const hasOwnBadge = (status: OfferStatus) => isNew(status) || status === 'expired';
 
-/** The offer's status as a coloured badge ("new" offers get none – they have the NEW badge). */
+/** The offer's status as a coloured badge ("new" / "expired" offers get none – they have the NEW / EXPIRED badge). */
 export function StatusBadge({ status }: { status: OfferStatus }) {
-	if (isNew(status)) return null;
+	if (hasOwnBadge(status)) return null;
 	return (
 		<Badge variant='outline' className={cn(chip, STATUS_COLOR[status])} data-status={status}>
 			{t(STATUS_LABEL[status])}

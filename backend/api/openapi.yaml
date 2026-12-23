@@ -45,6 +45,12 @@ tags:
     description: Excel export
   - name: auth
     description: Panel accounts – register, log in, refresh, log out (JWTs in HttpOnly cookies)
+  - name: admin
+    description: Admins only – account roles and corrections of the shared offers (anyone else gets 403)
+  - name: google
+    description: >-
+      Gmail and Google Calendar of the user's own Google account – the top-offers e-mail, interview events, interview
+      suggestions read from Gmail. Needs the user's OAuth client in data/google_client_secret.json.
   - name: system
     description: Health check and this documentation
 
@@ -229,7 +235,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -288,7 +294,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -310,7 +316,10 @@ paths:
     patch:
       tags: [offers]
       summary: Change one offer (status, favourite, note, CV sent)
-      description: Send only the fields to change. `applied_cv` remembers which CV profile was sent with the application.
+      description: >-
+        Send only the fields to change. `applied_cv` remembers which CV profile was sent with the application.
+        `company_url` is shared by every account, so only an admin may send it (403 otherwise). A changed
+        `interview_at` also goes to Google Calendar when `google.calendar` is on (`calendar` or `calendar_error`).
       operationId: patchOffer
       parameters:
         - { name: uid, in: path, required: true, schema: { type: string }, example: 9640ebed9d3e5a86 }
@@ -334,7 +343,7 @@ paths:
           description: "`ok` is false when no offer has this uid"
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/OkResult" }
+              schema: { $ref: "#/components/schemas/CalendarSyncResult" }
               example: { ok: true }
         "400":
           description: Invalid status or CV profile id
@@ -342,6 +351,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
               example: { error: invalid status }
+        "403": { $ref: "#/components/responses/AdminOnly" }
 
   /offers/bulk:
     post:
@@ -466,7 +476,7 @@ paths:
     post:
       tags: [rules]
       summary: What the rules would change (nothing is saved)
-      description: Optional body overrides the saved `rules`, `blacklist`, `title_groups`, `my_voivodeships` (preview before saving).
+      description: Optional body overrides the saved `rules`, `blacklist`, `my_voivodeships` (preview before saving).
       operationId: previewRules
       requestBody:
         content: { application/json: { schema: { type: object } } }
@@ -561,7 +571,9 @@ paths:
     post:
       tags: [jobs]
       summary: Start fetching new offers in the background
-      description: Only one job runs at a time – `started` is false if another one is already running.
+      description: >-
+        Admins only (it writes the offers every account shares). Only one job runs at a time – `started` is false
+        if another one is already running.
       operationId: startScrape
       requestBody:
         content:
@@ -575,6 +587,7 @@ paths:
                 summary: Only justjoin.it and pracuj.pl
                 value: { only: [justjoin, pracuj] }
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Job status + whether it started
           content:
@@ -596,7 +609,8 @@ paths:
     post:
       tags: [jobs]
       summary: Start checking whether offers are still online
-      description: Without `uids` checks every offer due for a check; with `uids` (max 2000) only those.
+      description: >-
+        Admins only. Without `uids` checks every offer due for a check; with `uids` (max 2000) only those.
       operationId: startAliveCheck
       requestBody:
         content:
@@ -610,6 +624,7 @@ paths:
                 summary: Only the selected offers
                 value: { uids: [9640ebed9d3e5a86, 1b2c3d4e5f607182] }
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Job status + whether it started
           content:
@@ -649,9 +664,10 @@ paths:
   /scrape/stop:
     post:
       tags: [jobs]
-      summary: Ask the running job to stop after the current request
+      summary: Ask the running job to stop after the current request (admins only)
       operationId: stopJob
       responses:
+        "403": { $ref: "#/components/responses/AdminOnly" }
         "200":
           description: Stop requested
           content:
@@ -782,6 +798,164 @@ paths:
                 required: [sent, to]
         "400":
           description: Missing settings or the SMTP server refused (message in Polish)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/status:
+    get:
+      tags: [google]
+      summary: Whether Google is set up and connected for the logged-in account
+      description: "`redirect_uri` is the address to register in the OAuth client (Authorized redirect URIs). Never returns tokens."
+      operationId: googleStatus
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoogleStatus" }
+
+  /google/connect:
+    post:
+      tags: [google]
+      summary: Google's consent link for the logged-in account
+      description: >-
+        The panel sends the browser to `url`. The response also sets a short-lived nonce cookie (SameSite=Lax) that the
+        callback checks, so the connection finishes only in the browser that started it.
+      operationId: googleConnect
+      responses:
+        "200":
+          description: The consent link
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string } }, required: [url] }
+        "400":
+          description: No OAuth client in data/google_client_secret.json
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/callback:
+    get:
+      tags: [google]
+      summary: Where Google sends the browser back after the consent screen (public)
+      description: >-
+        Checks the signed `state` (10 minutes, the same browser), saves the tokens and redirects to
+        `/settings?google=connected&email=...` or `/settings?google=error&message=...`.
+      operationId: googleCallback
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string }, description: Set by Google when the user cancelled }
+      security: []
+      responses:
+        "302": { description: Back to the Settings page }
+
+  /google/connection:
+    delete:
+      tags: [google]
+      summary: Disconnect Google
+      description: Revokes the access at Google (best effort) and forgets the tokens and the interview suggestions.
+      operationId: googleDisconnect
+      responses:
+        "200":
+          description: Disconnected
+          content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+
+  /google/top-offers:
+    post:
+      tags: [google]
+      summary: Send the top-offers e-mail now
+      description: >-
+        The `top_count` open offers that match the CV profiles best, sent from and to the connected Gmail address.
+        After every fetch the same e-mail goes out automatically when `google.top_offers` is on and the list changed.
+      operationId: googleSendTopOffers
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { sent: { type: boolean }, offers: { type: integer }, to: { type: string } }
+                required: [sent, offers, to]
+        "400":
+          description: Not connected, no CV profile, no matching offer, or Gmail refused
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews:
+    get:
+      tags: [google]
+      summary: Interview suggestions read from Gmail, waiting for a decision
+      operationId: googleInterviewSuggestions
+      responses:
+        "200":
+          description: Newest e-mail first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { suggestions: { type: array, items: { $ref: "#/components/schemas/InterviewSuggestion" } } }
+                required: [suggestions]
+
+  /google/interviews/scan:
+    post:
+      tags: [google]
+      summary: Read recent interview invitations in Gmail now
+      description: >-
+        Read-only search of the last `google.scan_days` days for interview words; e-mails naming a company you applied
+        to become suggestions (the date from an attached invite, otherwise from the text). Runs after every fetch too
+        when `google.scan_inbox` is on.
+      operationId: googleScanInterviews
+      responses:
+        "200":
+          description: Read
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { messages: { type: integer }, suggested: { type: integer } }
+                required: [messages, suggested]
+        "400":
+          description: Not connected or Gmail refused
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews/{suggestion_id}/accept:
+    post:
+      tags: [google]
+      summary: Accept a suggestion – the offer gets the interview date and the status "interview"
+      description: With `google.calendar` on, the interview is also added to Google Calendar.
+      operationId: googleAcceptInterview
+      parameters:
+        - { name: suggestion_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { interview_at: { type: string, example: "2026-12-31T14:30" } }
+              required: [interview_at]
+      responses:
+        "200":
+          description: Accepted
+          content: { application/json: { schema: { $ref: "#/components/schemas/CalendarSyncResult" } } }
+        "400":
+          description: The date is missing or not like 2026-12-31T14:30
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: No such suggestion waiting for a decision
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /google/interviews/{suggestion_id}/dismiss:
+    post:
+      tags: [google]
+      summary: Dismiss a suggestion (the same e-mail is never suggested again)
+      operationId: googleDismissInterview
+      parameters:
+        - { name: suggestion_id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Dismissed
+          content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+        "404":
+          description: No such suggestion waiting for a decision
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /sections:
@@ -992,7 +1166,7 @@ paths:
     post:
       tags: [cv]
       summary: Upload the profile's CV file (replaces the previous one)
-      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in data/users/<account id>/cv/<profile_id>/ – each account has its own files. The profile does not have to be saved yet.
+      description: PDF, DOCX, TXT or MD, up to 10 MB. Stored in the database (table cv_files, a BLOB) – each account has its own files. The profile does not have to be saved yet.
       operationId: uploadCvFile
       requestBody:
         required: true
@@ -1104,14 +1278,14 @@ paths:
   /market/salaries:
     get:
       tags: [market]
-      summary: Typical pay per job title group and region
+      summary: Typical pay per job category and region
       description: |
-        Median of the middle of the monthly PLN range, from all offers in Poland with a salary. Only groups / regions
-        with at least `min_offers` offers are listed. `groups` is the number of configured job title groups.
+        Median of the middle of the monthly PLN range, from all offers in Poland with a salary. Only categories /
+        regions with at least `min_offers` offers are listed ("Other" is never).
       operationId: getSalaries
       responses:
         "200":
-          description: Rows in the order of the groups, "all Poland" first
+          description: Rows in the order of the categories, "all Poland" first
           content:
             application/json:
               schema:
@@ -1122,15 +1296,13 @@ paths:
                     items:
                       type: object
                       properties:
-                        group: { type: string }
+                        group: { type: string, description: Category name }
                         region: { type: string }
                         typical: { type: integer }
                         count: { type: integer }
-                  groups: { type: integer }
                   min_offers: { type: integer }
               example:
-                rows: [{ group: Data, region: all Poland, typical: 12000, count: 40 }]
-                groups: 1
+                rows: [{ group: Data & BI, region: all Poland, typical: 12000, count: 40 }]
                 min_offers: 5
 
   /market/skills:
@@ -1139,13 +1311,13 @@ paths:
       summary: Skill gap report
       description: |
         Skills most often required by the active offers (not rejected / hidden), compared with the CV profiles.
-        Offer skills = board tags + title + technologies read from the offer page. `group` narrows the offers to one
-        job group (a role, e.g. "Data"); `missing` lists the most demanded skills the CVs do not have.
+        Offer skills = board tags + title + technologies read from the offer page. `categories` narrows the offers to job
+        categories / subcategories (a role, e.g. "data" or "backend.python"); `missing` lists the most demanded skills the CVs do not have.
       operationId: getSkillGaps
       parameters:
         - { name: days, in: query, description: "Only offers found in the last N days (0 = all)", schema: { type: integer, minimum: 0 }, example: 30 }
         - $ref: "#/components/parameters/keyword"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - { name: cv, in: query, description: "CV profile id to compare with (empty = all profiles)", schema: { type: string } }
       responses:
         "200":
@@ -1171,7 +1343,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -1202,7 +1374,7 @@ paths:
         - $ref: "#/components/parameters/hybrid"
         - $ref: "#/components/parameters/no_abroad"
         - $ref: "#/components/parameters/exp"
-        - $ref: "#/components/parameters/group"
+        - $ref: "#/components/parameters/categories"
         - $ref: "#/components/parameters/followup"
         - $ref: "#/components/parameters/max_km"
         - $ref: "#/components/parameters/max_min"
@@ -1218,6 +1390,93 @@ paths:
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema: { type: string, format: binary }
+
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: Every account and its role
+      operationId: listUsers
+      responses:
+        "200":
+          description: Oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { users: { type: array, items: { $ref: "#/components/schemas/User" } } }
+                required: [users]
+        "403": { $ref: "#/components/responses/AdminOnly" }
+
+  /admin/users/{user_id}:
+    patch:
+      tags: [admin]
+      summary: Change an account's role
+      description: The last admin cannot become a plain user.
+      operationId: changeRole
+      parameters:
+        - { name: user_id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { role: { type: string, enum: [admin, user] } }
+              required: [role]
+            example: { role: admin }
+      responses:
+        "200":
+          description: The account with its new role
+          content: { application/json: { schema: { $ref: "#/components/schemas/User" } } }
+        "400":
+          description: Unknown role, or the last admin
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: the panel needs at least one admin }
+        "403": { $ref: "#/components/responses/AdminOnly" }
+        "404":
+          description: No such account
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /admin/offers/{uid}:
+    patch:
+      tags: [admin]
+      summary: Correct the shared fields of an offer
+      description: >-
+        Send only the fields to change. Monthly pay, voivodeships and "abroad" are computed again from the salary and
+        the location. Corrected fields are remembered, so the next fetch from the job board does not undo them.
+        The uid, job board and link cannot be changed.
+      operationId: editOffer
+      parameters:
+        - { name: uid, in: path, required: true, schema: { type: string }, example: 9640ebed9d3e5a86 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferEdit" }
+            example: { title: Data Analyst, salary_min: 9000, salary_max: 12000, salary_period: month }
+      responses:
+        "200":
+          description: Every column written (the changes plus the computed ones)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { ok: { type: boolean }, changed: { type: object, additionalProperties: true } }
+                required: [ok, changed]
+              example: { ok: true, changed: { salary_min: 9000, salary_max: 12000, salary_period: month,
+                                              salary_month_min: 9000, salary_month_max: 12000 } }
+        "400":
+          description: Unknown field, bad value or nothing to change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: the title cannot be empty }
+        "403": { $ref: "#/components/responses/AdminOnly" }
+        "404":
+          description: No such offer
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /openapi.yaml:
     get:
@@ -1238,6 +1497,13 @@ paths:
         "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
 
 components:
+  responses:
+    AdminOnly:
+      description: The logged-in account is not an admin
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: only an admin can change the shared offers }
   securitySchemes:
     accessTokenCookie:
       type: apiKey
@@ -1248,7 +1514,7 @@ components:
     status:
       name: status
       in: query
-      description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected/hidden)"
+      description: "Tab: a status or a combined view (fresh = new since 'mark as reviewed', active = not rejected / hidden / expired)"
       schema: { $ref: "#/components/schemas/Tab" }
       example: active
     q: { name: q, in: query, description: "Full-text search (title, company, city, technology, note, saved offer text)", schema: { type: string }, example: python }
@@ -1261,7 +1527,7 @@ components:
     voi_remote: { name: voi_remote, in: query, description: "1 = with voi, also include remote offers from all of Poland", schema: { type: string, enum: ["1"] } }
     max_level: { name: max_level, in: query, description: "Maximum level: 1 = junior/internship, 2 = mid (absent = all)", schema: { type: integer, enum: [1, 2] } }
     level_unknown: { name: level_unknown, in: query, description: "0 = exclude offers without a level (default 1)", schema: { type: string, enum: ["0", "1"] } }
-    hide_dead: { name: hide_dead, in: query, description: "1 = hide offers that are probably expired", schema: { type: string, enum: ["1"] } }
+    hide_dead: { name: hide_dead, in: query, description: "1 = hide offers that are probably expired (ignored on the expired tab, which lists exactly those)", schema: { type: string, enum: ["1"] } }
     remote: { name: remote, in: query, description: "1 = remote only", schema: { type: string, enum: ["1"] } }
     salary: { name: salary, in: query, description: "1 = with salary range only", schema: { type: string, enum: ["1"] } }
     days: { name: days, in: query, description: Found in the last N days, schema: { type: integer, minimum: 0 }, example: 7 }
@@ -1270,7 +1536,7 @@ components:
     hybrid: { name: hybrid, in: query, description: "1 = hybrid work (with remote=1: remote OR hybrid)", schema: { type: string, enum: ["1"] } }
     no_abroad: { name: no_abroad, in: query, description: "1 = hide offers located only abroad (e.g. 'Remote, Lisbon')", schema: { type: string, enum: ["1"] } }
     exp: { name: exp, in: query, description: "Required experience: a number N = at most N years (known only), 'unknown' = not stated", schema: { type: string }, example: "2" }
-    group: { name: group, in: query, description: "Job title group name (from /meta title_groups)", schema: { type: string }, example: Magazyn }
+    categories: { name: categories, in: query, description: "Job categories and / or subcategories (keys from /meta categories), comma separated – any one is enough; a category takes all its subcategories. Unknown keys are ignored. With Redis on, the matching offers come from the category index", schema: { type: string }, example: "backend.python,data" }
     followup: { name: followup, in: query, description: "1 = applied offers waiting for a follow-up (older than followup_days)", schema: { type: string, enum: ["1"] } }
     reviewed: { name: reviewed, in: query, description: "1 = the note contains \"Reviewed\" or the older Polish \"Przejrzane\" (any case); 0 = it does not", schema: { type: string, enum: ["0", "1"] } }
     hide_applied: { name: hide_applied, in: query, description: "1 = leave out offers already applied to (status applied or interview) – the Remote tab sends it by default", schema: { type: string, enum: ["0", "1"] } }
@@ -1299,23 +1565,69 @@ components:
         id: { type: integer }
         email: { type: string, format: email }
         created_at: { type: string, description: When the account was created (ISO 8601) }
-      required: [id, email, created_at]
-      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00" }
+        role:
+          type: string
+          enum: [admin, user]
+          description: >-
+            admin – may fetch offers, check them online, edit the shared offers and manage roles;
+            user – changes only their own status / star / note of an offer. The first account is an admin.
+      required: [id, email, created_at, role]
+      example: { id: 1, email: me@example.com, created_at: "2026-12-10T09:30:00", role: admin }
     Error:
       type: object
-      description: Error response (status 400 / 401 / 404 / 405 / 409)
+      description: Error response (status 400 / 401 / 403 / 404 / 405 / 409)
       properties: { error: { type: string } }
       required: [error]
     OkResult:
       type: object
       properties: { ok: { type: boolean } }
       required: [ok]
+    CalendarSyncResult:
+      type: object
+      description: "`calendar` / `calendar_error` only when the interview date changed and Google Calendar is on"
+      properties:
+        ok: { type: boolean }
+        calendar: { type: string, enum: [created, updated, removed] }
+        calendar_error: { type: string }
+      required: [ok]
+    GoogleStatus:
+      type: object
+      properties:
+        configured: { type: boolean, description: data/google_client_secret.json holds an OAuth client }
+        connected: { type: boolean }
+        email: { type: string }
+        connected_at: { type: string }
+        redirect_uri: { type: string, example: "http://127.0.0.1:5055/api/google/callback" }
+      required: [configured, connected, email, connected_at, redirect_uri]
+    GoogleSettings:
+      type: object
+      description: What the Google integration may do (per account)
+      properties:
+        top_offers: { type: boolean, description: Send the top-offers e-mail after every fetch }
+        top_count: { type: integer, minimum: 1, maximum: 30 }
+        calendar: { type: boolean, description: Put interviews in Google Calendar }
+        scan_inbox: { type: boolean, description: Read Gmail for interview invitations after every fetch }
+        scan_days: { type: integer, minimum: 1, maximum: 60 }
+        time_zone: { type: string, example: Europe/Warsaw }
+    InterviewSuggestion:
+      type: object
+      properties:
+        id: { type: integer }
+        uid: { type: string }
+        title: { type: string }
+        company: { type: string }
+        interview_at: { type: string, description: "YYYY-MM-DDTHH:MM, YYYY-MM-DD (no time found) or '' (no date found)" }
+        subject: { type: string }
+        sender: { type: string }
+        snippet: { type: string }
+        received_at: { type: string }
+      required: [id, uid, title, interview_at, subject, sender, snippet, received_at]
     OfferStatus: { type: string, enum: [new, interesting, applied, interview, rejected, hidden] }
     Tab:
       type: string
-      enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, all]
+      enum: [fresh, active, remote, starred, interesting, applied, interview, rejected, hidden, expired, all]
       default: active
-      description: "remote = remote offers from Poland, without rejected / hidden / applied / interview ones"
+      description: "remote = remote offers from Poland, without rejected / hidden / expired / applied / interview ones; expired = offers gone from their job board"
     Level: { type: string, enum: [junior, mid, senior] }
     Fit:
       type: object
@@ -1373,7 +1685,10 @@ components:
         employment: { type: array, items: { type: string }, description: "Employment types (working time): full, part, temp; empty = not stated" }
         voivodeship: { type: string, nullable: true, description: "Internal: voivodeships packed as ',malopolskie,'" }
         voivodeships: { type: array, items: { type: string } }
-        status: { $ref: "#/components/schemas/OfferStatus" }
+        status:
+          type: string
+          enum: [new, interesting, applied, interview, rejected, hidden, expired]
+          description: "The account's status. `expired` (read-only) = the online check found the offer gone and the account had it as new / interesting; applied / interview / rejected / hidden offers keep their status"
         status_changed: { type: string, nullable: true }
         starred: { type: integer, enum: [0, 1] }
         note: { type: string, nullable: true }
@@ -1384,6 +1699,9 @@ components:
         alive: { type: string, nullable: true, enum: [ok, dead, unknown, "", null] }
         alive_note: { type: string, nullable: true }
         alive_checked: { type: string, nullable: true }
+        expired_at: { type: string, nullable: true, description: "End date: when the online check first found the offer gone (null while it is online)" }
+        category: { type: string, nullable: true, description: "Job category key read from the title, e.g. backend; other = none matched (/meta categories)" }
+        subcategory: { type: string, nullable: true, description: "Job subcategory key, e.g. backend.python; null = only the category is known" }
         dup_key: { type: string, nullable: true, description: "Internal: key for detecting the same offer on several boards" }
         dup_of: { type: string, nullable: true, description: "Internal: uid of the main offer if this is a collapsed copy" }
         also_on: { type: array, items: { type: object, properties: { source: { type: string }, url: { type: string } }, required: [source, url] } }
@@ -1391,11 +1709,11 @@ components:
         salary_compare:
           type: object
           nullable: true
-          description: "The pay against the typical one of its job title group and region (only on the returned page)"
+          description: "The pay against the typical one of its job category and region (only on the returned page)"
           properties:
             verdict: { type: string, enum: [above, below, typical] }
             difference: { type: integer, description: Percent }
-            group: { type: string }
+            group: { type: string, description: Category name }
             region: { type: string }
             typical: { type: integer }
             count: { type: integer }
@@ -1537,6 +1855,24 @@ components:
         uids: { type: array, items: { type: string } }
         total: { type: integer }
       required: [uids, total]
+    OfferEdit:
+      type: object
+      description: An admin's correction of an offer (at least one field)
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        company: { type: string, maxLength: 200 }
+        location: { type: string, maxLength: 400 }
+        level: { type: string, enum: ["", junior, mid, senior] }
+        salary_min: { type: number, minimum: 0, nullable: true }
+        salary_max: { type: number, minimum: 0, nullable: true }
+        salary_currency: { type: string, maxLength: 10 }
+        salary_period: { type: string, enum: ["", month, hour, day, year] }
+        salary_text: { type: string, maxLength: 200 }
+        work_mode: { type: string, enum: ["", remote, hybrid, office] }
+        remote: { type: boolean }
+        company_url: { type: string, description: "http(s) link or empty", maxLength: 1000 }
     OfferPatch:
       type: object
       description: Only the given fields are changed
@@ -1756,6 +2092,8 @@ components:
       type: object
       properties:
         keywords: { type: array, items: { type: string }, description: "Phrases; variants separated with '|' (first one is searched)" }
+        search_roles: { type: array, items: { type: string }, description: "Roles picked in Settings → Search (category / subcategory keys from /meta categories) – each searched by its English and Polish title; unknown keys are dropped", example: [data.analyst] }
+        search_skills: { type: array, items: { type: string }, description: "Skills picked in Settings → Search (names from /meta skill_names) – each searched by its name and matched by its spellings", example: [React] }
         exclude_keywords: { type: array, items: { type: string } }
         location: { type: string }
         max_pages: { type: integer }
@@ -1769,6 +2107,7 @@ components:
         port: { type: integer }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        google: { $ref: "#/components/schemas/GoogleSettings" }
         saved_views: { type: array, maxItems: 30, items: { type: object, properties: { name: { type: string }, path: { type: string, example: "/offers/remote?q=sql" } } }, description: "Saved filter views of the offer list" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
         ui_language: { type: string, enum: [en, pl], description: "Language of the panel (per account); missing = English" }
@@ -1778,6 +2117,8 @@ components:
       description: Any subset of the editable Config fields
       properties:
         keywords: { type: array, items: { type: string } }
+        search_roles: { type: array, items: { type: string }, description: "Roles picked in Settings → Search (category / subcategory keys from /meta categories) – each searched by its English and Polish title; unknown keys are dropped", example: [data.analyst] }
+        search_skills: { type: array, items: { type: string }, description: "Skills picked in Settings → Search (names from /meta skill_names) – each searched by its name and matched by its spellings", example: [React] }
         exclude_keywords: { type: array, items: { type: string } }
         location: { type: string }
         max_pages: { type: integer }
@@ -1788,6 +2129,7 @@ components:
         alive_check: { $ref: "#/components/schemas/AliveCheckConfig" }
         requirements: { $ref: "#/components/schemas/Requirements" }
         notify: { $ref: "#/components/schemas/Notify" }
+        google: { $ref: "#/components/schemas/GoogleSettings" }
         cv_details: { $ref: "#/components/schemas/CvDetails" }
         ui_language: { type: string, enum: [en, pl], description: "Other values are ignored" }
     Meta:
@@ -1796,7 +2138,8 @@ components:
         sources:
           type: array
           items: { type: object, properties: { key: { type: string }, name: { type: string }, enabled: { type: boolean } }, required: [key, name, enabled] }
-        keywords: { type: array, items: { type: string }, description: Phrase labels (first variant) }
+        keywords: { type: array, items: { type: string }, description: "Phrase labels (first variant) – your own phrases and the picked roles and skills" }
+        skill_names: { type: array, items: { type: string }, description: "Every skill of the dictionary – what Settings → Search can pick" }
         skill_options: { type: array, items: { type: string }, description: "Skills of your CV profiles (no repeats) – quick picks of the skills filter" }
         voivodeships: { type: array, items: { type: array, items: { type: string }, minItems: 2, maxItems: 2 }, description: "[key, label] pairs" }
         my_voivodeships: { type: array, items: { type: string } }
@@ -1823,6 +2166,23 @@ components:
             variants: { type: integer }
           required: [by_status, by_source, by_voivodeship, starred, total, dead, variants]
         last_seen_at: { type: string }
+        categories:
+          type: array
+          description: "Job categories in display order (\"other\" last) with the account's active offers in each"
+          items:
+            type: object
+            properties:
+              key: { type: string, example: backend }
+              name: { type: string, example: Backend }
+              titles: { type: array, items: { type: string }, description: "English and Polish job titles a picked role searches for", example: [Backend Developer, Programista Backend] }
+              count: { type: integer }
+              subcategories:
+                type: array
+                items:
+                  type: object
+                  properties: { key: { type: string, example: backend.python }, name: { type: string, example: Python }, titles: { type: array, items: { type: string }, example: [Python Developer, Programista Python] }, count: { type: integer } }
+                  required: [key, name, titles, count]
+            required: [key, name, titles, count, subcategories]
         runs:
           type: array
           items:
@@ -1831,7 +2191,7 @@ components:
               finished: { type: string }
               stats: { type: object, additionalProperties: { $ref: "#/components/schemas/SourceStat" } }
             required: [finished, stats]
-      required: [sources, keywords, voivodeships, my_voivodeships, contracts, cv_profiles, stats, last_seen_at, runs]
+      required: [sources, keywords, voivodeships, my_voivodeships, contracts, cv_profiles, stats, categories, last_seen_at, runs]
 
   # Shared examples inserted where "$ref_example: <name>" appears (docs.py expands them before serving the spec).
   x-examples:
@@ -1853,6 +2213,8 @@ components:
       salary_text: "7 000–9 000 PLN/mies."
       keywords: Data Analyst
       tags: "SQL, Power BI, UoP"
+      category: data
+      subcategory: data.analyst
       page_skills: null
       req_years: null
       english: b

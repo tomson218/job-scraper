@@ -5,15 +5,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { STATUS_LABEL } from '@/features/offers/lib/format';
 import { AddToSectionSelect } from '@/features/sections/components/AddToSectionSelect';
 import type { Section } from '@/features/sections/types/section';
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
 import type { BulkAction } from '@/features/offers/types/actions';
 import type { OfferSelection } from '@/features/offers/types/ui';
 import type { OfferStatus } from '@/features/offers/types/status';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
-/** Sections the selected offers can be moved to (same order as the tabs). */
+/** Statuses the selected offers can be moved to (same order as the tabs). */
 const MOVE_TARGETS: { status: OfferStatus; label: TextKey }[] = [
-	{ status: 'new', label: 'New / to review' },
+	{ status: 'new', label: 'Back to To review' },
 	{ status: 'interesting', label: 'Interesting' },
 	{ status: 'applied', label: STATUS_LABEL.applied },
 	{ status: 'rejected', label: 'Rejected' },
@@ -52,7 +52,7 @@ export function BulkBar({ count, allMatching, busy, sections, currentSection, on
 				</li>
 				<li className='flex items-center gap-1'>
 					<Select value={target} onValueChange={v => setTarget(v as OfferStatus)}>
-						<SelectTrigger size='sm' aria-label={t('Move to section')} className='min-w-40'>
+						<SelectTrigger size='sm' aria-label={t('Move to status')} className='min-w-40'>
 							<FolderInput className='text-muted-foreground' />
 							<SelectValue placeholder={t('Move to…')} />
 						</SelectTrigger>
@@ -139,7 +139,7 @@ export function BulkBar({ count, allMatching, busy, sections, currentSection, on
 				</li>
 				<li>
 					<Button variant='ghost' size='sm' onClick={() => onAction({ type: 'clear' })}>
-						<X /> {t('deselect')}
+						<X /> {t('Deselect')}
 					</Button>
 				</li>
 			</menu>

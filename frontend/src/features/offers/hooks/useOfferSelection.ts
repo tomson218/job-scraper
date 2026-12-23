@@ -5,7 +5,7 @@ import { toParams } from '@/features/offers/filters/model';
 import type { Filters } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferPickHandler, OfferSelection } from '@/features/offers/types/ui';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Selected offers: single, Shift+click range, or all matching the filters. */
 export function useOfferSelection(filters: Filters, offers: Offer[]) {

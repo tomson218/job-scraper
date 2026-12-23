@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper.storage import db
+from scraper.storage import db, db_state
 from scraper.offers import views
 from scraper.parsing.models import Offer
 
@@ -34,7 +34,7 @@ def test_saved_views_are_stored_in_the_config(client):
 
 def test_blocking_a_company_hides_its_untouched_offers(client, seed):
     new, applied, other = seed(offer(1, "Zła Firma"), offer(2, "Zła Firma"), offer(3, "Dobra"))
-    db.update_offer(USER, applied, status="applied")
+    db_state.update_offer(USER, applied, status="applied")
 
     response = client.post("/api/rules/block-company", json={"company": "Zła Firma"}).get_json()
 

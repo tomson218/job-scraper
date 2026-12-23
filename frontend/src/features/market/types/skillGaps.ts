@@ -24,8 +24,8 @@ export interface SkillGapFilters {
 	days: number;
 	/** configured phrase label */
 	keyword: string;
-	/** job title group name (the role), '' = all offers */
-	group: string;
+	/** job categories / subcategories (the role), [] = all offers */
+	categories: string[];
 	/** CV profile id, '' = all profiles */
 	cv: string;
 }

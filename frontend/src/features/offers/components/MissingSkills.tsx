@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import type { Fit } from '@/features/offers/types/fit';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** How many skills are listed before "+N more". */
 const SHOWN = 4;
@@ -16,11 +16,11 @@ export function MissingSkills({ fit }: { fit: Fit }) {
 	const more = hasMore(rest) ? ` ${t('+{count} more', { count: rest })}` : '';
 	const target = `/market?cv=${encodeURIComponent(fit.profile)}`;
 	return (
-		<p className='max-w-56 text-xs text-muted-foreground md:text-right'>
+		<p className='max-w-56 text-xs text-pretty text-muted-foreground md:text-right'>
 			{t('Missing:')} <span className='text-foreground'>{names}</span>
 			{more}{' '}
 			<Link className='underline underline-offset-2' to={target} title={t('Skill gap report for this CV')}>
-				{t('market')}
+				{t('Skill gap')}
 			</Link>
 		</p>
 	);

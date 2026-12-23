@@ -5,7 +5,8 @@ import { metaKeys } from '@/features/meta/api/keys';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { ApiError } from '@/shared/lib/http/errors';
 import { renderQueryHook } from '@/test/render';
-import { api, server } from '@/test/server';
+import { api } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 describe('useMeta – panel metadata (TanStack Query)', () => {
 	it('stores the data under metaKeys.all', async () => {

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from conftest import USER
 
-from scraper.storage import db, db_history
+from scraper.storage import db, db_history, db_state
 from scraper.parsing.models import Offer
 
 
@@ -30,7 +30,7 @@ def test_applying_replying_and_interview_are_recorded_in_order(client, seed):
 
 def test_a_reply_keeps_the_status_and_is_written_in_the_note(client, seed):
     uid, = seed(offer())
-    db.update_offer(USER, uid, status="applied")
+    db_state.update_offer(USER, uid, status="applied")
 
     client.post(f"/api/offers/{uid}/followup", json={"action": "replied"})
 
@@ -52,10 +52,10 @@ def test_bulk_changes_are_recorded_for_every_offer(client, seed):
 
 def test_notes_stars_and_the_same_status_again_add_nothing(seed):
     uid, = seed(offer())
-    db.update_offer(USER, uid, status="interesting")
+    db_state.update_offer(USER, uid, status="interesting")
 
-    db.update_offer(USER, uid, note="call them", starred=1)
-    db.update_offer(USER, uid, status="interesting")
+    db_state.update_offer(USER, uid, note="call them", starred=1)
+    db_state.update_offer(USER, uid, status="interesting")
 
     result = events(uid)
     expected = [("interesting", None)]
@@ -64,9 +64,9 @@ def test_notes_stars_and_the_same_status_again_add_nothing(seed):
 
 def test_sending_another_cv_is_a_new_entry(seed):
     uid, = seed(offer())
-    db.update_offer(USER, uid, status="applied", applied_cv="data")
+    db_state.update_offer(USER, uid, status="applied", applied_cv="data")
 
-    db.update_offer(USER, uid, status="applied", applied_cv="python")
+    db_state.update_offer(USER, uid, status="applied", applied_cv="python")
 
     result = events(uid)
     expected = [("applied", "data"), ("applied", "python")]

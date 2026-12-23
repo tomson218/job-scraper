@@ -42,14 +42,25 @@ def _alarm(trigger: str, summary: str) -> list[str]:
     return ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{summary}", f"TRIGGER:{trigger}", "END:VALARM"]
 
 
+def _summary(offer: dict) -> str:
+    names = [offer["title"], offer.get("company") or ""]
+    return _escape("Interview: " + " – ".join(name for name in names if name))
+
+
+def _alarms(summary: str) -> list[str]:
+    return [line for trigger in ALARMS for line in _alarm(trigger, summary)]
+
+
+def _folded(lines: list[str]) -> str:
+    return "".join(_fold(line) + "\r\n" for line in lines)
+
+
 def interview_event(offer: dict, start: datetime) -> str:
     """The time has no time zone ("floating"): the calendar shows exactly the hour the user typed."""
-    names = [offer["title"], offer.get("company") or ""]
-    summary = _escape("Interview: " + " – ".join(name for name in names if name))
+    summary = _summary(offer)
     url = offer.get("url") or ""
     stamp = datetime.now(timezone.utc).strftime(ICS_FORMAT)
-    alarms = [line for trigger in ALARMS for line in _alarm(trigger, summary)]
-    lines = [
+    return _folded([
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//job-scraper//interview//EN",
@@ -60,8 +71,7 @@ def interview_event(offer: dict, start: datetime) -> str:
         f"DTEND:{(start + DURATION).strftime(ICS_FORMAT)}",
         f"SUMMARY:{summary}",
         f"DESCRIPTION:{_escape('Offer: ' + url)}",
-        *alarms,
+        *_alarms(summary),
         "END:VEVENT",
         "END:VCALENDAR",
-    ]
-    return "".join(_fold(line) + "\r\n" for line in lines)
+    ])

@@ -48,8 +48,11 @@ def normalize_roles(raw: object) -> list[str]:
     return _unique([clean_role(r) for r in items])[:MAX_ROLES]
 
 
+def _profile_roles(profiles: list[dict]) -> list[str]:
+    return [clean_role(r) for p in profiles or [] for r in p.get("roles") or []]
+
+
 def role_options(keywords: list[str], profiles: list[dict]) -> list[str]:
     """Titles offered as checkboxes: the first variant of every search phrase, then the titles of the profiles."""
     from_phrases = [clean_role(keyword_label(k)) for k in keywords or []]
-    from_profiles = [clean_role(r) for p in profiles or [] for r in p.get("roles") or []]
-    return _unique(from_phrases + from_profiles)
+    return _unique(from_phrases + _profile_roles(profiles))

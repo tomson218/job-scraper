@@ -1,0 +1,61 @@
+%% Sequence diagram – starting a scrape from the panel (POST /api/scrape) and the background run
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as React panel<br/>(features/jobs)
+    participant API as api/jobs.py
+    participant R as Runner (RUNNER)
+    participant T as worker Thread
+    participant S as Source adapter
+    participant C as OfferCache (Redis)
+    participant W as Job board
+    participant DB as storage/db (SQLite)
+
+    U->>FE: click "Fetch offers"
+    FE->>API: POST /api/scrape {only?}
+    API->>R: start(only)
+    alt a job is already running
+        R-->>API: False
+        API-->>FE: 200 {status, started: false}
+    else idle
+        R->>T: Thread(target=run).start()
+        R-->>API: True
+        API-->>FE: 200 {status, started: true}
+    end
+
+    par background run
+        T->>DB: backup.create(), config.load(), db.init()
+        T->>C: warm_expired(db.dead_urls)
+        loop each enabled job board
+            T->>S: cls(ctx).fetch()
+            loop each keyword phrase
+                S->>C: search(key, term, pages, run)
+                alt cached
+                    C-->>S: offers (from cache)
+                else miss
+                    S->>W: HTTP GET / POST or Browser.render()
+                    W-->>S: JSON / HTML
+                    S->>S: parse → Offer.finalize()
+                    S->>C: save_search(...)
+                end
+            end
+            S-->>T: list[Offer]
+            T->>C: expired_urls(urls)
+            T->>T: drop excluded / expired, match keywords, dedup by uid
+            T->>DB: upsert(kept) → new count
+        end
+        T->>DB: save_run(started, stats)
+        opt alive_check.after_scrape
+            T->>T: _alive() → alive.run_check()
+        end
+        loop each account (users.all_ids)
+            T->>T: _travel() · _rules() · _notify()
+        end
+    and panel polling
+        loop every second while running
+            FE->>API: GET /api/scrape/status
+            API->>R: status()
+            R-->>FE: state + last log lines
+        end
+    end
+    FE->>U: progress bar done, offer list refreshed

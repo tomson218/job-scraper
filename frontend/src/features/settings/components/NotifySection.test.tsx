@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function openNotifySection() {
 	const r = renderRoute('/settings');

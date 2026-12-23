@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { chooseMoreAction, openMoreActions } from '@/test/offerList';
+import { db } from '@/test/mockDb';
 
 const offerItem = (company: string) => screen.getByText(company).closest('li[data-uid]') as HTMLElement;
 
@@ -15,9 +16,11 @@ describe('OfferTextDialog – the saved offer text', () => {
 		db.offerTexts.saved = { text: 'Wymagamy: SQL, Python', saved_at: '2026-11-20T10:00:00+00:00' };
 		const { user } = renderRoute('/offers/applied');
 		await waitForOffers('Alfa');
-		const betaHasButton = within(offerItem('Beta')).queryByRole('button', { name: /Offer text/ }) !== null;
+		const betaMenu = await openMoreActions(user, offerItem('Beta'));
+		const betaHasButton = within(betaMenu).queryByRole('menuitem', { name: /Offer text/ }) !== null;
+		await user.keyboard('{Escape}');
 
-		await user.click(within(offerItem('Alfa')).getByRole('button', { name: /Offer text/ }));
+		await chooseMoreAction(user, /Offer text/, offerItem('Alfa'));
 		const dialog = await screen.findByRole('dialog');
 
 		const result = {

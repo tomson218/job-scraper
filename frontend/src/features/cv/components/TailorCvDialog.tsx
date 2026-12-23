@@ -20,8 +20,8 @@ import type { CvProfile } from '@/features/cv/types/cvProfile';
 import type { TailoredCvFile } from '@/features/cv/types/tailoredCv';
 import type { Offer } from '@/features/offers/types/offer';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer;
@@ -110,7 +110,7 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 							</p>
 						)}
 						<section className='stack-xs' aria-label={t('Your skills this offer asks for')}>
-							<h4 className='font-semibold'>{t('Your skills this offer asks for – listed first')}</h4>
+							<h4 className='font-semibold'>{t('Your skills this offer asks for, listed first')}</h4>
 							{hasMatched ? (
 								<ul className='cluster gap-1'>
 									{p.matched.map(s => (
@@ -126,7 +126,7 @@ export function TailorCvDialog({ offer, profileId, onClose }: Props) {
 						{hasMissing && (
 							<fieldset className='stack-xs'>
 								<legend className='mb-1 font-semibold'>
-									{t('Asked for, not in your profile – tick only what you really know')}
+									{t('Asked for, not in your profile. Tick only what you really know')}
 								</legend>
 								{p.missing.map(s => (
 									<CheckField

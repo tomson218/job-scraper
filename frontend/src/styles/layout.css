@@ -42,6 +42,15 @@
 		@apply relative flex min-w-0 flex-wrap items-center gap-2;
 	}
 
+	/* fact-line: short facts as one line of quiet text, separated by dots (an offer's contract · working time · …) */
+	.fact-line {
+		@apply flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-muted-foreground;
+	}
+	.fact-line > li + li::before {
+		content: '·';
+		@apply mr-1.5 text-muted-foreground/50;
+	}
+
 	/*
 	 * scroll-strip: one line swiped sideways (the offer tabs) – no scrollbar; <ScrollStrip> adds arrow buttons and
 	 * fades the side that has more.

@@ -14,11 +14,18 @@ export type LabeledKey = [key: string, label: string];
 /** Short CV profile (for filters and badges) – `file` is always present (null = no file). */
 export type CvProfileSummary = Required<Pick<CvProfile, 'id' | 'name' | 'file'>>;
 
-/** Position group (tabs above the list) with the number of active offers. */
-export interface TitleGroupCount {
+/** A job subcategory (e.g. "backend.python") with the number of active offers. */
+export interface SubcategoryCount {
+	key: string;
 	name: string;
-	patterns: string[];
+	/** English and Polish job titles a role picked in Settings → Search searches for */
+	titles: string[];
 	count: number;
+}
+
+/** A main job category (e.g. "backend") with its subcategories; "other" comes last and has none. */
+export interface CategoryCount extends SubcategoryCount {
+	subcategories: SubcategoryCount[];
 }
 
 /** Last rules application (for "Cofnij"). */
@@ -33,6 +40,8 @@ export interface Meta {
 	keywords: string[];
 	/** the skills of the CV profiles (no repeats) – quick picks of the skills filter */
 	skill_options: string[];
+	/** every skill of the dictionary – what Settings → Search can pick */
+	skill_names: string[];
 	voivodeships: LabeledKey[];
 	my_voivodeships: string[];
 	contracts: LabeledKey[];
@@ -42,7 +51,8 @@ export interface Meta {
 	stats: Stats;
 	last_seen_at: string;
 	runs: Run[];
-	title_groups: TitleGroupCount[];
+	/** built-in job categories with subcategories (the category picker) */
+	categories: CategoryCount[];
 	followup_days: number;
 	last_rules: RulesBatch | null;
 	/** where the driving distance is computed from (Settings → Commute), e.g. "Jędrzejów" */

@@ -1,7 +1,7 @@
 """Database schema: tables, columns added by later versions, schema version."""
 from __future__ import annotations
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 17
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS offers (
     uid TEXT PRIMARY KEY,
@@ -63,12 +63,14 @@ CREATE INDEX IF NOT EXISTS ix_rule_log_batch ON rule_log(batch);
 CREATE TABLE IF NOT EXISTS geocache (query TEXT PRIMARY KEY, lat REAL, lon REAL, found INTEGER, ts TEXT);
 CREATE TABLE IF NOT EXISTS routecache (key TEXT PRIMARY KEY, km REAL, minutes REAL, ts TEXT);
 
--- panel accounts (version 8): e-mail is stored lower case, the password only as a salted hash
+-- panel accounts (version 8): e-mail is stored lower case, the password only as a salted hash;
+-- role (version 13): 'admin' may change the shared offers (fetch, online check, edit), 'user' only their own state
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     email TEXT NOT NULL,
     password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'user'
 );
 
 -- refresh tokens handed out (version 8): rotated on every use, revoked on logout; only the token id (jti) is kept
@@ -120,6 +122,42 @@ CREATE TABLE IF NOT EXISTS offer_section_items (
     added_at TEXT NOT NULL,
     PRIMARY KEY (section_id, uid)
 );
+
+-- the CV file of each CV profile, kept in the database (version 14; before that: files in data/users/<id>/cv/)
+CREATE TABLE IF NOT EXISTS cv_files (
+    user_id INTEGER NOT NULL,
+    profile_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    data BLOB NOT NULL,
+    size INTEGER NOT NULL,
+    uploaded TEXT NOT NULL,
+    PRIMARY KEY (user_id, profile_id)
+);
+
+-- each account's link to its own Google account (version 17): Gmail and Calendar used on the user's behalf
+CREATE TABLE IF NOT EXISTS google_accounts (
+    user_id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL DEFAULT '',
+    refresh_token TEXT NOT NULL,
+    access_token TEXT NOT NULL DEFAULT '',
+    expires_at REAL NOT NULL DEFAULT 0,     -- Unix time when access_token stops working
+    connected_at TEXT NOT NULL
+);
+
+-- interviews found in the user's Gmail (version 17), waiting until the user accepts or dismisses them
+CREATE TABLE IF NOT EXISTS interview_suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    message_id TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    interview_at TEXT NOT NULL DEFAULT '',  -- YYYY-MM-DDTHH:MM, '' = the e-mail named no date
+    subject TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    snippet TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL DEFAULT 'pending',  -- pending / accepted / dismissed
+    UNIQUE (user_id, message_id, uid)
+);
 """
 # columns added in version 2 (ALTER TABLE for existing databases)
 NEW_COLUMNS = {
@@ -154,4 +192,13 @@ NEW_COLUMNS = {
     "interview_at": "TEXT",               # interview date and time as the user typed it (local): YYYY-MM-DDTHH:MM
     # version 11
     "employment": "TEXT DEFAULT ''",      # working time ',full,part,' (scraper/parsing/employment.py), '' = not stated
+    # version 13
+    "edited_fields": "TEXT DEFAULT ''",   # columns an admin corrected ',title,salary_min,' – a new fetch keeps them
+    # version 14
+    "expired_at": "TEXT",                 # when the online check first found the offer gone (its end date);
+                                          # cleared when the offer is online again
+    # version 15
+    # job category from the title, e.g. 'backend' – 'other' when none fits (scraper/parsing/categories.py)
+    "category": "TEXT NOT NULL DEFAULT 'other'",
+    "subcategory": "TEXT",                # e.g. 'backend.python', NULL = only the category is known
 }

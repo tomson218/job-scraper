@@ -1,0 +1,105 @@
+@startuml classes-sources
+!include _style.iuml
+title Classes – job board adapters and the fetch run
+hide empty members
+
+class Runner {
+  +state : dict
+  +start(only)
+  +start_alive(uids)
+  +run(only, check_alive)
+  +run_alive(uids)
+  -_run_source(cls, ctx, cfg)
+  -_after_fetch(user_id, started)
+}
+
+class Context {
+  +cfg : dict
+  +http : Http
+  +browser : Browser
+  +cache : OfferCache
+  +log(msg)
+  +should_stop() : bool
+}
+
+abstract class Source {
+  +key : str
+  +name : str
+  +local_filter : bool
+  +fetch() : list<Offer>
+  +{abstract} search(term) : list<Offer>
+  +tag(offers, entry)
+}
+
+class ListingSource {
+  +fetch() : list<Offer>
+}
+
+class Offer <<dataclass>> {
+  +source, title, url, company
+  +location, remote, work_mode
+  +salary_min, salary_max, currency, period
+  +level, contracts, employment
+  +published_at, tags, keywords
+  +uid : str
+  +finalize() : Offer
+}
+
+class Http {
+  +get(url) / post_json(url, body)
+}
+class Browser {
+  +render(url, scrolls, click_more) : dict
+}
+class OfferCache <<Redis>> {
+  +search(key, term, pages, fetch)
+  +expired_urls(urls)
+  +mark_expired(urls)
+}
+
+Runner --> Context : creates
+Runner ..> Source : runs each enabled board
+Source --> Context
+Context --> Http
+Context --> Browser
+Context --> OfferCache
+Source ..> Offer : returns
+Source <|-- ListingSource
+
+package "API boards" {
+  class JustJoin
+  class NoFluffJobs
+  class Olx
+  class Remotive
+  class Cbop
+  class Jooble
+}
+package "HTML boards" {
+  class Pracuj
+  class TheProtocol
+  class LinkedIn
+  class PracaPl
+  class InfoPraca
+  class Aplikuj
+  class GoWork
+}
+package "Listing boards" {
+  class SolidJobs
+  class InHire
+}
+Source <|-- JustJoin
+Source <|-- NoFluffJobs
+Source <|-- Olx
+Source <|-- Remotive
+Source <|-- Cbop
+Source <|-- Jooble
+Source <|-- Pracuj
+Source <|-- TheProtocol
+Source <|-- LinkedIn
+Source <|-- PracaPl
+Source <|-- InfoPraca
+Source <|-- Aplikuj
+Source <|-- GoWork
+ListingSource <|-- SolidJobs
+ListingSource <|-- InHire
+@enduml

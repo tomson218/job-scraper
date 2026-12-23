@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { configKeys } from '@/features/settings/api/keys';
 import { renderRoute } from '@/test/render';
-import { api, db, server } from '@/test/server';
+import { api, db } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 describe('SessionExpiryListener – the refresh token is no longer valid', () => {
 	it('sends the user to /login and forgets their cached data', async () => {

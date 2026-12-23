@@ -10,6 +10,9 @@ from .cbop import Cbop
 from .pracapl import PracaPl
 from .infopraca import InfoPraca
 from .aplikuj import Aplikuj
+from .jooble import Jooble
+from .gowork import GoWork
 
-ALL = [JustJoin, NoFluffJobs, Pracuj, TheProtocol, Olx, LinkedIn, Remotive, SolidJobs, InHire, Cbop, PracaPl, InfoPraca, Aplikuj]
+ALL = [JustJoin, NoFluffJobs, Pracuj, TheProtocol, Olx, LinkedIn, Remotive, SolidJobs, InHire, Cbop, PracaPl, InfoPraca, Aplikuj,
+       Jooble, GoWork]
 BY_KEY = {c.key: c for c in ALL}

@@ -1,0 +1,28 @@
+@startuml offer-status
+!include _style.iuml
+title Offer status – as one account sees it
+
+[*] --> New : fetched
+New --> Interesting : click / rule
+New --> Rejected : click / rule
+New --> Hidden : click / blacklist
+Interesting --> Applied : "Apply with CV"
+Interesting --> Rejected
+Applied --> Interview : company replied
+Applied --> Rejected : declined
+Interview --> Rejected : declined
+Rejected --> New : restore
+Hidden --> New : restore
+
+state Expired #FEE2E2 : red label EXPIRED, own tab,\nnot in "To review" / "Remote"
+New --> Expired : online check:\noffer gone
+Interesting --> Expired : online check:\noffer gone\n(star removed, note line)
+Expired --> New : back online
+Expired --> Interesting : back online
+
+note right of Applied
+  Applied and Interview keep their
+  status when the offer expires
+  (the application history stays).
+end note
+@enduml

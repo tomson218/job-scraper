@@ -15,7 +15,7 @@ import { useRenameSection } from '@/features/sections/api/mutations/useRenameSec
 import { useSections } from '@/features/sections/api/queries/useSections';
 import { SectionNameDialog } from '@/features/sections/components/SectionNameDialog';
 import type { Section } from '@/features/sections/types/section';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 type DialogMode = 'new' | 'rename' | null;
 
@@ -37,7 +37,7 @@ export function SectionBar({ filters: f, update }: { filters: Filters; update: F
 	const dialogTitle = isRenaming ? t('Rename the section') : t('New section');
 	const dialogDescription = isRenaming
 		? t('The offers of the section stay in it.')
-		: t('An empty list of offers – add offers to it by selecting them in the list.');
+		: t('An empty list of offers. Select offers in the list to add them.');
 
 	const pick = (s: Section) => {
 		if (isCurrent(s)) return update({ section: 0 });
@@ -56,7 +56,7 @@ export function SectionBar({ filters: f, update }: { filters: Filters; update: F
 	const deleteCurrent = async (s: Section) => {
 		const ok = await confirm(
 			t('Delete the section "{name}"?', { name: s.name }),
-			t('Only the list goes – its offers keep their status, star and note.'),
+			t('Only the list is deleted. Its offers keep their status, star and note.'),
 		);
 		if (!ok) return;
 		remove.mutate(s.id, {

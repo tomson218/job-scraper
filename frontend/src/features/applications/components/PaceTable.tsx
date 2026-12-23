@@ -1,7 +1,7 @@
 import type { PaceBucket, PacePeriod } from '@/features/applications/types/pace';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const COLUMNS: [keyof Omit<PaceBucket, 'start'>, TextKey][] = [
 	['new', 'New offers'],

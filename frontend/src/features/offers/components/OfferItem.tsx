@@ -2,17 +2,21 @@ import { memo } from 'react';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { cn } from '@/shared/lib/utils';
 import { FollowupMenu } from '@/features/offers/components/FollowupMenu';
+import { OfferActions } from '@/features/offers/components/OfferActions';
 import { OfferAside } from '@/features/offers/components/OfferAside';
+import { OfferCategory } from '@/features/offers/components/OfferCategory';
 import { OfferJobBadges } from '@/features/offers/components/OfferJobBadges';
+import { OfferSkills } from '@/features/offers/components/OfferSkills';
 import { OfferStateBadges } from '@/features/offers/components/OfferStateBadges';
+import { OfferWarnings } from '@/features/offers/components/OfferWarnings';
 import { SkillHitsBadge } from '@/features/offers/components/SkillHitsBadge';
 import { SectionBadges } from '@/features/sections/components/SectionBadges';
 import type { SectionNames } from '@/features/sections/types/sectionNames';
 import type { CvMatch } from '@/features/offers/types/fit';
-import type { CvNames, LabelNames, OfferPickHandler, SourceNames } from '@/features/offers/types/ui';
+import type { CategoryLink, CvNames, LabelNames, OfferPickHandler, SourceNames } from '@/features/offers/types/ui';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferAction } from '@/features/offers/types/actions';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer;
@@ -27,6 +31,9 @@ interface Props {
 	cvNames: CvNames;
 	/** the user's sections: id -> name */
 	sectionNames: SectionNames;
+	/** job category / subcategory key -> label */
+	categoryNames: LabelNames;
+	categoryLink: CategoryLink;
 	/** where the driving distance is measured from, e.g. "Jędrzejów" */
 	homeName: string;
 	onPick: OfferPickHandler;
@@ -50,13 +57,14 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 		<li data-uid={o.uid}>
 			<article
 				aria-labelledby={titleId}
+				// j / k move the focus here; the ring below shows it
+				tabIndex={-1}
 				className={cn(
-					'relative grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
-					isNew &&
-						'before:absolute before:top-3 before:bottom-3 before:-left-px before:w-[3px] before:rounded-r before:bg-primary',
+					'relative grid grid-cols-[auto_1fr] gap-x-3.5 outline-none gap-y-1.5 rounded-xl border bg-card py-3.5 pr-4 pl-3 shadow-xs md:grid-cols-[auto_1fr_auto]',
 					selected && 'border-primary bg-accent/40',
 					p.active && 'ring-2 ring-primary/60',
-					(['rejected', 'hidden'].includes(o.status) || dead) && 'opacity-60',
+					// dimmed, but muted text stays at 4.98:1 (WCAG AA)
+					(['rejected', 'hidden', 'expired'].includes(o.status) || dead) && 'opacity-85',
 				)}>
 				<Checkbox
 					className='mt-1'
@@ -69,7 +77,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 				/>
 
 				<header className='min-w-0'>
-					<h3 id={titleId} className='text-[15.5px] font-semibold tracking-tight'>
+					<h3 id={titleId} className='text-base font-semibold tracking-tight'>
 						<a
 							className='hover:underline hover:underline-offset-3 visited:text-muted-foreground'
 							href={o.url}
@@ -87,20 +95,25 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 							</span>
 						)}
 						{voi.length > 0 && (
-							<span className='text-[12.5px]' title={t('Region')}>
+							<span className='text-xs' title={t('Region')}>
 								({voi.join(', ')})
 							</span>
 						)}
 					</p>
-					<ul className='mt-1.5 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
+					<OfferCategory offer={o} names={p.categoryNames} linkTo={p.categoryLink} />
+					<ul className='fact-line mt-1' aria-label={t('About the job')}>
+						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
+					</ul>
+					<ul className='mt-2 flex flex-wrap items-center gap-1' aria-label={t('Offer details')}>
 						<OfferStateBadges offer={o} isNew={isNew} sourceNames={p.sourceNames} cvNames={p.cvNames} />
 						<SectionBadges offer={o} names={p.sectionNames} />
 						<SkillHitsBadge offer={o} />
-						<OfferJobBadges offer={o} contractNames={p.contractNames} homeName={p.homeName} />
+						<OfferWarnings offer={o} />
 					</ul>
+					<OfferSkills offer={o} />
 				</header>
 
-				<OfferAside offer={o} showProfileName={p.showProfileName} act={act} onApply={p.onApply} />
+				<OfferAside offer={o} showProfileName={p.showProfileName} />
 
 				{showFollowup && <FollowupMenu act={act} />}
 				{o.note && (
@@ -110,6 +123,7 @@ export const OfferItem = memo(function OfferItem(p: Props) {
 						{o.note}
 					</p>
 				)}
+				<OfferActions offer={o} act={act} onApply={p.onApply} />
 			</article>
 		</li>
 	);

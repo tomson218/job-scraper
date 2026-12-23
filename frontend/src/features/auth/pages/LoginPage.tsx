@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { useLogin } from '@/features/auth/api/mutations/useLogin';
 import { AuthForm } from '@/features/auth/components/AuthForm';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const noCheck = () => null;
 

@@ -1,0 +1,48 @@
+%% Component diagram – frontend routes, features and shared layers (frontend/src)
+flowchart TB
+    main["main.tsx<br/>createBrowserRouter(routes)"] --> prov["AppProviders<br/>QueryClient · SessionExpiryListener ·<br/>Tooltip · Confirm · Toaster"]
+    prov --> routes
+
+    subgraph routes["app/routes.tsx"]
+        direction LR
+        auth_l["AuthLayout (guests)<br/>/login · /register"]
+        prot["ProtectedRoute → AppLayout<br/>Header · MainNav · LanguageToggle"]
+    end
+
+    prot --> p_off["/offers/:tab<br/>OffersPage"]
+    prot --> p_cv["/cv<br/>CvPage"]
+    prot --> p_req["/requirements<br/>RequirementsPage"]
+    prot --> p_mkt["/market<br/>MarketPage"]
+    prot --> p_st["/statistics<br/>StatisticsPage"]
+    prot --> p_set["/settings<br/>SettingsPage"]
+    auth_l --> p_auth["LoginPage · RegisterPage"]
+
+    subgraph features["features/* (api · components · hooks · model · types)"]
+        f_off["offers<br/>OfferList · OfferFilters · BulkBar ·<br/>filters/url · useOfferActions"]
+        f_sec["sections<br/>SectionBar"]
+        f_jobs["jobs<br/>JobProgress · useJobFinished"]
+        f_rules["rules"]
+        f_meta["meta"]
+        f_cv["cv"]
+        f_req["requirements"]
+        f_mkt["market"]
+        f_app["applications"]
+        f_set["settings"]
+        f_auth["auth"]
+    end
+
+    p_off --> f_off & f_sec & f_jobs & f_rules & f_meta
+    p_cv --> f_cv
+    p_req --> f_req
+    p_mkt --> f_mkt
+    p_st --> f_app
+    p_set --> f_set
+    p_auth --> f_auth
+
+    subgraph shared["shared/"]
+        http["lib/http<br/>createHttpClient (axios) ·<br/>withCsrfHeader · refreshOnUnauthorized ·<br/>sessionEvents"]
+        i18n["i18n<br/>translate · en + pl dictionaries"]
+        ui["components/ui · hooks · format"]
+    end
+    features --> http & i18n & ui
+    http -->|"/api (JSON, JWT cookies)"| backend[("Flask backend")]

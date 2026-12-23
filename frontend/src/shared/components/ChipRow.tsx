@@ -3,7 +3,7 @@ import { Button } from '@/shared/components/ui/button';
 import { useNarrowScreen } from '@/shared/hooks/useNarrowScreen';
 import { useRowClamp } from '@/shared/hooks/useRowClamp';
 import { cn } from '@/shared/lib/utils';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /**
  * A row of chips / controls that wraps instead of running off the screen. On a narrow screen a long row shows its

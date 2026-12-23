@@ -2,10 +2,13 @@
 // CV profiles are edited by a separate view (/cv), so they are not here.
 import type { AliveCheckConfig, Config, Rule } from '@/features/settings/types/config';
 import type { NotifyConfig } from '@/features/settings/types/notify';
+import type { GoogleSettings } from '@/features/google/types/googleSettings';
 
 export interface Draft {
 	/** phrases as textarea text (one per line) */
 	keywords: string;
+	searchRoles: Config['search_roles'];
+	searchSkills: Config['search_skills'];
 	exclude: string;
 	pages: Config['max_pages'];
 	location: Config['location'];
@@ -21,8 +24,6 @@ export interface Draft {
 	blTitles: string;
 	blCompanies: string;
 	blPhrases: string;
-	/** position groups as text: "Name: pattern | pattern" per line */
-	groups: string;
 	followupDays: Config['followup_days'];
 	homeName: Config['home']['name'];
 	/** home coordinates as form field text ('' = look up by name) */
@@ -31,4 +32,5 @@ export interface Draft {
 	travelAfter: boolean;
 	/** email notifications – password: '' = keep the stored one */
 	notify: NotifyConfig;
+	google: GoogleSettings;
 }

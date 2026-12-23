@@ -5,7 +5,7 @@ import { useRegister } from '@/features/auth/api/mutations/useRegister';
 import type { User } from '@/features/auth/types/user';
 import { makeUser } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useRegister – creating an account (TanStack Query)', () => {
 	it('logs the new account in (auth cache)', async () => {

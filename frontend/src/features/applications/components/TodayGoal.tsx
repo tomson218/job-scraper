@@ -4,7 +4,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { useSaveDailyGoal } from '@/features/applications/api/mutations/useSaveDailyGoal';
 import type { Pace } from '@/features/applications/types/pace';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const MAX_GOAL = 200;
 

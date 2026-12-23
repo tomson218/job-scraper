@@ -1,7 +1,7 @@
 // Shared elements of the router views (pages).
 import type { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** View header: title (h2 – h1 is in the app header), description and optional actions. */
 export function PageHeader({

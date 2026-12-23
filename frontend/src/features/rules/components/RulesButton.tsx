@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/button';
 import { dateTime } from '@/shared/lib/format';
 import { useMeta } from '@/features/meta/api/queries/useMeta';
 import { useApplyRules, useUndoRules } from '@/features/rules/api/rules';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Above the offer list: "Apply rules" (saved in Settings) and "Undo" for the last application. */
 export function RulesButton() {
@@ -17,7 +17,7 @@ export function RulesButton() {
 			onSuccess: r =>
 				toast.success(
 					t('Undid {count} change|Undid {count} changes', { count: r.reverted }) +
-						(r.skipped ? t(' ({count} you changed by hand – left as they are)', { count: r.skipped }) : ''),
+						(r.skipped ? t(' ({count} you changed by hand stay as they are)', { count: r.skipped }) : ''),
 				),
 			onError: e => toast.error(e.message),
 		});
@@ -51,7 +51,7 @@ export function RulesButton() {
 						size='sm'
 						disabled={undo.isPending}
 						onClick={doUndo}
-						title={t('Last time: {when} – {count} offer|Last time: {when} – {count} offers', {
+						title={t('Last time: {when}, {count} offer|Last time: {when}, {count} offers', {
 							when: dateTime(last.ts),
 							count: last.count,
 						})}>

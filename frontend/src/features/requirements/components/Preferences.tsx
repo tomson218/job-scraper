@@ -2,7 +2,7 @@ import { Field, Section } from '@/shared/components/FormParts';
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
 import type { RequirementsDraft } from '@/features/requirements/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: RequirementsDraft;
@@ -15,7 +15,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 		<>
 			<Section
 				title={t('Preferences')}
-				hint={t('they do not block offers – they help the AI agent judge what suits you')}>
+				hint={t('they do not block offers. They help the AI agent judge what suits you')}>
 				<fieldset className='field-row'>
 					<Field label={t('Expected salary')} hint={t('PLN gross / month')}>
 						<Input
@@ -58,7 +58,7 @@ export function Preferences({ draft: d, onChange }: Props) {
 			</Section>
 			<Section
 				title={t('Notes for the AI agent')}
-				hint={t('in your own words – what you are looking for and what not')}>
+				hint={t('in your own words: what you are looking for and what not')}>
 				<Textarea
 					rows={6}
 					aria-label={t('Notes for the AI agent')}

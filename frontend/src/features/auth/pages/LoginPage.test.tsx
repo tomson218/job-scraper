@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeUser, TEST_PASSWORD } from '@/test/fixtures';
 import { renderRoute, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 async function fillLogin(user: ReturnType<typeof renderRoute>['user'], email: string, password: string) {
 	await user.type(await screen.findByLabelText('E-mail'), email);
@@ -62,7 +62,8 @@ describe('/login view', () => {
 		const { user, location } = renderRoute('/offers/active');
 		await waitForOffers();
 
-		await user.click(screen.getByRole('button', { name: 'Log out' }));
+		// the header button (the second one lives in the phone menu)
+		await user.click(screen.getAllByRole('button', { name: 'Log out' })[0]);
 		await screen.findByRole('heading', { name: 'Log in' });
 
 		const result = { path: location(), loggedIn: db.user };

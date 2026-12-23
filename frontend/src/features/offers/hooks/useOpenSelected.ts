@@ -6,8 +6,8 @@ import { openOffers } from '@/features/offers/lib/openOffers';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferSelection } from '@/features/offers/types/ui';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 /** From this many tabs, opening them needs a confirmation. */
 export const CONFIRM_OPEN_ABOVE = 10;
@@ -49,7 +49,7 @@ export function useOpenSelected() {
 			const shown = offers.filter(o => selected.has(o.uid));
 			const hidden = selected.size - shown.length;
 			if (!hasOffers(shown)) {
-				toast.warning(t('The selected offers are on other pages of the list – go there to open them'));
+				toast.warning(t('The selected offers are on other pages of the list. Go there to open them'));
 				return;
 			}
 			const tooMany = shown.length > CONFIRM_OPEN_ABOVE;

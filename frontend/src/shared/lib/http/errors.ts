@@ -1,6 +1,6 @@
 import type { AxiosError } from 'axios';
 import type { ApiErrorBody, HttpStatus } from '@/shared/lib/http/types';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** API error with a readable message (the `error` field of the backend response or a network problem description). */
 export class ApiError extends Error {
@@ -19,7 +19,7 @@ export function toApiError(err: AxiosError<ApiErrorBody>): ApiError {
 		const msg =
 			err.code === 'ECONNABORTED'
 				? t('The server did not answer in time')
-				: t('No connection to the server – is the app running (docker compose up -d)?');
+				: t('No connection to the server. Is the app running (docker compose up -d)?');
 		return new ApiError(msg, undefined, err);
 	}
 	const { status, statusText, data } = err.response;

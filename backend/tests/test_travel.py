@@ -5,12 +5,13 @@ from conftest import USER
 
 import pytest
 
-from scraper.settings import config, settings_store
-from scraper.storage import db
+from scraper.settings import settings_store
+from scraper.storage import db, db_checks, db_read
 from scraper.parsing import models
 from scraper.rules import rules
 from scraper.jobs import travel
-from scraper.jobs.travel import Place
+from scraper.jobs import travel_places
+from scraper.jobs.travel_places import Place
 
 HOME = (50.64, 20.30)
 POINTS = {"jędrzejów": HOME, "kielce": (50.87, 20.63), "grzegórzki, kraków": (50.06, 19.95),
@@ -72,7 +73,7 @@ def offer(url, location, **kw):
     ("Zdalnie", []),
 ])
 def test_places_are_read_from_offer_location(location, expected):
-    result = travel.places(location)
+    result = travel_places.places(location)
 
     assert result == expected
 
@@ -129,7 +130,7 @@ def test_changing_home_recomputes_distances(seed):
     cfg["home"] = {"name": "Inny dom", "lat": 50.87, "lon": 20.63}
     settings_store.save(USER, cfg)
 
-    result = [o["uid"] for o in db.offers_for_travel(USER, "50.8700,20.6300", 100)]
+    result = [o["uid"] for o in db_checks.offers_for_travel(USER, "50.8700,20.6300", 100)]
     expected = [uid]
     assert result == expected
 
@@ -156,13 +157,13 @@ def distances(seed):
 def test_max_km_filter_keeps_only_close_offers(distances):
     near, _far, _unknown = distances
 
-    result = [o["uid"] for o in db.query_offers(USER, max_km=50)[0]]
+    result = [o["uid"] for o in db_read.query_offers(USER, max_km=50)[0]]
     expected = [near]
     assert result == expected
 
 
 def test_distance_sort_puts_offers_without_a_route_last(distances):
-    result = [o["uid"] for o in db.query_offers(USER, sort="distance")[0]]
+    result = [o["uid"] for o in db_read.query_offers(USER, sort="distance")[0]]
     expected = list(distances)
     assert result == expected
 

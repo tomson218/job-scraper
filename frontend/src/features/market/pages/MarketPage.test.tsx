@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { chooseOption, renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const rowNames = () =>
 	within(screen.getByRole('table'))
@@ -65,15 +65,16 @@ describe('/market view – skill gap report', () => {
 		expect(result).toEqual(expected);
 	});
 
-	it('choosing a role narrows the report to that job title group', async () => {
+	it('choosing a role narrows the report to those job categories', async () => {
 		const { user } = renderRoute('/market');
 		await screen.findByRole('table');
 
-		await chooseOption(user, 'Role', 'Magazyn');
-		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&group=Magazyn'));
+		await user.click(screen.getByRole('combobox', { name: 'Role' }));
+		await user.click(await screen.findByRole('checkbox', { name: /Python/ }));
+		await waitFor(() => expect(db.lastMarketParams).toBe('days=30&categories=backend.python'));
 
 		const result = screen.getByRole('heading', { name: /Learn first/ }).textContent;
-		const expected = 'Learn first – most demanded in Magazyn offers, missing from your CV';
+		const expected = 'Learn first: most demanded in Backend › Python offers, missing from your CV';
 
 		expect(result).toBe(expected);
 	});

@@ -1,8 +1,8 @@
 import { Button } from '@/shared/components/ui/button';
 import { useSaveLanguage } from '@/features/settings/api/mutations/useSaveLanguage';
-import { LANGUAGE_NAMES, LANGUAGES, type Language } from '@/shared/i18n/language';
-import { t } from '@/shared/i18n/translate';
-import { useLanguage } from '@/shared/i18n/useLanguage';
+import { LANGUAGE_NAMES, LANGUAGES, type Language } from '@/shared/translations/language';
+import { t } from '@/shared/translations/translate';
+import { useLanguage } from '@/shared/translations/useLanguage';
 
 /** Header part: EN / PL – switches the panel language and saves it to the account. */
 export function LanguageToggle() {

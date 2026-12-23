@@ -1,0 +1,31 @@
+@startuml sequence-request
+!include _style.iuml
+title Reading the offer list – login, JWT and the Redis read cache
+autonumber
+
+actor "User" as user
+participant "React panel" as ui
+participant "nginx\n(frontend)" as nginx
+participant "Flask API" as api
+participant "ReadCache\n(Redis)" as cache
+database "SQLite" as sql
+
+user -> ui : open /offers/remote
+ui -> nginx : GET /api/offers?status=remote\nAuthorization: Bearer <access token>
+nginx -> api : proxy
+api -> api : verify JWT → user id, role
+api -> cache : list for (user, filters)?
+alt cached
+  cache --> api : offers
+else not cached
+  api -> sql : SELECT … FROM offers_of(user)\nWHERE remote from Poland AND not closed
+  sql --> api : rows
+  api -> api : CV match, sections, typical pay
+  api -> cache : store (dropped when offers or\nthis user's state change)
+end
+api --> ui : offers + total
+alt access token expired (401)
+  ui -> api : POST /api/auth/refresh (refresh cookie)
+  api --> ui : new access token (token rotated)
+end
+@enduml

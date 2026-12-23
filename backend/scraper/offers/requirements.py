@@ -3,12 +3,11 @@
 Stored in config.json under "requirements". Used in two ways:
 * check(offer, req) – which hard requirements an offer clearly breaks (only marked with a badge, never auto-rejected;
   missing offer data is never treated as a broken requirement),
-* to_markdown(req) – the same requirements as Markdown (data/requirements.md, GET /api/requirements.md),
+* requirements_markdown.to_markdown(req) – the same requirements as Markdown (data/requirements.md, GET /api/requirements.md),
   so an AI agent (e.g. Claude Code) helping with job applications knows what the user wants.
 """
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Callable
 
 from scraper.parsing.detect import CONTRACT_LABELS, CONTRACT_ORDER
@@ -16,7 +15,6 @@ from scraper.parsing.textutil import unpack
 
 WORK_MODES = ("remote", "hybrid", "office")
 WORK_MODE_LABELS = {"remote": "remote", "hybrid": "hybrid", "office": "on-site"}
-FILE_NAME = "requirements.md"
 
 _INT_KEYS = ("min_salary_uop", "min_salary_b2b", "desired_salary", "max_km", "max_minutes")
 _LIST_KEYS = ("avoid_skills", "want_skills", "benefits")
@@ -57,7 +55,7 @@ def normalize(raw) -> dict:
 # ----------------------------------------------------------------- checking an offer
 # New check = new function appended to CHECKS (offer, requirements) -> message or None.
 
-def _pln(n: float) -> str:
+def pln(n: float) -> str:
     return f"{round(n):,} PLN"
 
 
@@ -99,7 +97,7 @@ def check_salary(o: dict, req: dict) -> str | None:
     lowest = min(minimums)
     if not is_below(o, lowest):
         return None
-    return f"salary up to {_pln(_offer_salary(o))} – below your minimum {_pln(lowest)}"
+    return f"salary up to {pln(_offer_salary(o))} – below your minimum {pln(lowest)}"
 
 
 def has_contract_requirement(req: dict) -> bool:
@@ -190,62 +188,3 @@ CHECKS: tuple[Callable[[dict, dict], str | None], ...] = (
 def check(o: dict, req: dict) -> list[str]:
     """Messages (in Polish) for every requirement the offer clearly breaks; [] = nothing wrong (or unknown)."""
     return [msg for chk in CHECKS if (msg := chk(o, req))]
-
-
-# ----------------------------------------------------------------- Markdown for AI agents
-def _line(label: str, value) -> list[str]:
-    return [f"- **{label}:** {value}"] if value not in (None, "", []) else []
-
-
-def _join(values: list[str]) -> str:
-    return ", ".join(values)
-
-
-def _money(n: int | None) -> str | None:
-    return _pln(n) if n else None
-
-
-def to_markdown(req: dict) -> str:
-    """Requirements as Markdown – written for an AI agent helping the user find and apply for jobs."""
-    contracts = _join([CONTRACT_LABELS.get(c, c) for c in req["contracts"]])
-    modes = _join([WORK_MODE_LABELS.get(m, m) for m in req["work_modes"]])
-    commute = " / ".join(f"{limit} {unit}" for limit, unit in ((req["max_km"], "km"), (req["max_minutes"], "min"))
-                         if limit)
-    hard = [
-        *_line("Minimum salary – UoP (gross / month)", _money(req["min_salary_uop"])),
-        *_line("Minimum salary – B2B (net / month, invoice)", _money(req["min_salary_b2b"])),
-        *_line("Accepted contracts", contracts),
-        *_line("Accepted work modes", modes),
-        *_line("Maximum commute by car", commute),
-        *_line("Technologies to avoid", _join(req["avoid_skills"])),
-    ]
-    soft = [
-        *_line("Desired salary (gross / month)", _money(req["desired_salary"])),
-        *_line("Technologies I want to work with", _join(req["want_skills"])),
-        *_line("Important benefits", _join(req["benefits"])),
-        *_line("Availability / notice period", req["start"]),
-        *_line("Languages", req["languages"]),
-    ]
-    parts = [
-        "# My job requirements",
-        "",
-        "Written by the user in the job offers panel (Requirements). Use them when judging offers, writing cover "
-        "letters or preparing for interviews. Hard requirements are deal-breakers; when an offer does not state "
-        "something, treat it as unknown and suggest asking, not as a mismatch.",
-        "",
-        "## Hard requirements",
-        *(hard or ["- (none set)"]),
-        "",
-        "## Preferences",
-        *(soft or ["- (none set)"]),
-    ]
-    if req["notes"]:
-        parts += ["", "## Notes (in the user's own words)", "", req["notes"]]
-    return "\n".join(parts) + "\n"
-
-
-def write_markdown(req: dict, data_dir: Path) -> Path:
-    """Saves data/requirements.md (next to config.json) – the file AI agents read."""
-    path = Path(data_dir) / FILE_NAME
-    path.write_text(to_markdown(req), encoding="utf-8")
-    return path

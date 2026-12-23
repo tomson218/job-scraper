@@ -22,7 +22,7 @@ export const DEFAULT_FILTERS: Filters = {
 	hybrid: false,
 	noAbroad: false,
 	exp: '',
-	group: '',
+	categories: [],
 	followup: false,
 	maxKm: 0,
 	maxMinutes: 0,
@@ -54,8 +54,8 @@ export function normalize(next: Filters, prev: Filters): Filters {
 	return next;
 }
 
-/** Filters shown outside the filter panel: the tab, the search box, the job title group and the section. */
-const OUTSIDE_PANEL: (keyof Filters)[] = ['status', 'q', 'group', 'section'];
+/** Filters shown outside the filter panel: the tab, the search box, the job categories and the section. */
+const OUTSIDE_PANEL: (keyof Filters)[] = ['status', 'q', 'categories', 'section'];
 const isPanelFilter = (key: keyof Filters) => !OUTSIDE_PANEL.includes(key);
 const isChanged = (f: Filters, key: keyof Filters) => JSON.stringify(f[key]) !== JSON.stringify(DEFAULT_FILTERS[key]);
 
@@ -64,6 +64,15 @@ export function countActiveFilters(f: Filters): number {
 	const keys = Object.keys(DEFAULT_FILTERS) as (keyof Filters)[];
 	return keys.filter(isPanelFilter).filter(key => isChanged(f, key)).length;
 }
+
+/** How many shortcuts above the filters narrow the list: each chosen category and an open section. */
+export function countActiveShortcuts(f: Filters): number {
+	const sectionCount = f.section ? 1 : 0;
+	return f.categories.length + sectionCount;
+}
+
+/** "Hide expired" – except on the "Expired" tab, which lists exactly those offers. */
+export const hidesDead = (f: Filters) => f.hideDead && f.status !== 'expired';
 
 /** Query parameters of GET /api/offers and /api/export.xlsx. */
 export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearchParams {
@@ -81,14 +90,14 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	}
 	if (f.maxLevel < 3) p.set('max_level', String(f.maxLevel));
 	if (!f.levelUnknown) p.set('level_unknown', '0');
-	if (f.hideDead) p.set('hide_dead', '1');
+	if (hidesDead(f)) p.set('hide_dead', '1');
 	if (f.cv) p.set('cv', f.cv);
 	if (f.cv && f.minFit) p.set('min_fit', String(f.minFit));
 	if (f.remote) p.set('remote', '1');
 	if (f.hybrid) p.set('hybrid', '1');
 	if (f.noAbroad) p.set('no_abroad', '1');
 	if (f.exp) p.set('exp', f.exp);
-	if (f.group) p.set('group', f.group);
+	if (f.categories.length) p.set('categories', f.categories.join(','));
 	if (f.maxKm) p.set('max_km', String(f.maxKm));
 	if (f.maxMinutes) p.set('max_min', String(f.maxMinutes));
 	if (f.english.length) p.set('english', f.english.join(','));
@@ -107,18 +116,21 @@ export function toParams(f: Filters, extra: Partial<PageWindow> = {}): URLSearch
 	return p;
 }
 
+/** Statuses that leave the "To review" and "Remote" tabs. */
+const CLOSED: readonly Offer['status'][] = ['rejected', 'hidden', 'expired'];
+
 /** Whether the offer (after a status change) still belongs to the current tab. */
 export function fitsTab(o: Offer, f: Filters): boolean {
-	if (f.hideDead && o.alive === 'dead') return false;
+	if (hidesDead(f) && o.alive === 'dead') return false;
 	switch (f.status) {
 		case 'all':
 			return true;
 		case 'active':
-			return !['rejected', 'hidden'].includes(o.status);
+			return !CLOSED.includes(o.status);
 		case 'remote':
 			// "Hide applied" (on by default) leaves out the offers already applied to
 			if (f.hideApplied && ['applied', 'interview'].includes(o.status)) return false;
-			return !['rejected', 'hidden'].includes(o.status) && !!o.remote && !o.abroad;
+			return !CLOSED.includes(o.status) && !!o.remote && !o.abroad;
 		case 'fresh':
 			return o.status === 'new';
 		case 'starred':

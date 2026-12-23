@@ -17,16 +17,20 @@ from urllib.parse import quote
 
 import requests
 
-from scraper.web.generic import offers_from_links, walk
+from scraper.web.generic import offers_from_links
+from scraper.web.generic_json import walk
 from scraper.parsing.models import Offer
-from scraper.parsing.salary import to_float
-from scraper.parsing.textutil import iso, clean
 from scraper.web.net import Blocked
+from scraper.sources.olx_offer import parse_offer
 from .base import Source
 
 API = "https://www.olx.pl/api/v1/offers/"
 LIMIT = 40
 LINK_RX = r"olx\.pl/(d/)?oferta/praca/"
+
+
+class _SimplerParams(Exception):
+    """The API rejected the sort parameters – the search starts again without them."""
 
 
 class Olx(Source):
@@ -54,94 +58,64 @@ class Olx(Source):
         return p
 
     def _api(self, term: str) -> list[Offer]:
+        try:
+            return self._api_pages(term)
+        except _SimplerParams:
+            return self._api(term)
+
+    def _api_pages(self, term: str) -> list[Offer]:
         out: dict[str, Offer] = {}
         for page in range(self.max_pages):
-            try:
-                r = self.ctx.http.get(API, params=self._params(term, page), headers={"Accept": "application/json"})
-            except requests.HTTPError as e:
-                code = e.response.status_code if e.response is not None else 0
-                if code == 400 and page == 0 and not self._simple_params:
-                    self.log("the API rejected the sort parameters – retrying in a simpler form")
-                    self._simple_params = True
-                    return self._api(term)
-                if code in (400, 404) and page > 0:
-                    break           # end of results
-                raise
-            data = r.json() if r.content else {}
-            if isinstance(data, dict) and data.get("error"):
-                raise ValueError(f"OLX API: {str(data['error'])[:150]}")
-            rows = (data or {}).get("data") or []
-            for o in (self.parse(x) for x in rows):
-                if o:
-                    out.setdefault(o.url, o)
-            if len(rows) < LIMIT or not ((data.get("links") or {}).get("next")):
+            r = self._get_page(term, page)
+            if r is None:
+                break           # end of results
+            data = _json(r)
+            rows = _rows(data)
+            self._add_parsed(out, rows)
+            if is_last_page(rows, data):
                 break
         return list(out.values())
+
+    def _get_page(self, term: str, page: int):
+        """The response, or None at the end of the results."""
+        try:
+            return self.ctx.http.get(API, params=self._params(term, page), headers={"Accept": "application/json"})
+        except requests.HTTPError as e:
+            self._check_page_error(e, page)
+            return None
+
+    def _check_page_error(self, e: requests.HTTPError, page: int) -> None:
+        """Raises, unless the error just means the end of the results."""
+        code = _status(e)
+        if self._is_sort_rejected(code, page):
+            self.log("the API rejected the sort parameters – retrying in a simpler form")
+            self._simple_params = True
+            raise _SimplerParams from e
+        if not is_end_of_results(code, page):
+            raise e
+
+    def _is_sort_rejected(self, code: int, page: int) -> bool:
+        return code == 400 and page == 0 and not self._simple_params
+
+    def _add_parsed(self, out: dict[str, Offer], rows: list[dict]) -> None:
+        for o in (self.parse(x) for x in rows):
+            if o:
+                out.setdefault(o.url, o)
 
     def _browser(self, term: str) -> list[Offer]:
         slug = re.sub(r"\s+", "-", term.strip().lower())
         res = self.ctx.browser.render(f"https://www.olx.pl/praca/q-{quote(slug)}/", scrolls=3)
         if res["blocked"]:
             raise Blocked("OLX showed a verification screen – turn on \"Show the browser window\" in Settings")
-        rows = []
-        state = prerendered_state(res["html"])
-        if state:
-            rows = [d for d in walk(state) if d.get("title") and isinstance(d.get("url"), str) and "/oferta/" in d["url"]]
-        for j in res["json"]:
-            rows += [d for d in walk(j["data"]) if d.get("title") and isinstance(d.get("url"), str) and "/oferta/" in d["url"]]
         offers: dict[str, Offer] = {}
-        for x in rows:
-            o = self.parse(x)
-            if o:
-                offers.setdefault(o.url, o)
+        self._add_parsed(offers, _browser_rows(res))
         if not offers:
-            for o in offers_from_links(res["links"], self.key, LINK_RX):
-                offers.setdefault(o.finalize().url, o)
+            _add_links(offers, offers_from_links(res["links"], self.key, LINK_RX))
         return list(offers.values())
 
     @staticmethod
-    def parse(x: dict):
-        if not x.get("url") or not x.get("title"):
-            return None
-        user = x.get("user") or {}
-        o = Offer(source="olx", title=x["title"], url=x["url"],
-                  company=clean(user.get("company_name") or user.get("name") or x.get("companyName") or ""))
-        loc = x.get("location") or {}
-        if isinstance(loc, dict):
-            city = (loc.get("city") or {}).get("name") if isinstance(loc.get("city"), dict) else loc.get("cityName")
-            region = (loc.get("region") or {}).get("name") if isinstance(loc.get("region"), dict) else loc.get("regionName")
-            o.location = ", ".join(filter(None, [city, region]))
-        for p in x.get("params") or []:
-            if not isinstance(p, dict):
-                continue
-            key, val = str(p.get("key") or ""), p.get("value")
-            if key == "salary" and isinstance(val, dict):
-                o.salary_min, o.salary_max = to_float(val.get("from")), to_float(val.get("to"))
-                if o.salary_min or o.salary_max:
-                    o.salary_currency = (val.get("currency") or "PLN").upper()
-                    typ = str(val.get("type") or "").lower()
-                    o.salary_period = "hour" if "hour" in typ else "month"
-                continue
-            labels = _labels(val) or _labels(p.get("normalizedValue"))
-            for label in labels:
-                if "zdal" in label.lower():
-                    o.remote = True
-                if key in ("type", "agreement", "contract", "workplace", "remote"):
-                    o.tags.append(label)
-        # created_time = when the ad was created; last_refresh_time changes on every "bump"
-        o.published_at = iso(x.get("created_time") or x.get("createdTime") or x.get("last_refresh_time"))
-        return o.finalize()
-
-
-def _labels(val) -> list[str]:
-    if isinstance(val, dict):
-        lab = val.get("label") or val.get("value")
-        return [str(lab)] if lab and not isinstance(lab, (dict, list)) else []
-    if isinstance(val, list):
-        return [l for v in val for l in _labels(v)]
-    if isinstance(val, str) and val:
-        return [val]
-    return []
+    def parse(x: dict) -> Offer | None:
+        return parse_offer(x)
 
 
 def prerendered_state(html: str):
@@ -153,3 +127,49 @@ def prerendered_state(html: str):
         return json.loads(json.loads(m.group(1)))
     except (json.JSONDecodeError, TypeError):
         return None
+
+
+def _status(e: requests.HTTPError) -> int:
+    return e.response.status_code if e.response is not None else 0
+
+
+def is_end_of_results(code: int, page: int) -> bool:
+    """HTTP 400 / 404 on a later page = end of results / offset limit."""
+    return code in (400, 404) and page > 0
+
+
+def _json(r) -> dict:
+    data = r.json() if r.content else {}
+    if isinstance(data, dict) and data.get("error"):
+        raise ValueError(f"OLX API: {str(data['error'])[:150]}")
+    return data
+
+
+def _rows(data) -> list[dict]:
+    return (data or {}).get("data") or []
+
+
+def is_last_page(rows: list[dict], data) -> bool:
+    return len(rows) < LIMIT or not ((data.get("links") or {}).get("next"))
+
+
+def is_offer_row(d: dict) -> bool:
+    return bool(d.get("title")) and isinstance(d.get("url"), str) and "/oferta/" in d["url"]
+
+
+def _offer_rows(data) -> list[dict]:
+    return [d for d in walk(data) if is_offer_row(d)]
+
+
+def _browser_rows(res: dict) -> list[dict]:
+    """Ads from the prerendered state of the page, then from the JSON it loaded."""
+    state = prerendered_state(res["html"])
+    rows = _offer_rows(state) if state else []
+    for j in res["json"]:
+        rows += _offer_rows(j["data"])
+    return rows
+
+
+def _add_links(offers: dict[str, Offer], found: list[Offer]) -> None:
+    for o in found:
+        offers.setdefault(o.finalize().url, o)

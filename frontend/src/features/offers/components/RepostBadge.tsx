@@ -5,8 +5,8 @@ import { dateTime } from '@/shared/lib/format';
 import { chip } from '@/features/offers/common/chip';
 import type { Repost } from '@/features/offers/types/repost';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 const TEXT: Record<Repost['kind'], TextKey> = {
 	applied: 'You applied to this before',
@@ -17,7 +17,7 @@ const TEXT: Record<Repost['kind'], TextKey> = {
 
 const KIND_CLASS: Record<Repost['kind'], string> = {
 	applied: 'border-warn bg-warn/15 text-warn',
-	rejected: 'border-destructive text-destructive',
+	rejected: 'text-muted-foreground',
 	hidden: 'text-muted-foreground',
 	reposted: 'text-muted-foreground',
 };

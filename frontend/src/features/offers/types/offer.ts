@@ -30,6 +30,9 @@ export interface Offer {
 	remote?: number | boolean | null;
 	level?: Level | null;
 	salary_text?: string | null;
+	/** the salary as the job board gave it, per `salary_period` */
+	salary_min?: number | null;
+	salary_max?: number | null;
 	salary_month_min?: number | null;
 	salary_month_max?: number | null;
 	salary_currency?: string | null;
@@ -42,6 +45,12 @@ export interface Offer {
 	starred: number;
 	note?: string | null;
 	published_at?: string | null;
+	/** end date: when the online check first found the offer gone (null while it is online) */
+	expired_at?: string | null;
+	/** job category key, e.g. "backend" ("other" when nothing matched) */
+	category?: string | null;
+	/** job subcategory key, e.g. "backend.python" (null = only the category is known) */
+	subcategory?: string | null;
 	first_seen: string;
 	alive?: Alive;
 	alive_note?: string | null;

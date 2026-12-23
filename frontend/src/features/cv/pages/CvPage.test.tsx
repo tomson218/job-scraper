@@ -4,9 +4,10 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { configKeys } from '@/features/settings/api/keys';
 import type { Config } from '@/features/settings/types/config';
-import { makeConfig } from '@/test/fixtures';
+import { makeConfig } from '@/test/settingsFixtures';
 import { renderRoute } from '@/test/render';
-import { api, db, server } from '@/test/server';
+import { api, db } from '@/test/mockDb';
+import { server } from '@/test/server';
 
 const pdf = (name = 'My CVs.pdf') => new File(['%PDF-1.4 python sql docker'], name, { type: 'application/pdf' });
 const savedConfig = (client: ReturnType<typeof renderRoute>['client']) => client.getQueryData<Config>(configKeys.all)!;

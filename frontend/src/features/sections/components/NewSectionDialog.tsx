@@ -3,7 +3,7 @@ import { useAddToSection } from '@/features/sections/api/mutations/useAddToSecti
 import { useCreateSection } from '@/features/sections/api/mutations/useCreateSection';
 import { SectionNameDialog } from '@/features/sections/components/SectionNameDialog';
 import type { Offer } from '@/features/offers/types/offer';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	/** the selected offers; the dialog is open when the list is not empty */

@@ -4,7 +4,7 @@ The offer list shows one section with the `section=<id>` filter of GET /api/offe
 """
 from flask import Blueprint, jsonify, request
 
-from api.common import current_user_id
+from api.session import current_user_id
 from scraper.storage import db_sections
 from scraper.common.predicates import is_list, is_none, is_present
 

@@ -3,7 +3,8 @@ import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { idleJob } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
-import { api, db, server } from '@/test/server';
+import { api, db } from '@/test/mockDb';
+import { server } from '@/test/server';
 import { RulesPreviewPanel } from '@/features/rules/components/RulesPreviewPanel';
 import type { RulesPreview } from '@/features/rules/types/rules';
 
@@ -68,8 +69,8 @@ describe('RulesPreviewPanel', () => {
 
 		await user.click(screen.getByRole('button', { name: /Check them first/ }));
 
-		const result = (await screen.findByText('Another task is running – try again in a moment')).textContent;
-		const expected = 'Another task is running – try again in a moment';
+		const result = (await screen.findByText('Another task is running. Try again in a moment')).textContent;
+		const expected = 'Another task is running. Try again in a moment';
 		expect(result).toBe(expected);
 	});
 

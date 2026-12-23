@@ -6,7 +6,7 @@ from conftest import USER
 import pytest
 
 from scraper.jobs import alive
-from scraper.storage import db
+from scraper.storage import db, db_checks, db_schema, db_state
 from scraper.parsing import employment
 from scraper.parsing.models import Offer
 
@@ -40,8 +40,8 @@ def test_listing_text_sets_the_employment_type_when_saving(seed):
 def test_page_fills_a_missing_type_but_never_replaces_the_listing_one(seed):
     unknown, known = seed(Offer("pracuj", "Analityk", "https://p/a", company="Alfa"),
                           Offer("pracuj", "Analityk full-time", "https://p/b", company="Beta"))
-    db.save_alive(unknown, "ok", employment=["part"])
-    db.save_alive(known, "ok", employment=["part"])
+    db_checks.save_alive(unknown, "ok", employment=["part"])
+    db_checks.save_alive(known, "ok", employment=["part"])
 
     result = (db.get_offer(USER, unknown)["employment"], db.get_offer(USER, known)["employment"])
     expected = (",part,", ",full,")
@@ -65,8 +65,8 @@ def test_liveness_check_reads_the_type_from_the_page():
 
 def test_migration_v11_reads_saved_texts_and_keeps_user_data(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/m", company="Alfa"))
-    db.update_offer(USER, uid, status="applied", note="wysłane CV")
-    db.save_page_text(uid, "Oferujemy: umowa o pracę, pełny etat")
+    db_state.update_offer(USER, uid, status="applied", note="wysłane CV")
+    db_checks.save_page_text(uid, "Oferujemy: umowa o pracę, pełny etat")
     with db.connect() as con:
         con.execute("UPDATE offers SET employment=''")
         con.execute("UPDATE meta SET value='10' WHERE key='schema_version'")
@@ -75,7 +75,7 @@ def test_migration_v11_reads_saved_texts_and_keeps_user_data(seed):
 
     row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], row["employment"], db.get_meta("schema_version"))
-    expected = ("applied", "wysłane CV", ",full,", db.SCHEMA_VERSION)
+    expected = ("applied", "wysłane CV", ",full,", db_schema.SCHEMA_VERSION)
     assert result == expected
 
 

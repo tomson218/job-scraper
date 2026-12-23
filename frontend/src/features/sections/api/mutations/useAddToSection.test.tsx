@@ -4,7 +4,7 @@ import { useAddToSection } from '@/features/sections/api/mutations/useAddToSecti
 import { useSections } from '@/features/sections/api/queries/useSections';
 import { useOffers } from '@/features/offers/api/queries/useOffers';
 import { DEFAULT_FILTERS } from '@/features/offers/filters/model';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 import { renderQueryHook } from '@/test/render';
 
 const paging = { page: 1, size: 150 };

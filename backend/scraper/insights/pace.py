@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from scraper.storage import db
-from scraper.storage.db_filters import REMOTE_PL
+from scraper.storage.db_conditions import REMOTE_PL
 
 PERIODS = ("day", "week", "month")
 DEFAULT_GOAL = 10
@@ -68,7 +68,7 @@ def _activity(user_id: int, since: str) -> list[tuple[str, str]]:
     src = db.offers_of(user_id)
     with db.connect() as con:
         new = con.execute(f"SELECT first_seen, {REMOTE_PL} AS is_remote FROM {src} WHERE dup_of IS NULL "
-                          "AND status NOT IN ('rejected','hidden') AND first_seen >= ?", (since,)).fetchall()
+                          "AND status NOT IN ('rejected','hidden','expired') AND first_seen >= ?", (since,)).fetchall()
         events = con.execute("SELECT event, MIN(at) AS at FROM offer_events WHERE user_id = ? AND at >= ? "
                              "AND event IN ('interesting','applied') GROUP BY uid, event", (user_id, since)).fetchall()
         stars = con.execute("SELECT starred_at FROM offer_state WHERE user_id = ? AND starred = 1 "
@@ -82,14 +82,13 @@ def backlog(user_id: int) -> dict:
     with db.connect() as con:
         row = con.execute(
             f"SELECT SUM(status = 'interesting') AS interesting, "
-            "SUM(starred = 1 AND status NOT IN ('applied','interview','rejected','hidden')) AS starred "
+            "SUM(starred = 1 AND status NOT IN ('applied','interview','rejected','hidden','expired')) AS starred "
             f"FROM {db.offers_of(user_id)} WHERE dup_of IS NULL").fetchone()
     return {"interesting": row["interesting"] or 0, "starred": row["starred"] or 0}
 
 
-def report(user_id: int, cfg: dict, period: str, count: int, today: date | None = None) -> dict:
-    today = today or date.today()
-    starts = bucket_starts(today, period, count)
+def _tally(user_id: int, starts: list[date], period: str, today: date) -> tuple[dict, dict]:
+    """(counts per bucket, today's counts) of the user's activity."""
     buckets = {s: dict.fromkeys(COUNTERS, 0) for s in starts}
     daily = dict.fromkeys(COUNTERS, 0)
     for counter, ts in _activity(user_id, _since(min(starts[0], today))):
@@ -99,6 +98,13 @@ def report(user_id: int, cfg: dict, period: str, count: int, today: date | None 
             buckets[start][counter] += 1
         if day == today:
             daily[counter] += 1
+    return buckets, daily
+
+
+def report(user_id: int, cfg: dict, period: str, count: int, today: date | None = None) -> dict:
+    today = today or date.today()
+    starts = bucket_starts(today, period, count)
+    buckets, daily = _tally(user_id, starts, period, today)
     goal = goal_of(cfg)
     target = min(goal, daily["new"])
     return {

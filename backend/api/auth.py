@@ -27,8 +27,9 @@ from scraper.common.predicates import is_none, is_present
 
 bp = Blueprint("auth", __name__)
 
-#: reachable without an access token: health check, the auth endpoints themselves, the API documentation
-PUBLIC_PATHS = ("/api/health", "/api/auth/", "/api/docs", "/api/openapi.yaml")
+#: reachable without an access token: health check, the auth endpoints themselves, the API documentation, and the
+#: page Google sends the browser back to (the strict login cookies do not come with it – a signed `state` says who)
+PUBLIC_PATHS = ("/api/health", "/api/auth/", "/api/docs", "/api/openapi.yaml", "/api/google/callback")
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=15)
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
 #: HTTP 401 answers the frontend reacts to by refreshing the access token

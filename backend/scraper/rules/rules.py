@@ -7,7 +7,7 @@ A rule in config.json:
     {"id": "fav", "name": "…", "enabled": true,
      "when": {"remote": true, "voi": ["swietokrzyskie"], "my_voi": false, "max_years": 2,
               "contract_only": ["b2b"], "contract_any": [], "levels": [], "title_any": [], "company_any": [],
-              "sources": [], "min_salary": 0, "group": ""},
+              "sources": [], "min_salary": 0, "categories": ["data", "backend.python"]},
      "action": {"status": "interesting"} | {"starred": 1}}
 
 Location conditions (remote / voi / my_voi) are joined with OR – one is enough; the other conditions with AND.
@@ -19,8 +19,7 @@ from __future__ import annotations
 from collections import Counter
 
 from scraper.storage import db
-from scraper.parsing import geo
-from scraper.rules.rules_config import normalize_blacklist, normalize_groups, normalize_rules
+from scraper.rules.rules_config import normalize_blacklist, normalize_rules
 from scraper.rules.rules_match import decide
 
 BLACKLIST_RULES = {
@@ -34,7 +33,7 @@ BLACKLIST_RULES = {
 # Rules act on one account's own state (offer_state via db.offers_of); the caller always names the account.
 _CANDIDATE_COLUMNS = ("uid, source, title, company, location, remote, abroad, voivodeship, contract, level, "
                       "req_years, tags, content_flags, salary_month_min, salary_month_max, alive_checked, "
-                      "travel_km, rule_applied")
+                      "travel_km, rule_applied, english, employment, category, subcategory")
 
 
 def _candidates_sql(user_id: int) -> str:
@@ -65,8 +64,7 @@ def _undo_sql() -> str:
 
 
 def _context(cfg: dict) -> dict:
-    return {"my_voi": cfg.get("my_voivodeships") or [],
-            "groups": {g["name"].lower(): g["patterns"] for g in normalize_groups(cfg.get("title_groups"))}}
+    return {"my_voi": cfg.get("my_voivodeships") or []}
 
 
 def plan(cfg: dict, user_id: int) -> tuple[list[tuple[dict, str, dict]], list[dict]]:
@@ -88,22 +86,65 @@ def rule_names(cfg: dict) -> dict[str, str]:
     return {**BLACKLIST_RULES, **{r["id"]: r["name"] for r in normalize_rules(cfg.get("rules"))}}
 
 
-def preview(cfg: dict, user_id: int, samples: int = 5) -> dict:
-    changes, cands = plan(cfg, user_id)
-    names = rule_names(cfg)
+def _by_rule(changes: list) -> dict[str, list]:
     by_rule: dict[str, list] = {}
     for o, rid, _a in changes:
         by_rule.setdefault(rid, []).append(o)
-    order = [*BLACKLIST_RULES, *(r["id"] for r in normalize_rules(cfg.get("rules")))]
+    return by_rule
+
+
+def _rule_order(cfg: dict) -> list[str]:
+    return [*BLACKLIST_RULES, *(r["id"] for r in normalize_rules(cfg.get("rules")))]
+
+
+def _unchecked_uids(candidates: list[dict]) -> list[str]:
+    """Offers whose page content has not been read yet (the content rules cannot judge them)."""
+    return [o["uid"] for o in candidates if not o.get("alive_checked")][:2000]
+
+
+def _sample(o: dict) -> dict:
+    return {"uid": o["uid"], "title": o["title"], "company": o["company"] or ""}
+
+
+def _rule_row(rid: str, names: dict, offers: list[dict], samples: int) -> dict:
+    return {"id": rid, "name": names.get(rid, rid), "count": len(offers),
+            "samples": [_sample(o) for o in offers[:samples]]}
+
+
+def preview(cfg: dict, user_id: int, samples: int = 5) -> dict:
+    changes, cands = plan(cfg, user_id)
+    names = rule_names(cfg)
+    by_rule = _by_rule(changes)
     return {
         "candidates": len(cands),
         "total": len(changes),
-        "unchecked_uids": [o["uid"] for o in cands if not o.get("alive_checked")][:2000],
-        "rules": [{"id": rid, "name": names.get(rid, rid), "count": len(by_rule.get(rid, [])),
-                   "samples": [{"uid": o["uid"], "title": o["title"], "company": o["company"] or ""}
-                               for o in by_rule.get(rid, [])[:samples]]}
-                  for rid in order],
+        "unchecked_uids": _unchecked_uids(cands),
+        "rules": [_rule_row(rid, names, by_rule.get(rid, []), samples) for rid in _rule_order(cfg)],
     }
+
+
+def _next_batch(con, user_id: int) -> int:
+    return (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log WHERE user_id=?",
+                        (user_id,)).fetchone()[0] or 0) + 1
+
+
+def _apply_change(con, sql: str, user_id: int, batch: int, ts: str, change: tuple) -> None:
+    """One rule's action on one offer; what really changed goes to the log (for undo)."""
+    o, rid, action = change
+    new_status = action.get("status", "new")
+    new_starred = 1 if action.get("starred") else 0
+    cur = con.execute(sql, (user_id, new_status, new_starred, rid, new_status, ts, o["uid"], user_id))
+    if cur.rowcount:
+        con.execute("INSERT INTO rule_log(user_id, batch, uid, rule, prev_status, prev_starred, prev_rule, "
+                    "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (user_id, batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
+
+
+def _batch_summary(con, user_id: int, batch: int) -> tuple[int, dict]:
+    n = con.execute("SELECT COUNT(*) FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch)).fetchone()[0]
+    by_rule = dict(Counter(r[0] for r in con.execute(
+        "SELECT rule FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch))))
+    return n, by_rule
 
 
 def apply(cfg: dict, user_id: int) -> dict:
@@ -113,20 +154,11 @@ def apply(cfg: dict, user_id: int) -> dict:
         return {"batch": None, "total": 0, "by_rule": {}}
     ts = db.now()
     sql = _apply_sql()
-    with db._lock, db.connect() as con:
-        batch = (con.execute("SELECT COALESCE(MAX(batch), 0) FROM rule_log WHERE user_id=?",
-                             (user_id,)).fetchone()[0] or 0) + 1
-        for o, rid, action in changes:
-            new_status = action.get("status", "new")
-            new_starred = 1 if action.get("starred") else 0
-            cur = con.execute(sql, (user_id, new_status, new_starred, rid, new_status, ts, o["uid"], user_id))
-            if cur.rowcount:
-                con.execute("INSERT INTO rule_log(user_id, batch, uid, rule, prev_status, prev_starred, prev_rule, "
-                            "new_status, new_starred, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                            (user_id, batch, o["uid"], rid, "new", 0, None, new_status, new_starred, ts))
-        n = con.execute("SELECT COUNT(*) FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch)).fetchone()[0]
-        by_rule = dict(Counter(r[0] for r in con.execute(
-            "SELECT rule FROM rule_log WHERE user_id=? AND batch=?", (user_id, batch))))
+    with db.write_lock, db.connect() as con:
+        batch = _next_batch(con, user_id)
+        for change in changes:
+            _apply_change(con, sql, user_id, batch, ts, change)
+        n, by_rule = _batch_summary(con, user_id, batch)
         con.execute("DELETE FROM rule_log WHERE user_id=? AND batch <= ?", (user_id, batch - 20))  # keep the last 20
     return {"batch": batch if n else None, "total": n, "by_rule": by_rule}
 
@@ -146,7 +178,7 @@ def undo_last(user_id: int) -> dict:
         return {"reverted": 0, "skipped": 0}
     reverted = 0
     sql = _undo_sql()
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         rows = con.execute("SELECT * FROM rule_log WHERE user_id=? AND batch=?", (user_id, lb["batch"])).fetchall()
         for r in rows:
             cur = con.execute(sql, (user_id, r["prev_status"], r["prev_starred"] or 0, r["prev_rule"], r["uid"],
@@ -169,16 +201,3 @@ def block_company(cfg: dict, company: str, user_id: int) -> tuple[dict, int]:
     only_this = {"titles": [], "companies": [company], "phrases": []}
     applied = apply({**cfg, "rules": [], "blacklist": only_this}, user_id)
     return blacklist, applied["total"]
-
-
-def group_counts(cfg: dict, user_id: int) -> list[dict]:
-    """Job groups with the number of the account's active offers (tabs above the list)."""
-    out = []
-    with db.connect() as con:
-        for g in normalize_groups(cfg.get("title_groups")):
-            where = " OR ".join("pnorm(title) LIKE ?" for _ in g["patterns"])
-            n = con.execute(f"SELECT COUNT(*) FROM {db.offers_of(user_id)} WHERE dup_of IS NULL "
-                            f"AND status NOT IN ('rejected','hidden') AND ({where})",
-                            [f"% {geo.norm(p)}%" for p in g["patterns"]]).fetchone()[0]
-            out.append({**g, "count": n})
-    return out

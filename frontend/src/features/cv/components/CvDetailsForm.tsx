@@ -4,8 +4,8 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { Field, Section } from '@/shared/components/FormParts';
 import type { CvDetails, CvLanguage } from '@/features/cv/types/cvDetails';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	details: CvDetails;

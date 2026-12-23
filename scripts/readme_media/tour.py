@@ -13,7 +13,7 @@ from typing import Callable
 from playwright.sync_api import Browser, Page
 
 import apng
-from browser import log_in, new_context, settle, scroll_to
+from browser import log_in, more_action, new_context, scroll_to, settle, toggle_filters
 
 SIZE = dict(viewport={"width": 1200, "height": 760}, device_scale_factor=1)
 #: (what the step shows, how long its frame stays, what to do)
@@ -21,7 +21,7 @@ Step = tuple[str, int, Callable[[Page], None]]
 
 
 def _list(page: Page):
-    return page.get_by_role("button", name=re.compile(r"^Select all matching"))
+    return page.get_by_role("checkbox", name="Select all on this page")
 
 
 def _offers(page: Page) -> None:
@@ -35,14 +35,19 @@ def _to_list(page: Page) -> None:
 
 def _data_group(page: Page) -> None:
     page.evaluate("window.scrollTo(0, 0)")
-    page.get_by_role("navigation", name="Job title groups").get_by_role("button", name=re.compile(r"^Data \/ BI")).click()
+    bar = page.get_by_role("navigation", name="Job categories")
+    bar.get_by_role("combobox", name="Job categories").click()
+    page.get_by_role("checkbox", name=re.compile(r"^Data & BI")).click()
+    page.keyboard.press("Escape")
     settle(page)
 
 
 def _sort_by_fit(page: Page) -> None:
+    toggle_filters(page)
     page.get_by_label("Sorting").click()
     page.get_by_role("option", name="Best CV match").click()
     settle(page)
+    toggle_filters(page)
     _to_list(page)
 
 
@@ -66,8 +71,7 @@ def _applied(page: Page) -> None:
 
 
 def _history(page: Page) -> None:
-    page.get_by_role("button", name="History").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "History")
 
 
 def _interview(page: Page) -> None:
@@ -90,7 +94,7 @@ def _market(page: Page) -> None:
 STEPS: list[Step] = [
     ("the offer list with the CV match", 2600, _offers),
     ("cards: salary vs typical pay, badges", 2600, _to_list),
-    ("one job title group", 2000, _data_group),
+    ("one job category", 2000, _data_group),
     ("best CV match first", 2400, _sort_by_fit),
     ("what the CV lacks", 2600, _missing_skills),
     ("star it, mark it interesting", 1800, _star_and_mark),

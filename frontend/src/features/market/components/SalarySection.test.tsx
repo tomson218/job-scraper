@@ -1,13 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderRoute } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('SalarySection – typical pay on the Market view', () => {
-	it('lists the typical pay per group and region', async () => {
+	it('lists the typical pay per job category and region', async () => {
 		db.salaries = {
-			rows: [{ group: 'Data', region: 'all Poland', typical: 12000, count: 8 }],
-			groups: 1,
+			rows: [{ group: 'Data & BI', region: 'all Poland', typical: 12000, count: 8 }],
 			min_offers: 5,
 		};
 		renderRoute('/market');

@@ -73,6 +73,10 @@ def _page(data: dict) -> tuple[list[dict], bool]:
     return page.get("content") or [], page.get("last", True) is not False
 
 
+def _parsed(items: list[dict]) -> list[Offer]:
+    return [o for o in (parse(j) for j in items) if o]
+
+
 class Cbop(Source):
     key = "cbop"
     name = "CBOP (praca.gov.pl)"
@@ -83,7 +87,7 @@ class Cbop(Source):
             data = self.ctx.http.post_json(API, {"stanowiska": [term]},
                                            params={"page": page, "size": PAGE_SIZE}, timeout=30).json()
             items, is_last = _page(data)
-            out.extend(o for o in (parse(j) for j in items) if o)
+            out.extend(_parsed(items))
             if is_last or self.ctx.should_stop():
                 break
         return out

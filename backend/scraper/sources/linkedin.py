@@ -39,23 +39,43 @@ class LinkedIn(Source):
     @staticmethod
     def parse(html: str) -> list[Offer]:
         soup = BeautifulSoup(html, "html.parser")
-        offers = []
-        for card in soup.select("div.base-card, li > div[data-entity-urn]"):
-            a = card.select_one("a.base-card__full-link") or card.find("a", href=True)
-            title = card.select_one(".base-search-card__title, h3")
-            if not a or not title:
-                continue
-            company = card.select_one(".base-search-card__subtitle, h4")
-            loc = card.select_one(".job-search-card__location")
-            when = card.find("time")
-            o = Offer(source="linkedin", title=title.get_text(" ", strip=True), url=a["href"],
-                      company=company.get_text(" ", strip=True) if company else "",
-                      location=loc.get_text(" ", strip=True) if loc else "")
-            sal = card.select_one(".job-search-card__salary-info")
-            if sal:
-                o.salary_text = sal.get_text(" ", strip=True)
-                o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(o.salary_text)
-            if when and when.get("datetime"):
-                o.published_at = iso(when["datetime"])
-            offers.append(o.finalize())
-        return offers
+        offers = (_card_offer(card) for card in soup.select("div.base-card, li > div[data-entity-urn]"))
+        return [o for o in offers if o]
+
+
+def _text(el) -> str:
+    return el.get_text(" ", strip=True) if el else ""
+
+
+def _link(card):
+    return card.select_one("a.base-card__full-link") or card.find("a", href=True)
+
+
+def _set_salary(o: Offer, card) -> None:
+    sal = card.select_one(".job-search-card__salary-info")
+    if sal:
+        o.salary_text = sal.get_text(" ", strip=True)
+        o.salary_min, o.salary_max, o.salary_currency, o.salary_period = parse_salary_text(o.salary_text)
+
+
+def has_datetime(when) -> bool:
+    return bool(when) and bool(when.get("datetime"))
+
+
+def _set_published(o: Offer, card) -> None:
+    when = card.find("time")
+    if has_datetime(when):
+        o.published_at = iso(when["datetime"])
+
+
+def _card_offer(card) -> Offer | None:
+    a = _link(card)
+    title = card.select_one(".base-search-card__title, h3")
+    if not a or not title:
+        return None
+    o = Offer(source="linkedin", title=title.get_text(" ", strip=True), url=a["href"],
+              company=_text(card.select_one(".base-search-card__subtitle, h4")),
+              location=_text(card.select_one(".job-search-card__location")))
+    _set_salary(o, card)
+    _set_published(o, card)
+    return o.finalize()

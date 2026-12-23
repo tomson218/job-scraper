@@ -12,10 +12,10 @@ Background jobs: scraping, online check, commute computing, progress; job board 
 Backend (`backend/`):
 
 - api/jobs.py
-- scraper/jobs/runner.py
-- scraper/jobs/alive.py
-- scraper/jobs/travel.py
-- scraper/parsing/geo.py
+- scraper/jobs/runner.py (the job), fetch_source.py (one board: fetch, filter, save), run_options.py (what a run does)
+- scraper/jobs/alive.py (one offer's verdict), alive_run.py (the whole check), alive_page.py, employer_link.py
+- scraper/jobs/travel.py (geocoding, routes), travel_places.py (places read from a location)
+- scraper/parsing/geo.py, regions.py (the city and region data)
 - scraper/storage/cache.py (optional Redis: search results per board and phrase, expired offer URLs)
 - scraper/sources/
 
@@ -46,7 +46,7 @@ Follow `CLAUDE.md` and the `ai-docs/` files it lists. The ones most often missed
 
 ## Verify
 
-- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_parsers.py tests/test_cbop.py tests/test_travel.py`
+- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_parsers.py tests/test_board_parsers.py tests/test_olx_adapter.py tests/test_board_adapters.py tests/test_cbop.py tests/test_travel.py`
 - `cd frontend && npx vitest run src/features/jobs`, then `npm run typecheck`, `npm run lint`, `npm run format`
   (use an upper-case drive letter: `C:\...`).
 - Finish with the full backend and frontend suites.

@@ -1,6 +1,6 @@
 """Email notifications after fetching offers (SMTP).
 
-refresh.bat and the Docker scheduler fetch offers with nobody watching – after the rules run, the user gets one
+`python -m scraper.jobs.run` and the Docker scheduler fetch offers with nobody watching – after the rules run, the user gets one
 email listing the NEW offers of this run that a rule starred / marked interesting, or that match a CV well enough.
 
 Settings live in config.json under "notify". The SMTP password is stored there too (plain text, like the rest of
@@ -13,7 +13,7 @@ import ssl
 from email.message import EmailMessage
 from typing import Callable
 
-from scraper.storage import db
+from scraper.storage import db_checks
 from scraper.cv import fit
 
 SECURITY = ("starttls", "ssl", "none")
@@ -44,17 +44,34 @@ def _percent(v) -> int:
         return 0
 
 
+def _dict_or_empty(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _security(n: dict) -> str:
+    return n.get("security") if n.get("security") in SECURITY else "starttls"
+
+
+def _text(n: dict, key: str) -> str:
+    return str(n.get(key) or "").strip()[:300]
+
+
+def _password(n: dict, prev: dict) -> str:
+    """An empty password keeps the saved one."""
+    return str(n.get("password") or "") or str(prev.get("password") or "")
+
+
 def normalize(new, old: dict | None = None) -> dict:
     """Saved settings: an empty password keeps the old one (the panel never receives the password)."""
-    n = new if isinstance(new, dict) else {}
-    prev = old if isinstance(old, dict) else {}
-    security = n.get("security") if n.get("security") in SECURITY else "starttls"
-    out: dict = {k: str(n.get(k) or "").strip()[:300] for k in _TEXT_KEYS}
+    n = _dict_or_empty(new)
+    prev = _dict_or_empty(old)
+    security = _security(n)
+    out: dict = {k: _text(n, k) for k in _TEXT_KEYS}
     out.update(
         enabled=bool(n.get("enabled")),
         security=security,
         smtp_port=_port(n.get("smtp_port"), security),
-        password=str(n.get("password") or "") or str(prev.get("password") or ""),
+        password=_password(n, prev),
         on_rules=n.get("on_rules", True) is not False,
         min_fit=_percent(n.get("min_fit")),
     )
@@ -168,24 +185,30 @@ def is_starttls(settings: dict) -> bool:
     return settings["security"] == "starttls"
 
 
+def _server(settings: dict, smtp: SmtpFactory | None, smtp_ssl: SmtpFactory | None) -> smtplib.SMTP:
+    host, port = settings["smtp_host"], settings["smtp_port"]
+    if is_ssl(settings):
+        return (smtp_ssl or smtplib.SMTP_SSL)(host, port, timeout=TIMEOUT_SECONDS,
+                                              context=ssl.create_default_context())
+    return (smtp or smtplib.SMTP)(host, port, timeout=TIMEOUT_SECONDS)
+
+
+def _deliver(server: smtplib.SMTP, msg: EmailMessage, settings: dict) -> None:
+    with server:
+        if is_starttls(settings):
+            server.starttls(context=ssl.create_default_context())
+        if has_login(settings):
+            server.login(settings["username"], settings["password"])
+        server.send_message(msg)
+
+
 def send(msg: EmailMessage, settings: dict, smtp: SmtpFactory | None = None,
          smtp_ssl: SmtpFactory | None = None) -> None:
     """Sends one message. smtp / smtp_ssl replace smtplib.SMTP / SMTP_SSL in tests."""
     if not is_ready(settings):
         raise NotifyError("fill in the SMTP server and the recipient address")
-    host, port = settings["smtp_host"], settings["smtp_port"]
     try:
-        if is_ssl(settings):
-            server = (smtp_ssl or smtplib.SMTP_SSL)(host, port, timeout=TIMEOUT_SECONDS,
-                                                    context=ssl.create_default_context())
-        else:
-            server = (smtp or smtplib.SMTP)(host, port, timeout=TIMEOUT_SECONDS)
-        with server:
-            if is_starttls(settings):
-                server.starttls(context=ssl.create_default_context())
-            if has_login(settings):
-                server.login(settings["username"], settings["password"])
-            server.send_message(msg)
+        _deliver(_server(settings, smtp, smtp_ssl), msg, settings)
     except smtplib.SMTPAuthenticationError as e:
         raise NotifyError("the server rejected the login or password (for Gmail use an app password)") from e
     except (smtplib.SMTPException, OSError) as e:
@@ -198,7 +221,7 @@ def run(cfg: dict, user_id: int, since: str, log: Callable[[str], None], smtp: S
     settings = normalize(cfg.get("notify"))
     if not settings["enabled"]:
         return {"sent": 0, "offers": 0}
-    offers = pick(db.offers_found_since(user_id, since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
+    offers = pick(db_checks.offers_found_since(user_id, since), settings, fit.normalize_profiles(cfg.get("cv_profiles")))
     if not offers:
         log("Notifications: no new matching offers – no e-mail sent")
         return {"sent": 0, "offers": 0}

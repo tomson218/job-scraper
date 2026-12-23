@@ -3,10 +3,11 @@ import { Eye, Loader2, ScanSearch } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
+import { useIsAdmin } from '@/features/auth/hooks/useIsAdmin';
 import { MAX_ALIVE_UIDS, useStartAlive } from '@/features/jobs/api/mutations/useStartAlive';
 import { usePreviewRules } from '@/features/rules/api/rules';
 import type { RulePreviewItem, RulesPreview, RulesPreviewBody } from '@/features/rules/types/rules';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const sampleText = (s: RulePreviewItem['samples'][number]) => (s.company ? `${s.title} (${s.company})` : s.title);
 const hasMore = (r: RulePreviewItem) => r.count > r.samples.length;
@@ -16,6 +17,8 @@ const samplesText = (r: RulePreviewItem) => r.samples.map(sampleText).join(' · 
 export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 	const preview = usePreviewRules();
 	const alive = useStartAlive();
+	/** the online check changes the shared offers – only an admin starts it */
+	const admin = useIsAdmin();
 	const [data, setData] = useState<RulesPreview | null>(null);
 
 	const run = () => preview.mutate(body, { onSuccess: setData, onError: e => toast.error(e.message) });
@@ -32,7 +35,7 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 								{ count: checkedNow },
 							),
 						)
-					: toast.warning(t('Another task is running – try again in a moment')),
+					: toast.warning(t('Another task is running. Try again in a moment')),
 		});
 
 	return (
@@ -43,7 +46,7 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 					{t('Preview: what will the rules do?')}
 				</Button>
 				<small className='text-hint'>
-					{t('computed from the unsaved form – nothing changes in the offers')}
+					{t('computed from the unsaved form. Nothing changes in the offers')}
 				</small>
 			</p>
 			{data && (
@@ -65,14 +68,16 @@ export function RulesPreviewPanel({ body }: { body: RulesPreviewBody }) {
 									count: uncheckedUids.length,
 								},
 							)}
-							<Button
-								type='button'
-								variant='outline'
-								size='sm'
-								onClick={checkFirst}
-								disabled={alive.isPending}>
-								<ScanSearch /> {t('Check them first')}
-							</Button>
+							{admin && (
+								<Button
+									type='button'
+									variant='outline'
+									size='sm'
+									onClick={checkFirst}
+									disabled={alive.isPending}>
+									<ScanSearch /> {t('Check them first')}
+								</Button>
+							)}
 						</p>
 					)}
 					<ul className='grid gap-1.5 text-sm'>

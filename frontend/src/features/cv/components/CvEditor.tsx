@@ -12,7 +12,7 @@ import { FilePickButton } from '@/features/cv/components/CvFile';
 import { CvProfileCard } from '@/features/cv/components/CvProfileCard';
 import { CvTextExtract } from '@/features/cv/components/CvTextExtract';
 import type { CvProfile } from '@/features/cv/types/cvProfile';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** Edits CV profiles (up to 20): positions, skills, level + the CV file to send. */
 

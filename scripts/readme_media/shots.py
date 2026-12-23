@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from playwright.sync_api import Page
 
-from browser import fake_online_check, open_view, scroll_to, settle
+from browser import fake_online_check, more_action, open_view, scroll_to, settle, toggle_filters
 from scraper.demo import catalog
 
 Shot = Callable[[Page, Path], None]
@@ -17,7 +17,7 @@ SKILLS = "Python,SQL,Docker,Airflow,Spark,Power BI,dbt,Pandas"
 
 
 def _list(page: Page):
-    return page.get_by_role("button", name=re.compile(r"^Select all matching"))
+    return page.get_by_role("checkbox", name="Select all on this page")
 
 
 def _viewport(page: Page, out: Path) -> None:
@@ -48,8 +48,10 @@ def login(page: Page, out: Path) -> None:
 
 def filters(page: Page, out: Path) -> None:
     open_view(page, "/offers/active?employment=full&english=b,none&max_min=60")
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Contract"))
     _viewport(page, out)
+    toggle_filters(page)
 
 
 def one_card(page: Page, out: Path) -> None:
@@ -78,15 +80,13 @@ def bulk(page: Page, out: Path) -> None:
 
 def history(page: Page, out: Path) -> None:
     open_view(page, "/offers/applied")
-    page.get_by_role("button", name="History").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "History")
     _viewport(page, out)
 
 
 def interview_date(page: Page, out: Path) -> None:
     open_view(page, "/offers/interview")
-    page.get_by_role("button", name="Interview date").first.click()
-    settle(page)
+    more_action(page, page.locator("article").first, "Interview date")
     _viewport(page, out)
 
 
@@ -108,10 +108,45 @@ def rules(page: Page, out: Path) -> None:
     section.screenshot(path=out)
 
 
+def expired(page: Page, out: Path) -> None:
+    """The "Expired" tab: offers gone from their job board, with the EXPIRED label and the end date."""
+    open_view(page, "/offers/expired")
+    scroll_to(page, _list(page))
+    _viewport(page, out)
+
+
+def header(page: Page, out: Path) -> None:
+    """The top of the panel for an admin: role badge, fetch / online check, tabs with "Expired", "Check expired offers"."""
+    open_view(page, "/offers/active")
+    page.screenshot(path=out, clip={"x": 0, "y": 0, "width": 1280, "height": 360})
+
+
+def rule_conditions(page: Page, out: Path) -> None:
+    """One rule unfolded: where, abroad, English, working time, experience, contract, level, text, salary."""
+    open_view(page, "/settings")
+    page.add_style_tag(content=".sticky-bar { display: none !important }")
+    page.get_by_role("button", name="Conditions").nth(2).click()
+    settle(page)
+    card = page.locator("li", has=page.get_by_role("button", name="Conditions", expanded=True)).last
+    card.scroll_into_view_if_needed()
+    card.screenshot(path=out)
+
+
+def categories(page: Page, out: Path) -> None:
+    """The job categories dropdown: categories as header checkboxes, subcategories below, counts, chosen chips."""
+    open_view(page, "/offers/active?cv=best&categories=data,backend.python")
+    page.evaluate("window.scrollTo(0, 0)")
+    page.get_by_role("navigation", name="Job categories").get_by_role("combobox", name="Job categories").click()
+    settle(page)
+    page.screenshot(path=out, clip={"x": 0, "y": 0, "width": 1280, "height": 760})
+
+
 def skills_filter(page: Page, out: Path) -> None:
     open_view(page, f"/offers/active?skills={quote(SKILLS)}&min_skills=3")
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Skills"))
     _viewport(page, out)
+    toggle_filters(page)
 
 
 def missing_skills(page: Page, out: Path) -> None:
@@ -152,9 +187,24 @@ def phone_menu(page: Page, out: Path) -> None:
 
 def phone_filters(page: Page, out: Path) -> None:
     open_view(page, "/offers/active")
-    page.get_by_role("button", name=re.compile("^Filters")).click()
+    toggle_filters(page)
     scroll_to(page, page.get_by_role("group", name="Job boards"), offset=120)
     _viewport(page, out)
+    toggle_filters(page)
+
+
+def offer_card(page: Page, out: Path) -> None:
+    open_view(page, "/offers/active?cv=best")
+    page.locator("article", has_text="Missing:").first.screenshot(path=out)
+
+
+def _phone_opened(button: str) -> Shot:
+    def shot(page: Page, out: Path) -> None:
+        open_view(page, "/offers/active")
+        page.get_by_role("button", name=re.compile(f"^{button}")).click()
+        settle(page)
+        _viewport(page, out)
+    return shot
 
 
 #: screenshots of the login pages (no account in the browser)
@@ -180,7 +230,14 @@ DESKTOP: dict[str, Shot] = {
     "22-missing-skills.png": missing_skills,
     "23-sections.png": sections,
     "24-cv-job-titles.png": cv_job_titles,
+    "25-expired.png": expired,
+    "27-header-admin.png": header,
+    "26-rule-conditions.png": rule_conditions,
+    "28-categories.png": categories,
+    "31-offer-card.png": offer_card,
 }
 
 PHONE: dict[str, Shot] = {"18-mobile.png": phone_list, "19-mobile-menu.png": phone_menu,
-                          "20-mobile-filters.png": phone_filters}
+                          "20-mobile-filters.png": phone_filters,
+                          "29-mobile-list-actions.png": _phone_opened("List actions"),
+                          "30-mobile-views-sections.png": _phone_opened("Views, categories, sections")}

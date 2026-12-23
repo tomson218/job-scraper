@@ -19,6 +19,8 @@
     "Bazy danych|Database|Baz danych|DBA",
     "Excel"
   ],
+  "search_roles": [],
+  "search_skills": [],
   "exclude_keywords": [],
   "location": "Polska",
   "max_pages": 2,
@@ -94,6 +96,16 @@
     "aplikuj": {
       "enabled": true,
       "name": "aplikuj.pl",
+      "strict_title_match": true
+    },
+    "jooble": {
+      "enabled": true,
+      "name": "Jooble",
+      "strict_title_match": true
+    },
+    "gowork": {
+      "enabled": true,
+      "name": "GoWork.pl",
       "strict_title_match": true
     }
   },
@@ -200,6 +212,14 @@
     "min_fit": 0,
     "panel_url": "http://127.0.0.1:5055"
   },
+  "google": {
+    "top_offers": false,
+    "top_count": 10,
+    "calendar": false,
+    "scan_inbox": false,
+    "scan_days": 14,
+    "time_zone": "Europe/Warsaw"
+  },
   "requirements": {
     "min_salary_uop": null,
     "min_salary_b2b": null,
@@ -226,6 +246,17 @@
     ]
   },
   "rules": [
+    {
+      "id": "abroad_remote",
+      "name": "Remote from abroad only → rejected",
+      "enabled": true,
+      "when": {
+        "abroad_remote": true
+      },
+      "action": {
+        "status": "rejected"
+      }
+    },
     {
       "id": "b2b_only",
       "name": "B2B only → rejected",
@@ -265,59 +296,6 @@
       "action": {
         "status": "interesting"
       }
-    }
-  ],
-  "title_groups": [
-    {
-      "name": "Warehouse",
-      "patterns": [
-        "magazyn",
-        "warehouse",
-        "logistyk"
-      ]
-    },
-    {
-      "name": "Production",
-      "patterns": [
-        "produkcj",
-        "operator maszyn",
-        "pracownik produkcji"
-      ]
-    },
-    {
-      "name": "Data / BI",
-      "patterns": [
-        "data",
-        "dane",
-        "danych",
-        "bi",
-        "etl",
-        "analityk"
-      ]
-    },
-    {
-      "name": "Frontend / Fullstack",
-      "patterns": [
-        "frontend",
-        "front-end",
-        "fullstack",
-        "full-stack",
-        "react"
-      ]
-    },
-    {
-      "name": "Python",
-      "patterns": [
-        "python"
-      ]
-    },
-    {
-      "name": "Tester / QA",
-      "patterns": [
-        "tester",
-        "qa",
-        "test"
-      ]
     }
   ],
   "home": {

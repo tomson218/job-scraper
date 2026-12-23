@@ -62,7 +62,7 @@ def test_changes_of_one_account_never_touch_the_other(client, second, seed):
     second.post("/api/offers/bulk", json={"uids": [uid], "starred": 1})
 
     result = {"owner": state(client, uid), "second": state(second, uid)}
-    expected = {"owner": ("interesting", 0, ""), "second": ("rejected", 1, "not for me")}
+    expected = {"owner": ("interesting", 0, ""), "second": ("new", 1, "not for me")}  # a star un-rejects
     assert result == expected
 
 
@@ -158,19 +158,23 @@ def test_settings_from_before_accounts_become_user_1s(tmp_path):
     owner, newcomer = settings_store.load(USER), settings_store.load(2)
     result = {"owner": ([r["id"] for r in owner["rules"]], owner["home"]["name"]),
               "newcomer": ("old" in [r["id"] for r in newcomer["rules"]], newcomer["home"]["name"])}
-    expected = {"owner": (["old"], "Kielce"), "newcomer": (False, "Jędrzejów")}
+    # version 14 puts the "remote from abroad only" rule in front of stored rules
+    expected = {"owner": (["abroad_remote", "old"], "Kielce"), "newcomer": (False, "Jędrzejów")}
     assert result == expected
 
 
 def test_cv_files_from_before_accounts_move_to_user_1():
-    legacy = cv_files.legacy_dir() / "data"
+    legacy = config.DATA_DIR / "cv" / "data"
     legacy.mkdir(parents=True)
     (legacy / "cv.txt").write_text("Python", encoding="utf-8")
+    with db.connect() as con:  # a version 13 database: CV files still on disk
+        con.execute("UPDATE meta SET value='13' WHERE key='schema_version'")
+
+    db.init()
 
     found = cv_files.get(USER, "data")
-
-    result = (found.read_text(encoding="utf-8"), cv_files.legacy_dir().exists(), cv_files.get(2, "data"))
-    expected = ("Python", False, None)
+    result = (found, (config.DATA_DIR / "cv").exists(), cv_files.get(2, "data"))
+    expected = (cv_files.CvFile("cv.txt", b"Python"), False, None)
     assert result == expected
 
 
@@ -207,7 +211,7 @@ def test_online_check_looks_for_the_phrases_of_every_account():
 
 
 def test_an_endpoint_without_a_login_never_falls_back_to_user_1(app):
-    from api.common import NoUserError, current_user_id
+    from api.session import NoUserError, current_user_id
 
     with app.test_request_context("/api/offers"), pytest.raises(NoUserError):
         current_user_id()

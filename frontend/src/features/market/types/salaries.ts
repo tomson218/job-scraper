@@ -1,5 +1,6 @@
 // Response of GET /api/market/salaries.
 export interface SalaryRow {
+	/** the job category's name */
 	group: string;
 	region: string;
 	/** median monthly pay in PLN */
@@ -9,7 +10,5 @@ export interface SalaryRow {
 
 export interface Salaries {
 	rows: SalaryRow[];
-	/** number of job title groups in the settings */
-	groups: number;
 	min_offers: number;
 }

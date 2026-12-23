@@ -1,0 +1,47 @@
+%% Sequence diagram – login, login gate and refresh-token rotation (api/auth.py, shared/lib/http/tokenRefresh.ts)
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as React panel<br/>(axios client)
+    participant G as login_gate<br/>(before_request)
+    participant A as api/auth.py
+    participant US as accounts/users
+    participant RT as accounts/refresh_tokens
+    participant X as any /api endpoint
+
+    U->>FE: e-mail + password
+    FE->>A: POST /api/auth/login
+    A->>US: authenticate(email, password)
+    alt wrong credentials
+        US-->>A: None
+        A-->>FE: 401 "wrong e-mail or password"
+    else ok
+        US-->>A: account
+        A->>RT: save(jti, user_id, expires_at)
+        A-->>FE: 200 account + Set-Cookie access, refresh, csrf_*
+    end
+
+    FE->>G: GET /api/offers (access cookie)
+    G->>G: verify_jwt_in_request()
+    G->>X: allowed
+    X-->>FE: 200 data
+
+    Note over FE,G: later – the access token has expired
+    FE->>G: PATCH /api/offers/uid (+ X-CSRF-TOKEN)
+    G-->>FE: 401 session expired
+    FE->>A: POST /api/auth/refresh (refresh cookie + csrf_refresh_token)<br/>parallel 401s share one refresh
+    A->>RT: use(jti)
+    alt FIRST – valid
+        RT-->>A: FIRST (token revoked, rotated=1)
+        A-->>FE: new access + new refresh cookies
+    else RACE – rotated moments ago by a parallel call
+        RT-->>A: RACE
+        A-->>FE: new access cookie only
+    else REUSED / UNKNOWN
+        RT-->>A: REUSED (all sessions of the account revoked) / UNKNOWN
+        A-->>FE: 401 + cookies removed
+        FE->>U: notifySessionExpired() → /login
+    end
+    FE->>G: repeat PATCH once
+    G->>X: allowed
+    X-->>FE: 200

@@ -4,7 +4,7 @@ import sqlite3
 
 import pytest
 
-from scraper.storage import db
+from scraper.storage import db, db_read, db_save
 from scraper.parsing import models
 
 
@@ -32,7 +32,7 @@ def test_legacy_db_is_renamed_and_data_kept(data_dir, monkeypatch):
 
     db.init()
 
-    rows, total = db.query_offers(USER, status="applied")
+    rows, total = db_read.query_offers(USER, status="applied")
     result = {
         "db_path": db.DB_PATH,
         "legacy_db_exists": (data_dir / "oferty.db").exists(),
@@ -54,12 +54,12 @@ def test_existing_new_db_wins_over_legacy(data_dir, monkeypatch):
     """The old database is left alone when the new one already exists."""
     monkeypatch.setattr(db, "DB_PATH", data_dir / "offers.db")
     db.init()
-    db.upsert([models.Offer("justjoin", "Nowa", "https://j/1").finalize()])
+    db_save.upsert([models.Offer("justjoin", "Nowa", "https://j/1").finalize()])
     _make_legacy_db(data_dir / "oferty.db")
 
     db.init()
 
-    result = ((data_dir / "oferty.db").exists(), [r["title"] for r in db.query_offers(USER, status="all")[0]])
+    result = ((data_dir / "oferty.db").exists(), [r["title"] for r in db_read.query_offers(USER, status="all")[0]])
     expected = (True, ["Nowa"])
     assert result == expected
 
@@ -75,6 +75,6 @@ def test_rename_failure_falls_back_to_legacy_name(data_dir, monkeypatch):
 
     db.init()
 
-    result = (db.DB_PATH, db.query_offers(USER, status="applied")[1])
+    result = (db.DB_PATH, db_read.query_offers(USER, status="applied")[1])
     expected = (data_dir / "oferty.db", 1)
     assert result == expected

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeConfig } from '@/test/fixtures';
-import { groupsToText, textToGroups, toConfigUpdate, toDraft } from '@/features/settings/model/draft';
+import { makeConfig } from '@/test/settingsFixtures';
+import { toConfigUpdate, toDraft } from '@/features/settings/model/draft';
 import type { Config } from '@/features/settings/types/config';
 
 describe('settings draft', () => {
@@ -96,7 +96,6 @@ describe('settings draft', () => {
 			exclude_keywords: _e,
 			rules: _r,
 			blacklist: _b,
-			title_groups: _t,
 			alive_check: _a,
 			travel: _tr,
 			my_voivodeships: _m,
@@ -116,7 +115,6 @@ describe('settings draft', () => {
 			rules: d.rules,
 			rulesAuto: d.rulesAuto,
 			blTitles: d.blTitles,
-			groups: d.groups,
 			followupDays: d.followupDays,
 			homeName: d.homeName,
 			homeLat: d.homeLat,
@@ -131,7 +129,6 @@ describe('settings draft', () => {
 			rules: [],
 			rulesAuto: false,
 			blTitles: '',
-			groups: '',
 			followupDays: 14,
 			homeName: 'Jędrzejów',
 			homeLat: '',
@@ -176,6 +173,23 @@ describe('settings draft', () => {
 		expect(result).toEqual(expected);
 	});
 
+	it('google: numbers from the form become numbers, empty ones the defaults, the time zone is trimmed', () => {
+		const d = toDraft(makeConfig());
+		d.google = {
+			...d.google,
+			top_count: '5' as unknown as number,
+			scan_days: '' as unknown as number,
+			time_zone: ' Europe/London ',
+		};
+
+		const upd = toConfigUpdate(d).google;
+
+		const result = { topCount: upd?.top_count, scanDays: upd?.scan_days, timeZone: upd?.time_zone };
+		const expected = { topCount: 5, scanDays: 14, timeZone: 'Europe/London' };
+
+		expect(result).toEqual(expected);
+	});
+
 	it('an empty follow-up period falls back to 14 days, a job board without link_pattern sends an empty one', () => {
 		const d = { ...toDraft(makeConfig()), followupDays: 0 };
 		d.sources.solidjobs.link_pattern = undefined;
@@ -184,30 +198,6 @@ describe('settings draft', () => {
 
 		const result = { followup: upd.followup_days, pattern: upd.sources?.solidjobs.link_pattern };
 		const expected = { followup: 14, pattern: '' };
-
-		expect(result).toEqual(expected);
-	});
-});
-
-describe('title groups text', () => {
-	it('groups -> text -> groups keeps the data', () => {
-		const groups = [
-			{ name: 'Magazyn', patterns: ['magazyn', 'warehouse'] },
-			{ name: 'IT', patterns: ['developer'] },
-		];
-
-		const result = textToGroups(groupsToText(groups));
-		const expected = groups;
-
-		expect(result).toEqual(expected);
-	});
-
-	it('a line without a colon or patterns uses the name as the only pattern; blank names are dropped', () => {
-		const result = textToGroups('Kierowca\nLogistyka:  | \n: orphan\n\n');
-		const expected = [
-			{ name: 'Kierowca', patterns: ['Kierowca'] },
-			{ name: 'Logistyka', patterns: ['Logistyka'] },
-		];
 
 		expect(result).toEqual(expected);
 	});

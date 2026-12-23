@@ -2,9 +2,9 @@ import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { fileNameFrom, useDownloadTailoredCv } from '@/features/cv/api/mutations/useDownloadTailoredCv';
 import { configKeys } from '@/features/settings/api/keys';
-import { makeConfig, makeCvDetails } from '@/test/fixtures';
+import { makeConfig, makeCvDetails } from '@/test/settingsFixtures';
 import { createTestQueryClient, renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const withDetails = () => {
 	db.config = {

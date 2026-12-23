@@ -8,6 +8,7 @@ import type { Filters as F } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 import { toggle } from '@/shared/common/toggle';
 import { countActiveFilters } from '@/features/offers/filters/model';
+import { readPanelOpen, storePanelOpen } from '@/features/offers/filters/panelOpen';
 import { cn } from '@/shared/lib/utils';
 
 import { FilterRow } from '@/features/offers/components/FilterRow';
@@ -15,9 +16,10 @@ import { FilterChip } from '@/features/offers/components/FilterChip';
 import { ViewFilters } from '@/features/offers/components/ViewFilters';
 import { LocationLevelFilters } from '@/features/offers/components/LocationLevelFilters';
 import { SkillsFilter } from '@/features/offers/components/SkillsFilter';
+import { WorkModeFilters } from '@/features/offers/components/WorkModeFilters';
 
-import type { TextKey } from '@/shared/i18n/dictionary';
-import { label as tl, t } from '@/shared/i18n/translate';
+import type { TextKey } from '@/shared/translations/dictionary';
+import { label as tl, t } from '@/shared/translations/translate';
 
 interface Props {
 	filters: F;
@@ -37,11 +39,15 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 	const { data: meta } = useMeta();
 	const st = meta?.stats;
 
-	// below md the filters fold into a panel opened with the "Filters" button
+	// the filters fold into a panel opened with the "Filters" button (closed at first, then as it was left), so the
+	// list starts near the top instead of under ten rows of chips
 	const panelId = useId();
-	const [panelOpen, setPanelOpen] = useState(false);
-	const togglePanel = () => setPanelOpen(open => !open);
-	const panelClass = panelOpen ? 'grid' : 'hidden md:grid';
+	const [panelOpen, setPanelOpen] = useState(readPanelOpen);
+	const togglePanel = () => {
+		storePanelOpen(!panelOpen);
+		setPanelOpen(!panelOpen);
+	};
+	const panelClass = panelOpen ? 'grid' : 'hidden';
 	const chevronClass = cn('ml-auto transition-transform', panelOpen && 'rotate-180');
 	const activeCount = countActiveFilters(f);
 	const hasActive = activeCount > 0;
@@ -66,7 +72,9 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 	}, [meta, f.cv, update]);
 
 	return (
-		<search className='grid gap-2.5 pt-4 pb-1' aria-label={t('Offer search and filters')}>
+		<search
+			className='grid gap-2.5 pt-4 pb-1 md:grid-cols-[minmax(0,1fr)_auto]'
+			aria-label={t('Offer search and filters')}>
 			<p className='relative'>
 				<Search className='pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground' />
 				<Input
@@ -74,7 +82,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					type='search'
 					className='h-10 bg-card pl-9'
 					autoComplete='off'
-					placeholder={t('Search: job title, company, city, technology…')}
+					placeholder={t('Search: title, company, city, skill…')}
 					value={searchText}
 					onChange={e => setSearchText(e.target.value)}
 					aria-label={t('Search offers')}
@@ -83,7 +91,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 
 			<Button
 				variant='outline'
-				className='bg-card md:hidden'
+				className='bg-card md:h-10'
 				aria-expanded={panelOpen}
 				aria-controls={panelId}
 				onClick={togglePanel}>
@@ -96,8 +104,11 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 				<ChevronDown className={chevronClass} />
 			</Button>
 
-			<section id={panelId} aria-label={t('Filters')} className={cn('gap-3 md:gap-2.5', panelClass)}>
-				<FilterRow legend={t('Job boards')} legendOnDesktop={false}>
+			<section
+				id={panelId}
+				aria-label={t('Filters')}
+				className={cn('gap-3 md:col-span-2 md:gap-2.5', panelClass)}>
+				<FilterRow legend={t('Job boards')}>
 					{meta?.sources.map(s => {
 						const offerCount = st?.by_source?.[s.key] ?? 0;
 						if (!s.enabled && !offerCount) return null;
@@ -115,7 +126,7 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 					})}
 				</FilterRow>
 
-				<FilterRow legend={t('Phrases')} legendOnDesktop={false}>
+				<FilterRow legend={t('Phrases')}>
 					{meta?.keywords.map(k => (
 						<FilterChip
 							key={k}
@@ -153,6 +164,8 @@ export function OfferFilters({ filters: f, update, clear }: Props) {
 						</FilterChip>
 					))}
 				</FilterRow>
+
+				<WorkModeFilters filters={f} update={update} />
 
 				<LocationLevelFilters filters={f} update={update} />
 

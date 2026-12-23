@@ -14,7 +14,7 @@ frontend/                 React 19 + TypeScript + Vite + TanStack Query + shadcn
     model/ | filters/ | lib/   pure logic (no React) + *.test.ts tests
     types/                types – one file per concept
   src/shared/             things used by more than one feature (components/ui = shadcn, lib, config)
-  src/test/               fixtures, MSW server, render with providers
+  src/test/               fixtures, MSW server (state: mockDb.ts, endpoints: mock/), render with providers
 ```
 
 ## Tidy folders and files
@@ -30,6 +30,8 @@ frontend/                 React 19 + TypeScript + Vite + TanStack Query + shadcn
 - File names: frontend – components `PascalCase.tsx`, hooks `useXxx.ts`, everything else `camelCase.ts`;
   backend – `snake_case.py`.
 - Remove dead code, unused imports and temporary files.
+- **No file is longer than 250 lines** (every `.ts` / `.tsx` in `src/`, tests included; `src/test/fileLength.test.ts` fails above it). A longer file
+  is split by responsibility into smaller modules – never into a barrel that re-exports them.
 
 ## Prettier
 
@@ -107,15 +109,15 @@ Formatting follows `frontend/.prettierrc` (`npm run format`, check: `npm run for
 
 ## Texts (English / Polish)
 
-- Every text the user sees goes through `t()` from `@/shared/i18n/translate`: `t('Save')`,
+- Every text the user sees goes through `t()` from `@/shared/translations/translate`: `t('Save')`,
   `t('Fetching: {name}', { name })`. The English text is the key; its Polish version goes into
-  `src/shared/i18n/pl/<area>.ts` (common, offers, cv, settings, insights). A key missing there fails the type check.
+  `src/shared/translations/pl/<area>.ts` (common, offers, cv, settings, insights, categories). A key missing there fails the type check.
 - Counted texts: `t('{count} offer|{count} offers', { count })` – English `one|other`, Polish `one|few|many`
   (`'{count} oferta|{count} oferty|{count} ofert'`). A test checks the three forms and the `{parameters}`.
 - Call `t()` while rendering, never at module level. Constant lists keep English keys typed as `TextKey` and are
   translated where they are shown: `t(STATUS_LABEL[status])`. Labels that come with the data (e.g. contract names from
   `/api/meta`) go through `label()`, which translates only what the dictionary knows.
-- Dates and numbers: `toLocaleString(locale())` from `@/shared/i18n/language`, not a fixed `'en-GB'`.
+- Dates and numbers: `toLocaleString(locale())` from `@/shared/translations/language`, not a fixed `'en-GB'`.
 - Tests run in English (`setup.ts` resets the language); switch with `setLanguage('pl')` to test Polish.
 
 ## Other (frontend)

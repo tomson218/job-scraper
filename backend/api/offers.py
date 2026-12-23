@@ -1,18 +1,23 @@
 """Offers: list (paginated), all matching uids, updating one / many offers, "mark as seen"."""
-import re
 from datetime import datetime
 
 from flask import Blueprint, Response, jsonify, request
 
-from api.common import ALL_ROWS, MAX_PAGE_SIZE, STATUSES, current_user_id, query_offers, to_int
-from scraper.storage import db, db_history
+from api.common import ALL_ROWS, MAX_PAGE_SIZE, to_int
+from api.offer_page import query_offers
+from api.session import current_user_id, user_cfg
+from api.caching import cached_read
+from api.offer_patch import has_interview_at, has_starred, has_status, is_known_status, patch_fields, patch_problem
+from scraper.storage import db, db_checks, db_history, db_state
 from scraper.offers import ics
-from scraper.common.predicates import is_none, is_present, is_string
+from scraper.google import google_jobs
+from scraper.common.predicates import is_present, is_string
 
 bp = Blueprint("offers", __name__)
 
 
 @bp.get("/offers")
+@cached_read
 def list_offers():
     """Page of offers for the filters from URL parameters (limit/offset) + total number of matches."""
     limit = max(1, min(to_int(request.args.get("limit"), 200), MAX_PAGE_SIZE))
@@ -22,74 +27,34 @@ def list_offers():
 
 
 @bp.get("/offers/uids")
+@cached_read
 def matching_uids():
     """Ids of ALL offers matching the filters (for "select all matching")."""
     rows, total = query_offers(ALL_ROWS, 0)
     return jsonify({"uids": [r["uid"] for r in rows], "total": total})
 
 
-def is_sent(key: str, body: dict) -> bool:
-    return key in body
-
-
-def has_status(body: dict) -> bool:
-    return "status" in body
-
-
-def has_starred(body: dict) -> bool:
-    return "starred" in body
-
-
-def has_applied_cv(body: dict) -> bool:
-    return "applied_cv" in body
-
-
-def has_company_url(body: dict) -> bool:
-    return "company_url" in body
-
-
-def has_interview_at(body: dict) -> bool:
-    return "interview_at" in body
-
-
-def is_date_time(value: object) -> bool:
-    return is_string(value) and is_present(ics.parse(value))
-
-
-def is_known_status(status: object) -> bool:
-    return status in STATUSES
-
-
-def is_profile_id(value: object) -> bool:
-    return isinstance(value, str) and len(value) <= 64
-
-
-def is_too_long_url(url: str) -> bool:
-    return len(url) > 1000
-
-
-def is_web_link(url: str) -> bool:
-    return re.match(r"https?://", url.strip()) is not None
-
-
 @bp.patch("/offers/<uid>")
 def patch_offer(uid):
     body = request.get_json(force=True) or {}
-    if has_status(body) and not is_known_status(body["status"]):
-        return jsonify({"error": "invalid status"}), 400
-    if has_applied_cv(body) and not (is_none(body["applied_cv"]) or is_profile_id(body["applied_cv"])):
-        return jsonify({"error": "invalid CV profile"}), 400
-    if has_interview_at(body) and not (is_none(body["interview_at"]) or is_date_time(body["interview_at"])):
-        return jsonify({"error": "the interview date must look like 2026-12-31T14:30"}), 400
-    if has_company_url(body):
-        u = body["company_url"] or ""
-        if not is_string(u) or is_too_long_url(u) or (is_present(u) and not is_web_link(u)):
-            return jsonify({"error": "the link must start with http:// or https://"}), 400
-        body["company_url"] = u.strip()
-    ok = db.update_offer(current_user_id(), uid, **{k: body[k] for k in ("status", "starred", "note", "applied_cv", "company_url",
-                                                     "interview_at")
-                                 if is_sent(k, body)})
-    return jsonify({"ok": ok})
+    problem = patch_problem(body)
+    if is_present(problem):
+        message, status = problem
+        return jsonify({"error": message}), status
+    user_id = current_user_id()
+    ok = db_state.update_offer(user_id, uid, **patch_fields(body))
+    return jsonify({"ok": ok, **_calendar_sync(user_id, uid, body, ok)})
+
+
+def is_interview_changed(body: dict, ok: bool) -> bool:
+    return ok and has_interview_at(body)
+
+
+def _calendar_sync(user_id: int, uid: str, body: dict, ok: bool) -> dict:
+    """A changed interview date goes to Google Calendar when the user turned that on ({"calendar"} or {"calendar_error"})."""
+    if not is_interview_changed(body, ok):
+        return {}
+    return google_jobs.sync_interview(user_cfg(), user_id, uid) or {}
 
 
 @bp.get("/offers/<uid>/interview.ics")
@@ -114,7 +79,7 @@ def offer_history(uid):
 @bp.get("/offers/<uid>/text")
 def offer_text(uid):
     """Saved text of the offer page (kept for applied offers, readable after the offer expires)."""
-    saved = db.get_page_text(uid)
+    saved = db_checks.get_page_text(uid)
     if not is_present(saved):
         return jsonify({"error": "the text of this offer has not been saved yet"}), 404
     return jsonify(saved)
@@ -132,8 +97,22 @@ def is_decline(action: object) -> bool:
     return action == "declined"
 
 
-def is_interview(action: object) -> bool:
-    return action == "interview"
+#: follow-up action -> the line added to the note
+_FOLLOWUP_NOTES = {"reminded": "reminder sent", "replied": "the company replied", "declined": "declined",
+                   "interview": "invited to an interview"}
+#: actions that also go to the application timeline
+_FOLLOWUP_EVENTS = ("reminded", "replied")
+
+
+def is_followup_action(action: object) -> bool:
+    return is_string(action) and action in _FOLLOWUP_NOTES
+
+
+def _followup_fields(action: str) -> dict:
+    """reminded / replied restart the counter; declined / interview change the status."""
+    if is_reminder(action) or is_reply(action):
+        return {"followup_at": db.now()}
+    return {"status": "rejected" if is_decline(action) else "interview"}
 
 
 @bp.post("/offers/<uid>/followup")
@@ -150,20 +129,13 @@ def followup(uid):
     offer = db.get_offer(user_id, uid)
     if not is_present(offer):
         return jsonify({"error": "no such offer"}), 404
-    today = datetime.now().strftime("%d.%m.%Y")
-    note = (offer.get("note") or "").rstrip()
-    if is_reminder(action):
-        ok = db.update_offer(user_id, uid, followup_at=db.now(), note=f"{note}\n{today}: reminder sent".strip())
-        db_history.add(user_id, uid, "reminded")
-    elif is_reply(action):
-        ok = db.update_offer(user_id, uid, followup_at=db.now(), note=f"{note}\n{today}: the company replied".strip())
-        db_history.add(user_id, uid, "replied")
-    elif is_decline(action):
-        ok = db.update_offer(user_id, uid, status="rejected", note=f"{note}\n{today}: declined".strip())
-    elif is_interview(action):
-        ok = db.update_offer(user_id, uid, status="interview", note=f"{note}\n{today}: invited to an interview".strip())
-    else:
+    if not is_followup_action(action):
         return jsonify({"error": "action: reminded / replied / declined / interview"}), 400
+    today = datetime.now().strftime("%d.%m.%Y")
+    note = f"{(offer.get('note') or '').rstrip()}\n{today}: {_FOLLOWUP_NOTES[action]}".strip()
+    ok = db_state.update_offer(user_id, uid, **_followup_fields(action), note=note)
+    if action in _FOLLOWUP_EVENTS:
+        db_history.add(user_id, uid, action)
     return jsonify({"ok": ok})
 
 
@@ -175,6 +147,28 @@ def is_filled(text: str) -> bool:
     return bool(text.strip())
 
 
+def _selected_uids(body: dict) -> list[str]:
+    return [str(u) for u in body.get("uids", []) if is_present(u)][:ALL_ROWS]  # also "all matching the filters"
+
+
+def is_note_text(text: object) -> bool:
+    return is_string(text) and is_filled(text)
+
+
+def _append_note(body: dict, uids: list[str]):
+    text = body["note_append"]
+    if not is_note_text(text):
+        return jsonify({"error": "give the note text"}), 400
+    return jsonify({"updated": db_state.append_note(current_user_id(), uids, text)})
+
+
+def _bulk_fields(body: dict) -> dict:
+    fields = {"status": body["status"]} if has_status(body) else {}
+    if has_starred(body):
+        fields["starred"] = 1 if is_present(body["starred"]) else 0
+    return fields
+
+
 @bp.post("/offers/bulk")
 def bulk_update():
     """{"uids": [...], "status": "rejected"}, {"uids": [...], "starred": 1} or {"uids": [...], "note_append": "…"}
@@ -182,22 +176,15 @@ def bulk_update():
     note_append adds a line to the notes (never overwrites them) and cannot be mixed with status / starred.
     """
     body = request.get_json(force=True) or {}
-    uids = [str(u) for u in body.get("uids", []) if is_present(u)][:ALL_ROWS]  # also "all matching the filters"
+    uids = _selected_uids(body)
     if is_note_request(body):
-        text = body["note_append"]
-        if not is_string(text) or not is_filled(text):
-            return jsonify({"error": "give the note text"}), 400
-        return jsonify({"updated": db.append_note(current_user_id(), uids, text)})
-    fields = {}
-    if has_status(body):
-        if not is_known_status(body["status"]):
-            return jsonify({"error": "invalid status"}), 400
-        fields["status"] = body["status"]
-    if has_starred(body):
-        fields["starred"] = 1 if is_present(body["starred"]) else 0
+        return _append_note(body, uids)
+    if has_status(body) and not is_known_status(body["status"]):
+        return jsonify({"error": "invalid status"}), 400
+    fields = _bulk_fields(body)
     if not is_present(fields):
         return jsonify({"error": "give status, starred or note_append"}), 400
-    return jsonify({"updated": db.update_many(current_user_id(), uids, **fields)})
+    return jsonify({"updated": db_state.update_many(current_user_id(), uids, **fields)})
 
 
 @bp.post("/seen")

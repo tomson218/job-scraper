@@ -1,10 +1,10 @@
 import type { SkillDemand } from '@/features/market/types/skillGaps';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	/** the most demanded skills missing from the CV, most demanded first */
 	skills: SkillDemand[];
-	/** chosen job title group, '' = all offers */
+	/** the chosen job categories by name, '' = all offers */
 	role: string;
 }
 
@@ -14,8 +14,8 @@ const hasSkills = (skills: SkillDemand[]) => skills.length > 0;
 export function MissingSkills({ skills, role }: Props) {
 	const heading =
 		role === ''
-			? t('Learn first – most demanded in your offers, missing from your CV')
-			: t('Learn first – most demanded in {role} offers, missing from your CV', { role });
+			? t('Learn first: most demanded in your offers, missing from your CV')
+			: t('Learn first: most demanded in {role} offers, missing from your CV', { role });
 	return (
 		<section className='stack-sm' aria-label={t('Learn first')}>
 			<h2 className='text-sm font-semibold'>{heading}</h2>

@@ -37,7 +37,7 @@ Follow `CLAUDE.md` and the `ai-docs/` files it lists. The ones most often missed
 
 ## Verify
 
-- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_rules.py`
+- `cd backend && ../.venv/Scripts/python.exe -m pytest -q tests/test_rules.py tests/test_location_filters.py`
 - `cd frontend && npx vitest run src/features/rules`, then `npm run typecheck`, `npm run lint`, `npm run format`
   (use an upper-case drive letter: `C:\...`).
 - Finish with the full backend and frontend suites.

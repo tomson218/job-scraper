@@ -4,7 +4,7 @@ import { jobKeys } from '@/features/jobs/api/keys';
 import { POLL_MS, useJobStatus } from '@/features/jobs/api/queries/useJobStatus';
 import { idleJob } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 

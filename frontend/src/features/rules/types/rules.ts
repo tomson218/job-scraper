@@ -30,4 +30,4 @@ export interface RulesUndoResult {
 }
 
 /** Unsaved settings for the preview (from the form). */
-export type RulesPreviewBody = Partial<Pick<Config, 'rules' | 'blacklist' | 'title_groups' | 'my_voivodeships'>>;
+export type RulesPreviewBody = Partial<Pick<Config, 'rules' | 'blacklist' | 'my_voivodeships'>>;

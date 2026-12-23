@@ -3,13 +3,17 @@ import { useApplicationStats } from '@/features/applications/api/queries/useAppl
 import { PaceSection } from '@/features/applications/components/PaceSection';
 import { ApplicationTable } from '@/features/applications/components/ApplicationTable';
 import type { ApplicationStats } from '@/features/applications/types/applicationStats';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 const hasApplications = (stats: ApplicationStats) => stats.total.applications > 0;
 
 function Report({ stats }: { stats: ApplicationStats }) {
 	if (!hasApplications(stats)) {
-		return <p className='py-6 text-muted-foreground'>{t('No applications yet – mark an offer as applied.')}</p>;
+		return (
+			<p className='py-6 text-muted-foreground'>
+				{t('No applications yet. Mark an offer as applied to see it here.')}
+			</p>
+		);
 	}
 	const total = [{ ...stats.total, key: 'all', name: t('All applications') }];
 	return (

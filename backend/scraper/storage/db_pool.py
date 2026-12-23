@@ -3,7 +3,7 @@
 In Docker on Windows / macOS the database lives in a folder mounted from the host, and every page SQLite reads crosses
 into the virtual machine: one pass over a 40 MB offers table took ~1.4 s, and a fresh connection starts with an empty
 page cache. A connection that stays open keeps its cache – SQLite checks the file's change counter at the start of
-every transaction and reloads only when someone (another thread, the scheduler, refresh.bat) wrote in between.
+every transaction and reloads only when someone (another thread, the scheduler, a command-line run) wrote in between.
 
 Off by default: local runs read the disk directly and gain little, and tests get a fresh database every time.
 """

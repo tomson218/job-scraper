@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromRequirementsDraft, toAmount, toRequirementsDraft } from '@/features/requirements/model/draft';
-import { makeRequirements } from '@/test/fixtures';
+import { makeRequirements } from '@/test/settingsFixtures';
 
 describe('toAmount', () => {
 	it.each([

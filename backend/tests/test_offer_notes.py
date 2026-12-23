@@ -5,7 +5,7 @@ from conftest import USER
 
 import pytest
 
-from scraper.storage import db
+from scraper.storage import db, db_read, db_state
 from scraper.parsing.models import Offer
 
 
@@ -21,7 +21,7 @@ def companies(client, **params) -> set[str]:
 # ------------------------------------------------------------------ appending notes
 def test_bulk_note_is_appended_to_the_existing_note(client, seed):
     a, b = seed(offer(1), offer(2))
-    db.update_offer(USER, a, note="kontakt: Anna")
+    db_state.update_offer(USER, a, note="kontakt: Anna")
 
     response = client.post("/api/offers/bulk", json={"uids": [a, b], "note_append": "Przejrzane"}).get_json()
 
@@ -32,9 +32,9 @@ def test_bulk_note_is_appended_to_the_existing_note(client, seed):
 
 def test_bulk_note_is_not_repeated(seed):
     uid, = seed(offer(1))
-    db.update_offer(USER, uid, note="przejrzane 01.12")
+    db_state.update_offer(USER, uid, note="przejrzane 01.12")
 
-    updated = db.append_note(USER, [uid], "Przejrzane")
+    updated = db_state.append_note(USER, [uid], "Przejrzane")
 
     result = (updated, db.get_offer(USER, uid)["note"])
     expected = (0, "przejrzane 01.12")
@@ -43,9 +43,9 @@ def test_bulk_note_is_not_repeated(seed):
 
 def test_bulk_note_leaves_other_offers_alone(seed):
     a, b = seed(offer(1), offer(2))
-    db.update_offer(USER, b, note="moja notatka")
+    db_state.update_offer(USER, b, note="moja notatka")
 
-    db.append_note(USER, [a], "Przejrzane")
+    db_state.append_note(USER, [a], "Przejrzane")
 
     result = db.get_offer(USER, b)["note"]
     expected = "moja notatka"
@@ -71,9 +71,9 @@ def test_bulk_note_needs_text(client, body):
 def test_reviewed_note_filter(client, seed, reviewed, expected):
     """"Reviewed" (the panel's preset) and the older Polish "Przejrzane" both count; no note = not reviewed."""
     a, b, _c, d = seed(offer(1), offer(2), offer(3), offer(4))
-    db.update_offer(USER, a, note="CV wysłane\nPrzejrzane")
-    db.update_offer(USER, b, note="do sprawdzenia")
-    db.update_offer(USER, d, note="Reviewed")
+    db_state.update_offer(USER, a, note="CV wysłane\nPrzejrzane")
+    db_state.update_offer(USER, b, note="do sprawdzenia")
+    db_state.update_offer(USER, d, note="Reviewed")
 
     result = companies(client, reviewed=reviewed)
 
@@ -87,8 +87,8 @@ def test_reviewed_note_filter(client, seed, reviewed, expected):
 ])
 def test_remote_tab_can_hide_applied_offers(client, seed, hide_applied, expected):
     new, applied, interview = seed(offer(1, remote=True), offer(2, remote=True), offer(3, remote=True))
-    db.update_offer(USER, applied, status="applied")
-    db.update_offer(USER, interview, status="interview")
+    db_state.update_offer(USER, applied, status="applied")
+    db_state.update_offer(USER, interview, status="interview")
 
     result = companies(client, status="remote", hide_applied=hide_applied)
 
@@ -97,8 +97,8 @@ def test_remote_tab_can_hide_applied_offers(client, seed, hide_applied, expected
 
 def test_remote_tab_counter_leaves_out_applied_offers(seed):
     new, applied = seed(offer(1, remote=True), offer(2, remote=True))
-    db.update_offer(USER, applied, status="applied")
+    db_state.update_offer(USER, applied, status="applied")
 
-    result = db.stats(USER)["remote"]
+    result = db_read.stats(USER)["remote"]
     expected = 1
     assert result == expected

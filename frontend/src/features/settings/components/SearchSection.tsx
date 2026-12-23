@@ -1,38 +1,44 @@
 import { Input } from '@/shared/components/ui/input';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { Field, SwitchRow } from '@/shared/components/FormParts';
+import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
+import type { Meta } from '@/features/meta/types/meta';
+import { SearchPicks } from '@/features/settings/components/SearchPicks';
 import type { Draft } from '@/features/settings/types/draft';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;
 	onChange: (patch: Partial<Draft>) => void;
+	meta: Pick<Meta, 'categories' | 'skill_names'>;
 }
 
-/** Phrases, excluded titles, pages, location and the browser window. */
-export function SearchSection({ draft: d, onChange: set }: Props) {
+/** Picked roles and skills, own phrases, excluded titles, pages, location and the browser window. */
+export function SearchSection({ draft: d, onChange: set, meta }: Props) {
 	return (
-		<>
+		<Section title={t('Search')}>
 			<fieldset className='grid gap-5 md:grid-cols-2'>
 				<legend className='sr-only'>{t('Search')}</legend>
-				<Field
-					label={t('Phrases (one per line)')}
-					hint={
-						<>
-							{t(
-								'Separate variants with "|" – the first goes to the job board searches, the rest are used for matching, e.g.',
-							)}{' '}
-							<code>C#|.NET</code>
-						</>
-					}>
-					<Textarea
-						rows={12}
-						spellCheck={false}
-						className='code-field'
-						value={d.keywords}
-						onChange={e => set({ keywords: e.target.value })}
-					/>
-				</Field>
+				<section className='grid content-start gap-4' aria-label={t('What to search for')}>
+					<SearchPicks draft={d} onChange={set} tree={meta.categories} skillNames={meta.skill_names} />
+					<Field
+						label={t('Own phrases (one per line)')}
+						hint={
+							<>
+								{t(
+									'Separate variants with "|" – the first goes to the job board searches, the rest are used for matching, e.g.',
+								)}{' '}
+								<code>C#|.NET</code>
+							</>
+						}>
+						<Textarea
+							rows={6}
+							spellCheck={false}
+							className='code-field'
+							value={d.keywords}
+							onChange={e => set({ keywords: e.target.value })}
+						/>
+					</Field>
+				</section>
 				<section className='grid content-start gap-4' aria-label={t('Filtering and fetching')}>
 					<Field
 						label={t('Skip offers whose title contains (one per line)')}
@@ -71,6 +77,6 @@ export function SearchSection({ draft: d, onChange: set }: Props) {
 					/>
 				</section>
 			</fieldset>
-		</>
+		</Section>
 	);
 }

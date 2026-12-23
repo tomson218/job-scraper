@@ -20,6 +20,7 @@ from typing import Callable, Iterable
 from scraper.parsing.geo import norm
 from scraper.parsing.models import Offer
 from scraper.parsing.textutil import canonical_url
+from scraper.storage.redis_backed import RedisBacked
 
 PREFIX = "jobs:"
 WARM_FLAG = f"{PREFIX}expired:warm"
@@ -27,7 +28,7 @@ DEFAULT_SEARCH_MINUTES = 120
 DEFAULT_EXPIRED_DAYS = 30
 
 
-def _env_int(name: str, default: int) -> int:
+def env_int(name: str, default: int) -> int:
     value = os.environ.get(name, "").strip()
     return int(value) if value.isdigit() and int(value) > 0 else default
 
@@ -44,26 +45,14 @@ def expired_key(url: str) -> str:
     return f"{PREFIX}expired:{_hash(canonical_url(url))}"
 
 
-class OfferCache:
+class OfferCache(RedisBacked):
     """Works with a Redis client (redis.Redis or fakeredis) or without one (client=None: cache off)."""
 
     def __init__(self, client=None, search_minutes: int = DEFAULT_SEARCH_MINUTES,
                  expired_days: int = DEFAULT_EXPIRED_DAYS):
-        self.client = client
+        super().__init__(client)
         self.search_ttl = search_minutes * 60
         self.expired_ttl = expired_days * 86400
-
-    @property
-    def is_on(self) -> bool:
-        return self.client is not None
-
-    def _safe(self, action: Callable, fallback):
-        if not self.is_on:
-            return fallback
-        try:
-            return action()
-        except Exception:  # Redis down or busy – behave as if there were no cache
-            return fallback
 
     # --- search results -------------------------------------------------------------------------------------------
 
@@ -134,6 +123,6 @@ def get() -> OfferCache:
     """The cache of this process (connects on first use)."""
     global _instance
     if _instance is None:
-        _instance = OfferCache(_connect(), _env_int("JOBS_CACHE_SEARCH_MINUTES", DEFAULT_SEARCH_MINUTES),
-                               _env_int("JOBS_CACHE_EXPIRED_DAYS", DEFAULT_EXPIRED_DAYS))
+        _instance = OfferCache(_connect(), env_int("JOBS_CACHE_SEARCH_MINUTES", DEFAULT_SEARCH_MINUTES),
+                               env_int("JOBS_CACHE_EXPIRED_DAYS", DEFAULT_EXPIRED_DAYS))
     return _instance

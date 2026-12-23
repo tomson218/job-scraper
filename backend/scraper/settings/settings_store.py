@@ -15,12 +15,12 @@ import json
 from scraper.settings import config
 from scraper.storage import db
 from scraper.common.predicates import is_list, is_none
-from scraper.storage.db_migrations import LEGACY_OWNER_ID
+from scraper.storage.db_migrations_accounts import LEGACY_OWNER_ID
 from scraper.storage.db_time import now
 
 #: settings every account shares (stored only in data/config.json)
 SHARED_KEYS = ("keywords", "exclude_keywords", "location", "max_pages", "delay_seconds", "headless", "port",
-               "sources", "extra_cities", "alive_check", "_migrations")
+               "sources", "extra_cities", "alive_check", "search_roles", "search_skills", "_migrations")
 
 
 def is_shared_key(key: str) -> bool:
@@ -59,7 +59,7 @@ def load(user_id: int) -> dict:
 def save(user_id: int, cfg: dict) -> None:
     """Personal settings go to the account's row, shared ones to config.json (with user 1's personal mirror)."""
     personal = _personal(cfg)
-    with db._lock, db.connect() as con:
+    with db.write_lock, db.connect() as con:
         con.execute("INSERT INTO user_settings(user_id, settings, updated_at) VALUES(?,?,?) "
                     "ON CONFLICT(user_id) DO UPDATE SET settings=excluded.settings, updated_at=excluded.updated_at",
                     (user_id, json.dumps(personal, ensure_ascii=False), now()))

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RequirementsBadge } from '@/features/offers/components/RequirementsBadge';
 import { makeOffer } from '@/test/fixtures';
 import { renderRoute, renderWithProviders, waitForOffers } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('RequirementsBadge', () => {
 	it('shows a single broken requirement as the label', () => {

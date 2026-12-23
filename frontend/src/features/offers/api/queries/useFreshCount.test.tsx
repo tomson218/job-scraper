@@ -5,7 +5,7 @@ import { useFreshCount } from '@/features/offers/api/queries/useFreshCount';
 import type { OffersPage } from '@/features/offers/types/requests';
 import { makeOffer } from '@/test/fixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useFreshCount – the "New" tab counter (TanStack Query)', () => {
 	it('`select` returns just the number while the cache keeps the full response (one offer)', async () => {

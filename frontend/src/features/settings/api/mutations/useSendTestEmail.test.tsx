@@ -1,9 +1,9 @@
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useSendTestEmail } from '@/features/settings/api/mutations/useSendTestEmail';
-import { makeConfig } from '@/test/fixtures';
+import { makeConfig } from '@/test/settingsFixtures';
 import { renderQueryHook } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 describe('useSendTestEmail – test notification email (TanStack Query)', () => {
 	it('returns the recipient when the server sent the email', async () => {

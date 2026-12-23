@@ -1,4 +1,4 @@
-// GET /api/market/salaries – typical pay per job title group and region.
+// GET /api/market/salaries – typical pay per job category and region.
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { marketKeys } from '@/features/market/api/keys';
 import type { Salaries } from '@/features/market/types/salaries';
@@ -13,7 +13,7 @@ export const salariesQueryOptions = () =>
 	queryOptions({
 		queryKey: marketKeys.salaries(),
 		queryFn: ({ signal }) => fetchSalaries(signal),
-		// offers and job title groups change elsewhere – refetch when the page opens
+		// offers change elsewhere – refetch when the page opens
 		staleTime: 0,
 	});
 

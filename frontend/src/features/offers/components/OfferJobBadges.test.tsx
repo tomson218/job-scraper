@@ -23,7 +23,7 @@ function renderBadges(over: Partial<Offer>) {
 describe('OfferJobBadges', () => {
 	it('a bare offer shows only the English badge', () => {
 		const result = renderBadges({});
-		const expected = ['EN no info'];
+		const expected = ['English: not stated'];
 
 		expect(result).toEqual(expected);
 	});
@@ -37,7 +37,17 @@ describe('OfferJobBadges', () => {
 			work_mode: 'hybrid',
 			abroad: 1,
 		});
-		const expected = ['UoP', 'staz', 'Full-time', 'shift', 'Junior', 'Remote', 'Hybrid', 'abroad', 'EN no info'];
+		const expected = [
+			'UoP',
+			'staz',
+			'Full-time',
+			'shift',
+			'Junior',
+			'Remote',
+			'Hybrid',
+			'abroad',
+			'English: not stated',
+		];
 
 		expect(result).toEqual(expected);
 	});
@@ -52,47 +62,21 @@ describe('OfferJobBadges', () => {
 		expect(result).toBe(expected);
 	});
 
-	it('shows the required years, and "? experience" only for a starred offer that does not state them', () => {
-		const result = [
-			renderBadges({ req_years: 2 }).includes('requires 2 years of experience'),
-			renderBadges({ starred: 1 }).includes('? experience'),
-			renderBadges({ starred: 0 }).includes('? experience'),
-		];
-		const expected = [true, true, false];
+	it('shows the required years of experience', () => {
+		const result = renderBadges({ req_years: 2 }).includes('requires 2 years of experience');
 
-		expect(result).toEqual(expected);
+		expect(result).toBe(true);
 	});
 
-	it('warns about a due follow-up, unmet requirements, excluding phrases and an automatic rule', () => {
-		const items = renderBadges({
-			followup_due: 9,
-			req_issues: ['no UoP'],
-			content_flags: ['B2B only', 'cold calling'],
-			rule_name: 'Tylko B2B',
-		});
+	it('tells the facts as plain text, not badges', () => {
+		const { container } = renderWithProviders(
+			<ul>
+				<OfferJobBadges offer={makeOffer({ contracts: ['uop'] })} contractNames={{ uop: 'UoP' }} homeName='X' />
+			</ul>,
+		);
 
-		const result = {
-			followup: items.includes('9 days without a reply'),
-			flags: items.includes('in the text: B2B only, cold calling'),
-			rule: screen.getByText('Tylko B2B').closest('[title]')?.getAttribute('title'),
-			count: items.length,
-		};
-		const expected = {
-			followup: true,
-			flags: true,
-			rule: 'Changed automatically by the rule "Tylko B2B"',
-			count: 5,
-		};
-		expect(result).toEqual(expected);
-	});
+		const result = container.querySelector('[data-slot="badge"]');
 
-	it('lists my phrases, then up to 6 technologies without contract tags or repeated phrases', () => {
-		const result = renderBadges({
-			keywords: 'SQL, Python',
-			tags: 'B2B, sql, Docker, AWS, Git, Linux, Excel, Power BI, Jira',
-		}).slice(1);
-		const expected = ['SQL', 'Python', 'Docker', 'AWS', 'Git', 'Linux', 'Excel', 'Power BI'];
-
-		expect(result).toEqual(expected);
+		expect(result).toBeNull();
 	});
 });

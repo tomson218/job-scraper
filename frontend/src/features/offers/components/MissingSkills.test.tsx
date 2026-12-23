@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MissingSkills } from '@/features/offers/components/MissingSkills';
 import type { Fit } from '@/features/offers/types/fit';
 import { renderRoute, renderWithProviders } from '@/test/render';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 
 const fit = (missing: string[]): Fit => ({ score: 50, profile: 'data', profile_name: 'Data', matched: [], missing });
 

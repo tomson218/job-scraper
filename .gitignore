@@ -9,3 +9,8 @@ frontend/dist/
 .coverage
 coverage.xml
 screenshots/*.webm
+.env
+
+# local Claude Code settings and impeccable consent (per developer)
+.claude/settings.local.json
+.impeccable/config.local.json

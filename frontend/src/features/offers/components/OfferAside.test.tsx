@@ -8,7 +8,7 @@ describe('CV match on every offer', () => {
 		const { user } = renderRoute('/offers/active');
 		await waitForOffers('Gamma');
 
-		await user.hover(screen.getByRole('button', { name: 'CV match: 82% (Data) – details' }));
+		await user.hover(screen.getByRole('button', { name: 'CV match: 82% (Data). Show details' }));
 		const tooltip = await screen.findByRole('tooltip');
 
 		const result = {

@@ -18,6 +18,9 @@ export type LabelNames = Record<LabeledKey[0], LabeledKey[1]>;
 export type CvNames = Record<CvProfile['id'], CvProfile['name']>;
 
 /** A filter change (the tab is in the URL path, so no `status`). */
+/** The search part of the address listing the offers of one job category (key), e.g. "categories=backend.python". */
+export type CategoryLink = (key: string) => string;
+
 export type FiltersUpdate = (patch: Partial<Omit<Filters, 'status'>>) => void;
 /** A page / page size change. */
 export type PagingUpdate = (patch: Partial<Paging>) => void;

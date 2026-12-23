@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cvKeys } from '@/features/cv/api/keys';
 import { useCvRoles } from '@/features/cv/api/queries/useCvRoles';
-import { db } from '@/test/server';
+import { db } from '@/test/mockDb';
 import { renderQueryHook } from '@/test/render';
 
 describe('useCvRoles – job titles to tick in the CV profiles', () => {

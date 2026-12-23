@@ -15,7 +15,8 @@ import { usePatchOffer } from '@/features/offers/api/mutations/usePatchOffer';
 import type { Filters, Paging } from '@/features/offers/types/filters';
 import type { Offer } from '@/features/offers/types/offer';
 import type { OfferPatch } from '@/features/offers/types/requests';
-import { t } from '@/shared/i18n/translate';
+import { toastCalendarSync } from '@/shared/common/calendarSync';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer | null;
@@ -43,8 +44,9 @@ export function InterviewDialog({ offer, filters, paging, onClose }: Props) {
 		patch.mutate(
 			{ uid: offer.uid, patch: change },
 			{
-				onSuccess: () => {
+				onSuccess: r => {
 					toast.success(message);
+					toastCalendarSync(r);
 					onClose();
 				},
 				onError: e => toast.error(t('Not saved: {message}', { message: e.message })),
@@ -63,7 +65,7 @@ export function InterviewDialog({ offer, filters, paging, onClose }: Props) {
 					className='stack'
 					onSubmit={e => {
 						e.preventDefault();
-						save({ interview_at: at, status: 'interview' }, t('Interview saved – good luck!'));
+						save({ interview_at: at, status: 'interview' }, t('Interview saved. Good luck!'));
 					}}>
 					<DialogHeader>
 						<DialogTitle>{t('Interview')}</DialogTitle>

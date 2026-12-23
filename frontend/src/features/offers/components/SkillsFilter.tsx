@@ -10,7 +10,7 @@ import { addSkill, atLeastValues, skillChoices } from '@/features/offers/filters
 import type { Filters } from '@/features/offers/types/filters';
 import type { FiltersUpdate } from '@/features/offers/types/ui';
 import { toggle } from '@/shared/common/toggle';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 /** "Skills": offers asking for at least N of the chosen skills, e.g. 3 of 8 (chips = the skills of your CVs). */
 export function SkillsFilter({ filters: f, update }: { filters: Filters; update: FiltersUpdate }) {

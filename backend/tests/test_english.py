@@ -6,7 +6,7 @@ from conftest import USER
 import pytest
 
 from scraper.jobs import alive
-from scraper.storage import db
+from scraper.storage import db, db_checks, db_schema, db_state
 from scraper.parsing import english
 from scraper.parsing.models import Offer
 
@@ -44,8 +44,8 @@ def test_code_wins_over_words():
 def test_save_alive_stores_english_and_keeps_it_when_not_read(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/en", company="Alfa"))
 
-    db.save_alive(uid, "ok", english="c")
-    db.save_alive(uid, "unknown")
+    db_checks.save_alive(uid, "ok", english="c")
+    db_checks.save_alive(uid, "unknown")
 
     result = db.get_offer(USER, uid)["english"]
     expected = "c"
@@ -62,8 +62,8 @@ def test_offer_not_checked_has_no_english(seed):
 
 def test_migration_v5_reads_english_from_saved_text_and_keeps_user_data(seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/en", company="Alfa"))
-    db.update_offer(USER, uid, status="applied", note="wysłane CV")
-    db.save_page_text(uid, "Wymagania:\nangielski B2\nSQL")
+    db_state.update_offer(USER, uid, status="applied", note="wysłane CV")
+    db_checks.save_page_text(uid, "Wymagania:\nangielski B2\nSQL")
     with db.connect() as con:
         con.execute("UPDATE offers SET english=NULL")
         con.execute("UPDATE meta SET value='4' WHERE key='schema_version'")
@@ -72,13 +72,13 @@ def test_migration_v5_reads_english_from_saved_text_and_keeps_user_data(seed):
 
     row = db.get_offer(USER, uid)
     result = (row["status"], row["note"], row["english"], db.get_meta("schema_version"))
-    expected = ("applied", "wysłane CV", "b", db.SCHEMA_VERSION)
+    expected = ("applied", "wysłane CV", "b", db_schema.SCHEMA_VERSION)
     assert result == expected
 
 
 def test_api_returns_english(client, seed):
     uid, = seed(Offer("pracuj", "Analityk", "https://p/en", company="Alfa"))
-    db.save_alive(uid, "ok", english="b")
+    db_checks.save_alive(uid, "ok", english="b")
 
     result = client.get("/api/offers?status=all").get_json()["offers"][0]["english"]
     expected = "b"

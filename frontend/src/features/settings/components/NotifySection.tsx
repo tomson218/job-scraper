@@ -1,14 +1,14 @@
 import { Loader2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { OptionSelect } from '@/shared/components/OptionSelect';
-import type { TextKey } from '@/shared/i18n/dictionary';
+import type { TextKey } from '@/shared/translations/dictionary';
 import { Field, Section, SwitchRow } from '@/shared/components/FormParts';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { useSendTestEmail } from '@/features/settings/api/mutations/useSendTestEmail';
 import type { Draft } from '@/features/settings/types/draft';
 import type { NotifyConfig, SmtpSecurity } from '@/features/settings/types/notify';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	draft: Draft;
@@ -23,12 +23,12 @@ const SECURITY: [SmtpSecurity, TextKey][] = [
 
 const isPasswordSet = (n: NotifyConfig) => !!n.password_set;
 
-/** Settings → email notifications after every fetch (also from refresh.bat / the Docker scheduler). */
+/** Settings → email notifications after every fetch (also from the Docker scheduler). */
 export function NotifySection({ draft: d, onChange }: Props) {
 	const test = useSendTestEmail();
 	const n = d.notify;
 	const update = (patch: Partial<NotifyConfig>) => onChange({ notify: { ...n, ...patch } });
-	const passwordHint = isPasswordSet(n) ? t('saved – leave empty to keep it') : t('for Gmail: an app password');
+	const passwordHint = isPasswordSet(n) ? t('saved. Leave empty to keep it') : t('for Gmail: an app password');
 	const sendTest = () =>
 		test.mutate(undefined, {
 			onSuccess: r => toast.success(t('Test e-mail sent to {to}', { to: r.to })),
@@ -36,7 +36,7 @@ export function NotifySection({ draft: d, onChange }: Props) {
 		});
 
 	return (
-		<Section title={t('E-mail notifications')} hint={t('after every fetch – about new offers worth a look')}>
+		<Section title={t('E-mail notifications')} hint={t('after every fetch, about new offers worth a look')}>
 			<SwitchRow checked={n.enabled} onChange={enabled => update({ enabled })} label={t('Send notifications')} />
 			<fieldset className='field-row'>
 				<Field label={t('SMTP server')} className='w-56'>
@@ -110,7 +110,7 @@ export function NotifySection({ draft: d, onChange }: Props) {
 					{test.isPending ? <Loader2 className='animate-spin' /> : <Mail />} {t('Send a test e-mail')}
 				</Button>
 				<small className='text-hint'>
-					{t('uses the saved settings – click "Save" first. The password is stored in data/config.json.')}
+					{t('uses the saved settings, so click "Save" first. The password is stored in data/config.json.')}
 				</small>
 			</p>
 		</Section>

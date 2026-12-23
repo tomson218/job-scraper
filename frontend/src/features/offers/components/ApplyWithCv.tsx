@@ -10,7 +10,7 @@ import { cn } from '@/shared/lib/utils';
 import type { CvMatch } from '@/features/offers/types/fit';
 import type { Offer } from '@/features/offers/types/offer';
 import { TONE_CLASS, scoreTone } from '@/features/offers/common/scoreTone';
-import { t } from '@/shared/i18n/translate';
+import { t } from '@/shared/translations/translate';
 
 interface Props {
 	offer: Offer;
@@ -50,14 +50,10 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 			<Popover open={open} onOpenChange={setOpen}>
 				<PopoverTrigger asChild>
 					<Button
-						variant='outline'
 						size='sm'
-						className='border-primary/60'
-						aria-label={t('Apply – best CV: {name}', { name: best.profile_name })}>
+						title={best.profile_name}
+						aria-label={t('Apply with the best CV: {name}', { name: best.profile_name })}>
 						<Send /> {t('Apply')}
-						<span className='text-xs font-normal text-muted-foreground'>
-							{best.profile_name} <b className={cn('tabular-nums', tone(best.score))}>{best.score}%</b>
-						</span>
 					</Button>
 				</PopoverTrigger>
 				<PopoverContent align='end' className='w-96'>
@@ -83,12 +79,12 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 											className={cn('font-semibold tabular-nums', tone(cv.score))}>
 											{cv.score}%
 										</data>
-										{i === 0 && <Badge className='ml-1.5 h-4 px-1 text-[10px]'>{t('best')}</Badge>}
+										{i === 0 && <Badge className='ml-1.5 h-4 px-1 text-xs'>{t('best')}</Badge>}
 									</span>
 									{skillLines(cv).map(line => (
 										<span
 											key={line.label}
-											className='block text-[11px] leading-snug text-muted-foreground'>
+											className='block text-xs leading-snug text-muted-foreground'>
 											{line.label}: <span className={line.className}>{line.skills}</span>
 										</span>
 									))}
@@ -105,7 +101,7 @@ export function ApplyWithCv({ offer, onApply }: Props) {
 									</Button>
 								) : (
 									<span
-										className='text-[11px] text-muted-foreground'
+										className='text-xs text-muted-foreground'
 										title={t('Upload a file in My CVs')}>
 										{t('no file')}
 									</span>
